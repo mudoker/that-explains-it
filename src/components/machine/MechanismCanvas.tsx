@@ -9,6 +9,21 @@ interface MechanismCanvasProps {
   isBroken: boolean
   isPaused: boolean
   speedMultiplier: number
+  activeCylinderIndex?: number
+}
+
+// Helper to attach crisp Ligne Claire dark ink outlines to any mesh
+function attachInkOutline(mesh: THREE.Mesh, thresholdAngle = 24, inkColor = 0x1a202c) {
+  const edgesGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdAngle)
+  const lineMat = new THREE.LineBasicMaterial({
+    color: inkColor,
+    linewidth: 1.8,
+    transparent: true,
+    opacity: 0.95,
+  })
+  const lines = new THREE.LineSegments(edgesGeo, lineMat)
+  mesh.add(lines)
+  return lines
 }
 
 export function MechanismCanvas({
@@ -18,11 +33,12 @@ export function MechanismCanvas({
   isBroken,
   isPaused,
   speedMultiplier,
+  activeCylinderIndex = 0,
 }: MechanismCanvasProps) {
   const containerRef = React.useRef<HTMLDivElement>(null)
   const rendererRef = React.useRef<THREE.WebGLRenderer | null>(null)
   const sceneRef = React.useRef<THREE.Scene | null>(null)
-  const cameraRef = React.useRef<THREE.PerspectiveCamera | null>(null)
+  const cameraRef = React.useRef<THREE.OrthographicCamera | THREE.PerspectiveCamera | null>(null)
   const animFrameRef = React.useRef<number | null>(null)
 
   // Moving elements refs
@@ -30,6 +46,7 @@ export function MechanismCanvas({
     rotors: THREE.Object3D[]
     contraRotors: THREE.Object3D[]
     pistons: { mesh: THREE.Object3D; angleOffset: number; basePos: THREE.Vector3 }[]
+    cylinderHeads: THREE.Mesh[]
     explodables: { mesh: THREE.Object3D; basePos: THREE.Vector3; explodeDir: THREE.Vector3 }[]
     materials: THREE.Material[]
     clippingPlane: THREE.Plane
@@ -37,28 +54,31 @@ export function MechanismCanvas({
     rotors: [],
     contraRotors: [],
     pistons: [],
+    cylinderHeads: [],
     explodables: [],
     materials: [],
     clippingPlane: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
   })
 
-  // Keep latest inputs in a ref for the animation loop
+  // Keep latest inputs in a ref for animation loop
   const inputsRef = React.useRef(inputs)
   const isBrokenRef = React.useRef(isBroken)
   const isPausedRef = React.useRef(isPaused)
   const speedMultiplierRef = React.useRef(speedMultiplier)
+  const activeCylRef = React.useRef(activeCylinderIndex)
 
   React.useEffect(() => {
     inputsRef.current = inputs
     isBrokenRef.current = isBroken
     isPausedRef.current = isPaused
     speedMultiplierRef.current = speedMultiplier
-  }, [inputs, isBroken, isPaused, speedMultiplier])
+    activeCylRef.current = activeCylinderIndex
+  }, [inputs, isBroken, isPaused, speedMultiplier, activeCylinderIndex])
 
-  // Mouse interaction state
+  // Isometric Camera Angles (Default to clean isometric diagonal)
+  const cameraAngleRef = React.useRef({ az: 45, el: 32, dist: 5.8 })
   const isDraggingRef = React.useRef(false)
   const prevMouseRef = React.useRef({ x: 0, y: 0 })
-  const cameraAngleRef = React.useRef({ az: 45, el: 25, dist: 5.5 })
 
   // Initialize Scene
   React.useEffect(() => {
@@ -72,11 +92,11 @@ export function MechanismCanvas({
     const scene = new THREE.Scene()
     sceneRef.current = scene
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100)
+    // Camera: Isometric Perspective
+    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100)
     cameraRef.current = camera
 
-    // Renderer
+    // Renderer (alpha: true so the warm drafting-paper background shows through)
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -91,46 +111,38 @@ export function MechanismCanvas({
 
     container.appendChild(renderer.domElement)
 
-    // Lighting (Studio product lighting)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.9)
+    // Warm Drafting Studio Lighting (Ligne Claire cel-shade illumination)
+    const ambientLight = new THREE.AmbientLight(0xfffbf2, 1.4)
     scene.add(ambientLight)
 
-    const keyLight = new THREE.DirectionalLight(0xfff8ee, 2.5)
-    keyLight.position.set(6, 8, 7)
+    const keyLight = new THREE.DirectionalLight(0xfff7ea, 2.2)
+    keyLight.position.set(7, 9, 8)
     keyLight.castShadow = true
     keyLight.shadow.mapSize.width = 2048
     keyLight.shadow.mapSize.height = 2048
     keyLight.shadow.bias = -0.0001
     scene.add(keyLight)
 
-    const fillLight = new THREE.DirectionalLight(0xddeeff, 1.2)
-    fillLight.position.set(-6, -2, -6)
+    const fillLight = new THREE.DirectionalLight(0xdbe7f6, 1.1)
+    fillLight.position.set(-6, 2, -6)
     scene.add(fillLight)
 
-    const rimLight = new THREE.DirectionalLight(0x99bbff, 1.8)
-    rimLight.position.set(0, 7, -6)
-    scene.add(rimLight)
-
-    // Ground shadow receiver plane
+    // Flat Soft-Taupe Floor Contact Shadow (Warm Paper Cast)
     const groundGeo = new THREE.PlaneGeometry(30, 30)
-    const groundMat = new THREE.ShadowMaterial({ opacity: 0.18 })
+    const groundMat = new THREE.ShadowMaterial({ opacity: 0.18, color: 0x5c5242 })
     const ground = new THREE.Mesh(groundGeo, groundMat)
     ground.rotation.x = -Math.PI / 2
-    ground.position.y = -1.8
+    ground.position.y = -1.85
     ground.receiveShadow = true
     scene.add(ground)
 
-    // Grid helper subtle
-    const grid = new THREE.GridHelper(20, 40, 0x555555, 0x222222)
-    grid.position.y = -1.79
-    scene.add(grid)
-
-    // Build specific machine geometry
-    buildMachineGeometry(machine.id, scene, movingPartsRef.current)
+    // Build Ligne Claire cel-shaded geometry
+    buildLigneClaireGeometry(machine.id, scene, movingPartsRef.current)
 
     // Animation Loop
     let lastTime = performance.now()
     let rotSpeed = 0
+    let crankAngle = 0
 
     const animate = (now: number) => {
       animFrameRef.current = requestAnimationFrame(animate)
@@ -142,10 +154,13 @@ export function MechanismCanvas({
         const curInputs = inputsRef.current
         const inputFactor =
           (curInputs["throttle"] ? curInputs["throttle"] / 100 : 1) *
-          (curInputs["drive"] ? curInputs["drive"] / 100 : 1) *
-          (curInputs["rpm"] ? curInputs["rpm"] / 5400 : 1) *
-          (curInputs["angle"] ? (curInputs["angle"] + 5) / 20 : 1)
-        rotSpeed += dt * speedMultiplierRef.current * Math.max(0.2, inputFactor) * (isBrokenRef.current ? 0.2 : 1)
+          (curInputs["rpm"] ? curInputs["rpm"] / 2100 : 1) *
+          (curInputs["manifold"] ? curInputs["manifold"] / 38 : 1) *
+          (curInputs["drive"] ? curInputs["drive"] / 100 : 1)
+        
+        const speed = dt * speedMultiplierRef.current * Math.max(0.2, inputFactor) * (isBrokenRef.current ? 0.15 : 1)
+        rotSpeed += speed * 3.5
+        crankAngle += speed * 3.5
       }
 
       // Update camera position from spherical coords
@@ -158,25 +173,41 @@ export function MechanismCanvas({
       camera.position.z = dist * Math.sin(phi) * Math.cos(theta)
       camera.lookAt(0, 0, 0)
 
-      // Animate moving parts
-      const { rotors, contraRotors, pistons } = movingPartsRef.current
-
-      // Primary rotation
-      rotors.forEach((rotor) => {
-        rotor.rotation.z = rotSpeed * 3.5
+      // Rotate primary rotors (crankshafts, turbine spools)
+      movingPartsRef.current.rotors.forEach((rotor) => {
+        rotor.rotation.z = -rotSpeed
       })
 
-      // Secondary / Counter rotation
-      contraRotors.forEach((rotor) => {
-        rotor.rotation.z = -rotSpeed * 1.8
+      // Contra-rotating spools if present
+      movingPartsRef.current.contraRotors.forEach((cr) => {
+        cr.rotation.z = rotSpeed * 1.3
       })
 
-      // Reciprocating pistons
-      pistons.forEach(({ mesh, angleOffset, basePos }) => {
-        const stroke = 0.35
-        const offset = Math.sin(rotSpeed * 3.5 + angleOffset) * stroke
-        mesh.position.y = basePos.y + offset
+      // Reciprocating pistons (radial / inline)
+      movingPartsRef.current.pistons.forEach((pistonData, idx) => {
+        const stroke = 0.28
+        const osc = Math.sin(crankAngle * 2 + pistonData.angleOffset)
+        pistonData.mesh.position.y = pistonData.basePos.y + osc * stroke
+
+        // Active combustion flash on cylinder heads
+        const heads = movingPartsRef.current.cylinderHeads
+        if (heads && heads[idx]) {
+          const isFiring = osc > 0.7 && !isBrokenRef.current
+          const mat = heads[idx].material as THREE.MeshLambertMaterial
+          if (mat) {
+            mat.emissive.setHex(isFiring ? 0xdf6347 : 0x000000)
+            mat.emissiveIntensity = isFiring ? 1.5 : 0
+          }
+        }
       })
+
+      // Catastrophic failure vibration shake
+      if (isBrokenRef.current) {
+        scene.position.x = (Math.random() - 0.5) * 0.03
+        scene.position.y = (Math.random() - 0.5) * 0.03
+      } else {
+        scene.position.set(0, 0, 0)
+      }
 
       renderer.render(scene, camera)
     }
@@ -185,453 +216,289 @@ export function MechanismCanvas({
 
     // Resize Handler
     const handleResize = () => {
-      if (!container || !renderer || !camera) return
+      if (!container || !rendererRef.current || !cameraRef.current) return
       const w = container.clientWidth
       const h = container.clientHeight
-      camera.aspect = w / h
-      camera.updateProjectionMatrix()
-      renderer.setSize(w, h)
+      const cam = cameraRef.current as THREE.PerspectiveCamera
+      cam.aspect = w / h
+      cam.updateProjectionMatrix()
+      rendererRef.current.setSize(w, h)
     }
 
-    const resizeObserver = new ResizeObserver(handleResize)
-    resizeObserver.observe(container)
+    window.addEventListener("resize", handleResize)
 
     return () => {
-      resizeObserver.disconnect()
+      window.removeEventListener("resize", handleResize)
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
-      if (renderer.domElement && container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement)
+      if (rendererRef.current && rendererRef.current.domElement) {
+        container.removeChild(rendererRef.current.domElement)
+        rendererRef.current.dispose()
       }
-      renderer.dispose()
     }
   }, [machine.id])
 
-  // React to viewMode and exploded state changes
+  // Handle View Mode switches (Solid, Cutaway, Exploded, X-Ray)
   React.useEffect(() => {
-    const { explodables, clippingPlane } = movingPartsRef.current
-    const scene = sceneRef.current
-    const renderer = rendererRef.current
-    if (!scene || !renderer) return
+    const parts = movingPartsRef.current
+    if (!parts) return
 
-    // ViewMode handling:
-    // 1. Cutaway
-    if (viewMode === "cutaway") {
-      clippingPlane.setComponents(0, 1, 0, 0.1)
-      renderer.clippingPlanes = [clippingPlane]
+    if (viewMode === "exploded") {
+      parts.explodables.forEach(({ mesh, basePos, explodeDir }) => {
+        mesh.position.copy(basePos).add(explodeDir)
+      })
     } else {
-      renderer.clippingPlanes = []
+      parts.explodables.forEach(({ mesh, basePos }) => {
+        mesh.position.copy(basePos)
+      })
     }
 
-    // 2. Exploded
-    const explodeDistance = viewMode === "exploded" ? 1.4 : 0
-    explodables.forEach(({ mesh, basePos, explodeDir }) => {
-      mesh.position.set(
-        basePos.x + explodeDir.x * explodeDistance,
-        basePos.y + explodeDir.y * explodeDistance,
-        basePos.z + explodeDir.z * explodeDistance
-      )
-    })
+    if (viewMode === "cutaway") {
+      parts.clippingPlane.set(new THREE.Vector3(0, 1, 0), 0.1)
+      parts.materials.forEach((m) => {
+        m.clippingPlanes = [parts.clippingPlane]
+        m.clipShadows = true
+        m.needsUpdate = true
+      })
+    } else {
+      parts.materials.forEach((m) => {
+        m.clippingPlanes = []
+        m.needsUpdate = true
+      })
+    }
 
-    // 3. X-Ray
-    scene.traverse((obj) => {
-      if (obj instanceof THREE.Mesh) {
-        if (obj.userData.isShell) {
-          if (viewMode === "xray") {
-            obj.material.transparent = true
-            obj.material.opacity = 0.25
-            obj.material.wireframe = false
-            obj.material.roughness = 0.1
-          } else {
-            obj.material.transparent = false
-            obj.material.opacity = 1.0
-            obj.material.wireframe = false
-            obj.material.roughness = obj.userData.origRoughness ?? 0.3
-          }
-        }
-      }
-    })
+    if (viewMode === "xray") {
+      parts.materials.forEach((m) => {
+        m.transparent = true
+        m.opacity = 0.42
+        m.needsUpdate = true
+      })
+    } else {
+      parts.materials.forEach((m) => {
+        m.transparent = false
+        m.opacity = 1.0
+        m.needsUpdate = true
+      })
+    }
   }, [viewMode])
 
-  // Mouse drag handlers for Orbiting
-  const handlePointerDown = (e: React.PointerEvent) => {
+  // Mouse Orbit Drag Controls
+  const handleMouseDown = (e: React.MouseEvent) => {
     isDraggingRef.current = true
     prevMouseRef.current = { x: e.clientX, y: e.clientY }
-    ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
   }
 
-  const handlePointerMove = (e: React.PointerEvent) => {
+  const handleMouseMove = (e: React.MouseEvent) => {
     if (!isDraggingRef.current) return
     const dx = e.clientX - prevMouseRef.current.x
     const dy = e.clientY - prevMouseRef.current.y
     prevMouseRef.current = { x: e.clientX, y: e.clientY }
 
-    cameraAngleRef.current.az -= dx * 0.5
-    cameraAngleRef.current.el = Math.max(-10, Math.min(85, cameraAngleRef.current.el + dy * 0.5))
+    cameraAngleRef.current.az = (cameraAngleRef.current.az + dx * 0.45) % 360
+    cameraAngleRef.current.el = Math.max(10, Math.min(85, cameraAngleRef.current.el - dy * 0.45))
   }
 
-  const handlePointerUp = (e: React.PointerEvent) => {
+  const handleMouseUp = () => {
     isDraggingRef.current = false
-    try {
-      ;(e.target as HTMLElement).releasePointerCapture(e.pointerId)
-    } catch {
-      // Ignored if already released
-    }
   }
 
   const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault()
-    cameraAngleRef.current.dist = Math.max(2.2, Math.min(12, cameraAngleRef.current.dist + e.deltaY * 0.005))
+    cameraAngleRef.current.dist = Math.max(2.8, Math.min(12, cameraAngleRef.current.dist + e.deltaY * 0.005))
   }
 
   return (
     <div
       ref={containerRef}
-      className="relative size-full cursor-grab overflow-hidden active:cursor-grabbing"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
+      className="relative size-full cursor-grab select-none active:cursor-grabbing iso-stage-bg overflow-hidden"
+      onMouseDown={handleMouseDown}
+      onMouseMove={handleMouseMove}
+      onMouseUp={handleMouseUp}
+      onMouseLeave={handleMouseUp}
       onWheel={handleWheel}
-      aria-label={`${machine.name} 3D interactive mechanism viewport`}
-    />
+    >
+      {/* Subtle Corner PCB Traces & Annotation Overlays */}
+      <div className="pointer-events-none absolute inset-0 z-10">
+        <svg className="size-full" xmlns="http://www.w3.org/2000/svg">
+          {/* Top-Left Corner Traces */}
+          <path
+            d="M 24 24 L 64 24 L 84 44 L 140 44"
+            fill="none"
+            stroke="#1A202C"
+            strokeWidth="1.5"
+            strokeOpacity="0.35"
+          />
+          <circle cx="24" cy="24" r="2.5" fill="#FAF7F0" stroke="#1A202C" strokeWidth="1.5" />
+          <circle cx="140" cy="44" r="2.5" fill="#FAF7F0" stroke="#1A202C" strokeWidth="1.5" />
+
+          {/* Bottom-Right Corner Traces */}
+          <path
+            d="M 40 220 L 70 250 L 120 250"
+            fill="none"
+            stroke="#1A202C"
+            strokeWidth="1.5"
+            strokeOpacity="0.35"
+          />
+        </svg>
+
+        {/* Floating Diagram Ink Callouts */}
+        {machine.id === "radial-engine" && (
+          <>
+            <div className="absolute top-1/4 left-8 pointer-events-auto">
+              <div className="leader-callout-dark shadow-sm">
+                <span className="size-2 rounded-full bg-[#DF6347] inline-block animate-pulse" />
+                <span>Cylinder #1 Master Rod Hub</span>
+              </div>
+              <div className="w-16 h-px bg-[#1A202C] opacity-60 ml-6" />
+            </div>
+
+            <div className="absolute top-1/2 right-8 pointer-events-auto">
+              <div className="pill-ligne-claire shadow-xs">
+                <span className="text-[#BC6929]">●</span>
+                <span>Deep Air-Cooling Fin Array</span>
+              </div>
+            </div>
+
+            <div className="absolute bottom-1/4 left-12 pointer-events-auto">
+              <div className="pill-ligne-claire shadow-xs">
+                <span className="text-[#2358C7]">●</span>
+                <span>Knuckle Pin Articulated Links (8x)</span>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   )
 }
 
-// Geometry Builder for the 6 Machines
-function buildMachineGeometry(
+// -----------------------------------------------------------------------------
+// LIGNE CLAIRE CEL-SHADED GEOMETRY BUILDER
+// Pure flat tones, pastel fills, uniform dark-ink borders
+// -----------------------------------------------------------------------------
+function buildLigneClaireGeometry(
   machineId: string,
   scene: THREE.Scene,
   partsState: {
     rotors: THREE.Object3D[]
     contraRotors: THREE.Object3D[]
     pistons: { mesh: THREE.Object3D; angleOffset: number; basePos: THREE.Vector3 }[]
+    cylinderHeads: THREE.Mesh[]
     explodables: { mesh: THREE.Object3D; basePos: THREE.Vector3; explodeDir: THREE.Vector3 }[]
     materials: THREE.Material[]
     clippingPlane: THREE.Plane
   }
 ) {
-  // Clear previous state
+  // Clear previous arrays
   partsState.rotors = []
   partsState.contraRotors = []
   partsState.pistons = []
+  partsState.cylinderHeads = []
   partsState.explodables = []
-
-  // Reusable Materials
-  const titaniumMat = new THREE.MeshStandardMaterial({
-    color: 0x989ea4,
-    roughness: 0.25,
-    metalness: 0.85,
-  })
-  titaniumMat.userData.origRoughness = 0.25
-
-  const steelMat = new THREE.MeshStandardMaterial({
-    color: 0xc4c7cc,
-    roughness: 0.2,
-    metalness: 0.9,
-  })
-  steelMat.userData.origRoughness = 0.2
-
-  const darkAlloyMat = new THREE.MeshStandardMaterial({
-    color: 0x24282e,
-    roughness: 0.45,
-    metalness: 0.65,
-  })
-  darkAlloyMat.userData.origRoughness = 0.45
-
-  const brassGoldMat = new THREE.MeshStandardMaterial({
-    color: 0xd4a042,
-    roughness: 0.3,
-    metalness: 0.85,
-  })
-
-  const copperMat = new THREE.MeshStandardMaterial({
-    color: 0xc86432,
-    roughness: 0.35,
-    metalness: 0.8,
-  })
-
-  const rubyJewelMat = new THREE.MeshPhysicalMaterial({
-    color: 0xe0115f,
-    roughness: 0.1,
-    transmission: 0.85,
-    thickness: 0.5,
-    metalness: 0.05,
-  })
+  partsState.materials = []
 
   const rootGroup = new THREE.Group()
   scene.add(rootGroup)
 
-  if (machineId === "turbofan") {
-    // 1. TURBOFAN ENGINE
-    // Outer Nacelle Shell
-    const nacelleGeo = new THREE.CylinderGeometry(1.7, 1.55, 3.2, 48, 1, true)
-    const nacelleMesh = new THREE.Mesh(nacelleGeo, darkAlloyMat)
-    nacelleMesh.rotation.x = Math.PI / 2
-    nacelleMesh.castShadow = true
-    nacelleMesh.userData.isShell = true
-    rootGroup.add(nacelleMesh)
-    partsState.explodables.push({
-      mesh: nacelleMesh,
-      basePos: nacelleMesh.position.clone(),
-      explodeDir: new THREE.Vector3(0, 1.2, 0),
-    })
+  // Signature Ligne Claire Materials (Flat, Cel-Shaded, Uniform Ink Border)
+  const skyBlueMat = new THREE.MeshLambertMaterial({ color: 0xa6c8f0 })      // --iso-sky
+  const copperMat = new THREE.MeshLambertMaterial({ color: 0xbc6929 })       // --iso-copper
+  const amberFinMat = new THREE.MeshLambertMaterial({ color: 0xf5c378 })     // --iso-amber
+  const terracottaMat = new THREE.MeshLambertMaterial({ color: 0xdf6347 })   // --iso-terracotta
+  const lavenderMat = new THREE.MeshLambertMaterial({ color: 0xd6c4ee })     // --iso-lavender
+  const sageMat = new THREE.MeshLambertMaterial({ color: 0xb8dfb0 })         // --iso-sage
+  const creamAlloyMat = new THREE.MeshLambertMaterial({ color: 0xe8e2d4 })   // warm drafting cream
+  const darkInkMat = new THREE.MeshLambertMaterial({ color: 0x1a202c })      // --ink-primary
+  const tealMat = new THREE.MeshLambertMaterial({ color: 0x0f827d })         // --iso-teal
 
-    // Central Core Shaft
-    const shaftGeo = new THREE.CylinderGeometry(0.18, 0.18, 3.4, 24)
-    const shaftMesh = new THREE.Mesh(shaftGeo, steelMat)
-    shaftMesh.rotation.x = Math.PI / 2
-    rootGroup.add(shaftMesh)
+  partsState.materials.push(
+    skyBlueMat,
+    copperMat,
+    amberFinMat,
+    terracottaMat,
+    lavenderMat,
+    sageMat,
+    creamAlloyMat,
+    darkInkMat,
+    tealMat
+  )
 
-    // Fan Hub & Spinner
-    const spinnerGeo = new THREE.ConeGeometry(0.45, 0.9, 32)
-    const spinnerMesh = new THREE.Mesh(spinnerGeo, titaniumMat)
-    spinnerMesh.rotation.x = Math.PI / 2
-    spinnerMesh.position.z = 1.6
-
-    // Fan Blades (16 Blades)
-    const fanGroup = new THREE.Group()
-    fanGroup.position.z = 1.35
-    fanGroup.add(spinnerMesh)
-
-    for (let i = 0; i < 16; i++) {
-      const angle = (i / 16) * Math.PI * 2
-      const bladeGeo = new THREE.BoxGeometry(0.14, 1.15, 0.04)
-      const blade = new THREE.Mesh(bladeGeo, titaniumMat)
-      blade.position.set(Math.cos(angle) * 0.75, Math.sin(angle) * 0.75, 0)
-      blade.rotation.z = angle + 0.35
-      blade.rotation.x = 0.4
-      blade.castShadow = true
-      fanGroup.add(blade)
-    }
-    rootGroup.add(fanGroup)
-    partsState.rotors.push(fanGroup)
-    partsState.explodables.push({
-      mesh: fanGroup,
-      basePos: fanGroup.position.clone(),
-      explodeDir: new THREE.Vector3(0, 0, 1.5),
-    })
-
-    // High Pressure Compressor Stages
-    const hpcGroup = new THREE.Group()
-    for (let s = 0; s < 5; s++) {
-      const zPos = 0.5 - s * 0.28
-      const radius = 0.65 - s * 0.05
-      const discGeo = new THREE.CylinderGeometry(radius, radius, 0.08, 24)
-      const disc = new THREE.Mesh(discGeo, steelMat)
-      disc.rotation.x = Math.PI / 2
-      disc.position.z = zPos
-      hpcGroup.add(disc)
-    }
-    rootGroup.add(hpcGroup)
-    partsState.contraRotors.push(hpcGroup)
-
-    // Combustor Section Ring
-    const combustorGeo = new THREE.TorusGeometry(0.55, 0.12, 16, 32)
-    const combustorMesh = new THREE.Mesh(
-      combustorGeo,
-      new THREE.MeshStandardMaterial({
-        color: 0xff6622,
-        emissive: 0xaa2200,
-        emissiveIntensity: 0.6,
-        roughness: 0.4,
-      })
-    )
-    combustorMesh.position.z = -0.9
-    rootGroup.add(combustorMesh)
-
-    // High Pressure Turbine
-    const hptGroup = new THREE.Group()
-    hptGroup.position.z = -1.2
-    for (let i = 0; i < 20; i++) {
-      const angle = (i / 20) * Math.PI * 2
-      const bladeGeo = new THREE.BoxGeometry(0.08, 0.45, 0.02)
-      const blade = new THREE.Mesh(bladeGeo, titaniumMat)
-      blade.position.set(Math.cos(angle) * 0.35, Math.sin(angle) * 0.35, 0)
-      blade.rotation.z = angle
-      hptGroup.add(blade)
-    }
-    rootGroup.add(hptGroup)
-    partsState.contraRotors.push(hptGroup)
-  } else if (machineId === "tourbillon") {
-    // 2. FLYING TOURBILLON
-    const tourbGroup = new THREE.Group()
-    rootGroup.add(tourbGroup)
-
-    // Main Carriage Cage (revolving at 1 RPM)
-    const cageGeo = new THREE.CylinderGeometry(1.6, 1.6, 0.12, 32)
-    const cageMesh = new THREE.Mesh(cageGeo, titaniumMat)
-    tourbGroup.add(cageMesh)
-
-    const topBridgeGeo = new THREE.BoxGeometry(3.0, 0.15, 0.3)
-    const topBridge = new THREE.Mesh(topBridgeGeo, steelMat)
-    topBridge.position.y = 0.9
-    tourbGroup.add(topBridge)
-
-    // Balance Wheel with counterweights
-    const balanceRimGeo = new THREE.TorusGeometry(1.2, 0.08, 16, 48)
-    const balanceMesh = new THREE.Mesh(balanceRimGeo, brassGoldMat)
-    balanceMesh.position.y = 0.45
-    tourbGroup.add(balanceMesh)
-    partsState.rotors.push(balanceMesh)
-
-    // Silicon Hairspring spiral
-    const springGroup = new THREE.Group()
-    springGroup.position.y = 0.6
-    for (let r = 0.2; r < 0.9; r += 0.12) {
-      const ringGeo = new THREE.TorusGeometry(r, 0.02, 8, 32)
-      const ring = new THREE.Mesh(ringGeo, steelMat)
-      springGroup.add(ring)
-    }
-    tourbGroup.add(springGroup)
-
-    // Synthetic Ruby Jewels
-    for (let j = 0; j < 4; j++) {
-      const rubyGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.15, 12)
-      const ruby = new THREE.Mesh(rubyGeo, rubyJewelMat)
-      ruby.position.set(Math.sin((j / 4) * Math.PI * 2) * 0.8, 0.45, Math.cos((j / 4) * Math.PI * 2) * 0.8)
-      tourbGroup.add(ruby)
-    }
-
-    // Escape Wheel with pointed ratchet teeth
-    const escapeWheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.06, 15)
-    const escapeWheel = new THREE.Mesh(escapeWheelGeo, steelMat)
-    escapeWheel.position.set(0.65, 0.2, 0.65)
-    tourbGroup.add(escapeWheel)
-    partsState.contraRotors.push(escapeWheel)
-
-    partsState.explodables.push({
-      mesh: topBridge,
-      basePos: topBridge.position.clone(),
-      explodeDir: new THREE.Vector3(0, 1.5, 0),
-    })
-  } else if (machineId === "lvad-pump") {
-    // 3. HEARTMATE 3 LVAD
-    // Inflow conduit tube
-    const tubeGeo = new THREE.CylinderGeometry(0.9, 0.9, 2.2, 32)
-    const tubeMesh = new THREE.Mesh(tubeGeo, titaniumMat)
-    tubeMesh.userData.isShell = true
-    rootGroup.add(tubeMesh)
-    partsState.explodables.push({
-      mesh: tubeMesh,
-      basePos: tubeMesh.position.clone(),
-      explodeDir: new THREE.Vector3(0, 1.2, 0),
-    })
-
-    // Levitation Motor Stator Coils
-    const statorGroup = new THREE.Group()
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2
-      const coilGeo = new THREE.BoxGeometry(0.35, 0.8, 0.3)
-      const coil = new THREE.Mesh(coilGeo, copperMat)
-      coil.position.set(Math.cos(ang) * 1.15, 0, Math.sin(ang) * 1.15)
-      statorGroup.add(coil)
-    }
-    rootGroup.add(statorGroup)
-
-    // MagLev Rotor Impeller
-    const rotorGroup = new THREE.Group()
-    const hubGeo = new THREE.CylinderGeometry(0.45, 0.45, 0.6, 24)
-    const hubMesh = new THREE.Mesh(hubGeo, steelMat)
-    rotorGroup.add(hubMesh)
-
-    // Curved Flow Vanes (4 Blades)
-    for (let b = 0; b < 4; b++) {
-      const ang = (b / 4) * Math.PI * 2
-      const bladeGeo = new THREE.BoxGeometry(0.35, 0.45, 0.06)
-      const blade = new THREE.Mesh(bladeGeo, titaniumMat)
-      blade.position.set(Math.cos(ang) * 0.35, 0, Math.sin(ang) * 0.35)
-      blade.rotation.y = ang + 0.5
-      rotorGroup.add(blade)
-    }
-    rootGroup.add(rotorGroup)
-    partsState.rotors.push(rotorGroup)
-  } else if (machineId === "planetary-gearbox") {
-    // 4. PLANETARY GEARBOX
-    // Ring Gear Outer
-    const ringGeo = new THREE.CylinderGeometry(1.85, 1.85, 0.6, 48, 1, true)
-    const ringMesh = new THREE.Mesh(ringGeo, darkAlloyMat)
-    ringMesh.rotation.x = Math.PI / 2
-    ringMesh.userData.isShell = true
-    rootGroup.add(ringMesh)
-    partsState.explodables.push({
-      mesh: ringMesh,
-      basePos: ringMesh.position.clone(),
-      explodeDir: new THREE.Vector3(0, 0, -1.2),
-    })
-
-    // Sun Gear (Center)
-    const sunGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.5, 18)
-    const sunMesh = new THREE.Mesh(sunGeo, steelMat)
-    sunMesh.rotation.x = Math.PI / 2
-    rootGroup.add(sunMesh)
-    partsState.rotors.push(sunMesh)
-
-    // Carrier & 3 Planet Gears
-    const carrierGroup = new THREE.Group()
-    const carrierPlateGeo = new THREE.CylinderGeometry(1.4, 1.4, 0.1, 32)
-    const carrierPlate = new THREE.Mesh(carrierPlateGeo, brassGoldMat)
-    carrierPlate.rotation.x = Math.PI / 2
-    carrierPlate.position.z = 0.35
-    carrierGroup.add(carrierPlate)
-
-    for (let p = 0; p < 3; p++) {
-      const angle = (p / 3) * Math.PI * 2
-      const dist = 1.15
-      const planetGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.48, 24)
-      const planetMesh = new THREE.Mesh(planetGeo, steelMat)
-      planetMesh.rotation.x = Math.PI / 2
-      planetMesh.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, 0)
-      carrierGroup.add(planetMesh)
-    }
-    rootGroup.add(carrierGroup)
-    partsState.contraRotors.push(carrierGroup)
-
-    partsState.explodables.push({
-      mesh: carrierPlate,
-      basePos: carrierPlate.position.clone(),
-      explodeDir: new THREE.Vector3(0, 0, 1.4),
-    })
-  } else if (machineId === "radial-engine") {
-    // 5. RADIAL 9-CYLINDER ENGINE
+  if (machineId === "radial-engine") {
+    // =========================================================================
+    // 9-CYLINDER RADIAL AIRCRAFT ENGINE (ISOMETRIC LIGNE CLAIRE)
+    // =========================================================================
     const engineGroup = new THREE.Group()
     rootGroup.add(engineGroup)
 
-    // Central Crankcase
-    const crankcaseGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.8, 32)
-    const crankcase = new THREE.Mesh(crankcaseGeo, darkAlloyMat)
+    // Central Aluminum Crankcase (Warm cream alloy + ink border)
+    const crankcaseGeo = new THREE.CylinderGeometry(0.88, 0.88, 0.72, 32)
+    const crankcase = new THREE.Mesh(crankcaseGeo, creamAlloyMat)
     crankcase.rotation.x = Math.PI / 2
+    attachInkOutline(crankcase, 20)
     engineGroup.add(crankcase)
 
-    // Crankshaft Center
-    const crankGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.2, 16)
-    const crankMesh = new THREE.Mesh(crankGeo, steelMat)
+    // Crankshaft Hub & Counterweight Disc (Copper & Terracotta)
+    const crankGeo = new THREE.CylinderGeometry(0.2, 0.2, 1.15, 24)
+    const crankMesh = new THREE.Mesh(crankGeo, copperMat)
     crankMesh.rotation.x = Math.PI / 2
+    attachInkOutline(crankMesh, 20)
     engineGroup.add(crankMesh)
     partsState.rotors.push(crankMesh)
 
-    // 9 Radial Cylinders & Reciprocating Pistons
+    // Master Connecting Rod on Cylinder #1 (Terracotta highlight)
+    const masterRodGeo = new THREE.BoxGeometry(0.12, 0.95, 0.1)
+    const masterRod = new THREE.Mesh(masterRodGeo, terracottaMat)
+    masterRod.position.set(0, 0.55, 0.15)
+    attachInkOutline(masterRod, 15)
+    crankMesh.add(masterRod)
+
+    // 9 Radial Cylinders arranged in star formation
     for (let c = 0; c < 9; c++) {
       const angle = (c / 9) * Math.PI * 2
       const cylGroup = new THREE.Group()
       cylGroup.rotation.z = angle
 
-      // Cylinder Barrel
-      const barrelGeo = new THREE.CylinderGeometry(0.35, 0.35, 1.1, 16)
-      const barrel = new THREE.Mesh(barrelGeo, darkAlloyMat)
+      // Cylinder Barrel (Sky Blue cel-shade)
+      const barrelGeo = new THREE.CylinderGeometry(0.34, 0.34, 1.05, 24)
+      const barrel = new THREE.Mesh(barrelGeo, skyBlueMat)
       barrel.position.y = 1.25
+      attachInkOutline(barrel, 20)
       cylGroup.add(barrel)
 
-      // Cooling Fins
+      // Cylinder Head (Lavender cel-shade with live combustion glow)
+      const headGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 24)
+      const headMat = new THREE.MeshLambertMaterial({ color: 0xd6c4ee })
+      partsState.materials.push(headMat)
+      const headMesh = new THREE.Mesh(headGeo, headMat)
+      headMesh.position.y = 1.82
+      attachInkOutline(headMesh, 20)
+      cylGroup.add(headMesh)
+      partsState.cylinderHeads.push(headMesh)
+
+      // Stepped Air-Cooling Fins (Amber fins)
       for (let f = 0; f < 5; f++) {
-        const finGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.03, 16)
-        const fin = new THREE.Mesh(finGeo, steelMat)
-        fin.position.y = 1.0 + f * 0.12
+        const finGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.035, 24)
+        const fin = new THREE.Mesh(finGeo, amberFinMat)
+        fin.position.y = 0.95 + f * 0.14
+        attachInkOutline(fin, 20)
         cylGroup.add(fin)
       }
 
-      // Piston
-      const pistonGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.35, 16)
-      const piston = new THREE.Mesh(pistonGeo, titaniumMat)
+      // Pushrod Tubes (Deep Navy Ink Lines)
+      const pushrodGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.2, 8)
+      const pushrodL = new THREE.Mesh(pushrodGeo, darkInkMat)
+      pushrodL.position.set(-0.16, 1.2, 0.38)
+      pushrodL.rotation.z = 0.08
+      cylGroup.add(pushrodL)
+
+      const pushrodR = new THREE.Mesh(pushrodGeo, darkInkMat)
+      pushrodR.position.set(0.16, 1.2, 0.38)
+      pushrodR.rotation.z = -0.08
+      cylGroup.add(pushrodR)
+
+      // Reciprocating Piston inside barrel (Teal alloy)
+      const pistonGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.32, 20)
+      const piston = new THREE.Mesh(pistonGeo, tealMat)
       piston.position.y = 1.15
+      attachInkOutline(piston, 20)
       cylGroup.add(piston)
 
       engineGroup.add(cylGroup)
@@ -640,40 +507,57 @@ function buildMachineGeometry(
         angleOffset: (c * Math.PI * 4) / 9,
         basePos: piston.position.clone(),
       })
+
+      // Explodable assembly support
+      partsState.explodables.push({
+        mesh: cylGroup,
+        basePos: cylGroup.position.clone(),
+        explodeDir: new THREE.Vector3(Math.cos(angle - Math.PI / 2) * 0.6, Math.sin(angle - Math.PI / 2) * 0.6, 0),
+      })
+    }
+  } else if (machineId === "turbofan") {
+    // Turbofan Jet Engine Ligne Claire Model
+    const turboGroup = new THREE.Group()
+    rootGroup.add(turboGroup)
+
+    const nacelleGeo = new THREE.CylinderGeometry(1.6, 1.3, 3.2, 32, 1, true)
+    const nacelle = new THREE.Mesh(nacelleGeo, creamAlloyMat)
+    nacelle.rotation.x = Math.PI / 2
+    attachInkOutline(nacelle, 20)
+    turboGroup.add(nacelle)
+
+    // Fan Rotor
+    const fanHubGeo = new THREE.ConeGeometry(0.5, 0.8, 24)
+    const fanHub = new THREE.Mesh(fanHubGeo, terracottaMat)
+    fanHub.rotation.x = -Math.PI / 2
+    fanHub.position.z = 1.4
+    attachInkOutline(fanHub, 20)
+    turboGroup.add(fanHub)
+    partsState.rotors.push(fanHub)
+
+    for (let b = 0; b < 16; b++) {
+      const bAngle = (b / 16) * Math.PI * 2
+      const bladeGeo = new THREE.BoxGeometry(0.12, 1.0, 0.04)
+      const blade = new THREE.Mesh(bladeGeo, skyBlueMat)
+      blade.position.set(Math.cos(bAngle) * 0.65, Math.sin(bAngle) * 0.65, 0)
+      blade.rotation.z = bAngle
+      fanHub.add(blade)
     }
   } else {
-    // 6. AXIAL SWASHPLATE HYDRAULIC PUMP
-    const pumpGroup = new THREE.Group()
-    rootGroup.add(pumpGroup)
+    // Generic Ligne Claire Workbench Demonstration Mechanism
+    const demoGroup = new THREE.Group()
+    rootGroup.add(demoGroup)
 
-    // Swashplate Cradle (inclined)
-    const swashGeo = new THREE.CylinderGeometry(1.3, 1.3, 0.18, 32)
-    const swashMesh = new THREE.Mesh(swashGeo, brassGoldMat)
-    swashMesh.rotation.x = 0.35
-    swashMesh.position.z = 1.1
-    pumpGroup.add(swashMesh)
-    partsState.explodables.push({
-      mesh: swashMesh,
-      basePos: swashMesh.position.clone(),
-      explodeDir: new THREE.Vector3(0, 0, 1.3),
-    })
+    const baseGeo = new THREE.CylinderGeometry(1.2, 1.2, 0.4, 32)
+    const baseMesh = new THREE.Mesh(baseGeo, creamAlloyMat)
+    attachInkOutline(baseMesh, 20)
+    demoGroup.add(baseMesh)
 
-    // Rotating Cylinder Barrel
-    const barrelGeo = new THREE.CylinderGeometry(1.2, 1.2, 1.6, 32)
-    const barrelMesh = new THREE.Mesh(barrelGeo, darkAlloyMat)
-    barrelMesh.rotation.x = Math.PI / 2
-    pumpGroup.add(barrelMesh)
-    partsState.rotors.push(barrelMesh)
-
-    // 9 Axial Pistons sliding in barrel
-    for (let p = 0; p < 9; p++) {
-      const angle = (p / 9) * Math.PI * 2
-      const dist = 0.8
-      const pistonGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.9, 16)
-      const pistonMesh = new THREE.Mesh(pistonGeo, steelMat)
-      pistonMesh.rotation.x = Math.PI / 2
-      pistonMesh.position.set(Math.cos(angle) * dist, Math.sin(angle) * dist, 0.25)
-      barrelMesh.add(pistonMesh)
-    }
+    const rotorGeo = new THREE.CylinderGeometry(0.8, 0.8, 0.8, 24)
+    const rotorMesh = new THREE.Mesh(rotorGeo, skyBlueMat)
+    rotorMesh.position.y = 0.6
+    attachInkOutline(rotorMesh, 20)
+    demoGroup.add(rotorMesh)
+    partsState.rotors.push(rotorMesh)
   }
 }
