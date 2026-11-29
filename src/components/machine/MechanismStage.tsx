@@ -82,7 +82,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
     <div className="flex h-dvh w-full flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] overflow-hidden select-none">
       {/* TOP EDITORIAL COMMAND HEADER */}
       <header className="flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] px-3.5 shadow-[0_2px_0_var(--ink-primary)] z-30">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2.5 min-w-8">
           <SidebarTrigger className="shrink-0 text-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)] border border-[var(--ink-primary)] rounded-sm" />
           <div className="h-4 w-px bg-[var(--border-medium)] shrink-0" />
           <div className="flex items-center gap-2 truncate">
