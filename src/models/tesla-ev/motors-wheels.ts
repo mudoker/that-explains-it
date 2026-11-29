@@ -63,10 +63,17 @@ export function buildTeslaMotorsAndWheels(
   centerBearing.rotation.y = Math.PI / 2
   centerBearing.position.set(-0.18, -0.26, 0)
   shaftGroup.add(centerBearing)
-  const bearingMount = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.18, 0.22), pal.slate)
-  bearingMount.position.set(-0.18, -0.39, 0)
+
+  // Low-profile aluminum center-bearing cross-brace seated flush inside the central tunnel (never protrudes below floor)
+  const bearingMount = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.036, 0.34), pal.silver)
+  bearingMount.position.set(-0.18, -0.342, 0)
   attachInkOutline(bearingMount, 16)
   shaftGroup.add(bearingMount)
+  for (const side of [-1, 1]) {
+    const saddleLeg = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.07, 0.028), pal.slate)
+    saddleLeg.position.set(-0.18, -0.305, side * 0.088)
+    shaftGroup.add(saddleLeg)
+  }
   tagPart(parts, "drive-shaft", shaftGroup)
 
   // Rear 8-Speed Magna F1 Dual-Clutch Transaxle + Electronic E-Diff3
