@@ -137,7 +137,34 @@ export function buildTeslaMotorsAndWheels(
     outputFlange.rotation.x = Math.PI / 2
     outputFlange.position.z = side * 0.31
     rearUnit.add(outputFlange)
+
+    // Ribbed rubber inner & outer CV joint boots on the rear half-shafts
+    for (const [zBoot, rBoot] of [[side * 0.36, 0.062], [side * 0.74, 0.056]] as const) {
+      const boot = new THREE.Mesh(new THREE.CylinderGeometry(rBoot * 0.72, rBoot, 0.11, 12), pal.darkInk)
+      boot.rotation.x = Math.PI / 2
+      boot.position.z = zBoot
+      rearUnit.add(boot)
+    }
   }
+
+  // Tapered ribbed DCT clutch bellhousing nose, hydraulic shift-fork solenoids & external oil cooler
+  const bellhousing = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 0.24, 18), pal.silver)
+  bellhousing.rotation.z = Math.PI / 2
+  bellhousing.position.set(0.38, 0, 0)
+  attachInkOutline(bellhousing, 18)
+  rearUnit.add(bellhousing)
+
+  for (let sol = 0; sol < 3; sol++) {
+    const solenoid = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.085, 10), pal.copper)
+    solenoid.position.set(-0.08 + sol * 0.08, 0.21, -0.10)
+    attachInkOutline(solenoid, 14)
+    rearUnit.add(solenoid)
+  }
+
+  const dctCooler = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.07, 0.12), pal.steel)
+  dctCooler.position.set(0.14, 0.21, 0.08)
+  attachInkOutline(dctCooler, 16)
+  rearUnit.add(dctCooler)
 
   const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.72, 12), pal.steel)
   rearAxle.rotation.x = Math.PI / 2
@@ -163,6 +190,19 @@ export function buildTeslaMotorsAndWheels(
   ptuClutch.position.set(0.31, 0.025, 0)
   attachInkOutline(ptuClutch, 18)
   frontUnit.add(ptuClutch)
+
+  // Twin electro-hydraulic wet-clutch actuator solenoids & cooling fins on PTU clutch pack
+  for (const signZ of [-1, 1]) {
+    const ptuSolenoid = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.09, 10), pal.teal)
+    ptuSolenoid.position.set(0.31, 0.145, signZ * 0.08)
+    attachInkOutline(ptuSolenoid, 14)
+    frontUnit.add(ptuSolenoid)
+  }
+  for (let fin = -2; fin <= 2; fin++) {
+    const ptuFin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.014, 0.315), pal.steel)
+    ptuFin.position.set(0.31, 0.025 + fin * 0.026, 0)
+    frontUnit.add(ptuFin)
+  }
 
   const ptuMount = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.22), pal.steel)
   ptuMount.position.set(0.17, 0.015, 0)
@@ -246,43 +286,92 @@ export function buildTeslaMotorsAndWheels(
     cornerGroup.position.set(wx, -0.34, wz)
     root.add(cornerGroup)
 
-    // Upper & Lower Forged Aluminum Double-Wishbone Control Arms
-    for (const yArm of [-0.08, 0.14]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.032, 0.34), pal.silver)
-      arm.position.set(0, yArm, -signZ * 0.24)
-      attachInkOutline(arm, 16)
-      cornerGroup.add(arm)
+    // Upper & Lower Triangulated Forged-Aluminum Double-Wishbone A-Arms + Steering Knuckle Upright
+    for (const yArm of [-0.09, 0.14]) {
+      for (const leg of [-1, 1]) {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.36, 8), pal.silver)
+        strut.rotation.x = Math.PI / 2
+        strut.rotation.z = leg * 0.38
+        strut.position.set(leg * 0.068, yArm, -signZ * 0.23)
+        attachInkOutline(strut, 16)
+        cornerGroup.add(strut)
+      }
+      const ballJoint = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), pal.darkInk)
+      ballJoint.position.set(0, yArm, -signZ * 0.06)
+      cornerGroup.add(ballJoint)
     }
 
-    // 48V Multimatic TASV Active-Suspension Damper + Helical Yellow Spring + Electric Actuator
-    const damper = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.42, 12), pal.darkInk)
-    damper.position.set(0, 0.22, -signZ * 0.22)
+    // Cast-aluminum upright / steering knuckle hub carrier linking upper and lower ball joints
+    const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.25, 0.055), pal.steel)
+    knuckle.position.set(0, 0.025, -signZ * 0.055)
+    attachInkOutline(knuckle, 16)
+    cornerGroup.add(knuckle)
+
+    // 48V Multimatic TASV Active-Suspension Damper + Helical Yellow Spring + Electric Actuator + Top Mount
+    const damper = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.42, 12), pal.darkInk)
+    damper.position.set(0, 0.22, -signZ * 0.20)
     cornerGroup.add(damper)
+
+    const topMount = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.028, 14), pal.silver)
+    topMount.position.set(0, 0.42, -signZ * 0.20)
+    attachInkOutline(topMount, 16)
+    cornerGroup.add(topMount)
 
     const actuator48v = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.12, 12), pal.teal)
     actuator48v.rotation.z = Math.PI / 2
-    actuator48v.position.set(0.06, 0.30, -signZ * 0.22)
+    actuator48v.position.set(0.06, 0.30, -signZ * 0.20)
     attachInkOutline(actuator48v, 16)
     cornerGroup.add(actuator48v)
 
-    for (let c = 0; c < 5; c++) {
-      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.013, 6, 14), brakeAccentMat)
+    for (let c = 0; c < 6; c++) {
+      const coil = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.012, 6, 16), brakeAccentMat)
       coil.rotation.x = Math.PI / 2
-      coil.position.set(0, 0.08 + c * 0.06, -signZ * 0.22)
+      coil.position.set(0, 0.07 + c * 0.052, -signZ * 0.20)
       cornerGroup.add(coil)
     }
 
-    // Drilled carbon-ceramic rotor and six-piston performance caliper
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.58, wheelR * 0.58, 0.028, 28), pal.silver)
+    // Cross-Drilled Carbon-Ceramic Rotor, Floating Aluminum Hat with Bobbins & 6-Piston Monobloc Caliper
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.59, wheelR * 0.59, 0.028, 32), pal.silver)
     disc.rotation.x = Math.PI / 2
     disc.position.z = signZ * 0.015
     attachInkOutline(disc, 20)
     cornerGroup.add(disc)
 
-    const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.23, 0.075), brakeAccentMat)
-    caliper.position.set(wx > 0 ? -0.155 : 0.155, 0.01, signZ * 0.025)
+    const rotorHat = new THREE.Mesh(new THREE.CylinderGeometry(wheelR * 0.32, wheelR * 0.34, 0.038, 20), pal.slate)
+    rotorHat.rotation.x = Math.PI / 2
+    rotorHat.position.z = signZ * 0.022
+    attachInkOutline(rotorHat, 18)
+    cornerGroup.add(rotorHat)
+
+    // Floating rotor bobbins & radial cross-drilled cooling vents
+    for (let b = 0; b < 8; b++) {
+      const ba = (b / 8) * Math.PI * 2
+      const bobbin = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.036, 8), pal.silver)
+      bobbin.rotation.x = Math.PI / 2
+      bobbin.position.set(Math.cos(ba) * wheelR * 0.33, Math.sin(ba) * wheelR * 0.33, signZ * 0.024)
+      cornerGroup.add(bobbin)
+
+      for (const rFrac of [0.43, 0.50]) {
+        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.032, 6), pal.darkInk)
+        hole.rotation.x = Math.PI / 2
+        hole.position.set(Math.cos(ba + 0.2) * wheelR * rFrac, Math.sin(ba + 0.2) * wheelR * rFrac, signZ * 0.016)
+        cornerGroup.add(hole)
+      }
+    }
+
+    const calX = wx > 0 ? -0.155 : 0.155
+    const caliper = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.24, 0.078), brakeAccentMat)
+    caliper.position.set(calX, 0.01, signZ * 0.025)
     attachInkOutline(caliper, 16)
     cornerGroup.add(caliper)
+
+    // Dual caliper bridge pins & top bleed nipple
+    for (const yPin of [-0.06, 0.06]) {
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.088, 8), pal.silver)
+      pin.rotation.x = Math.PI / 2
+      pin.position.set(calX, yPin, signZ * 0.025)
+      cornerGroup.add(pin)
+    }
 
     // Spinning open-barrel tire and forged five-spoke alloy rim
     const wheelSpin = new THREE.Group()
