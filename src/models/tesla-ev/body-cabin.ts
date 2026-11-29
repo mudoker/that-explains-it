@@ -143,60 +143,200 @@ export function buildTeslaBodyAndCabin(
   parts: MovingPartsState,
   pal: LigneClairePalette
 ) {
-  // 1. 4-SEAT LUXURY GT CABIN (Individual Bolstered Bucket Seats, Dual-Cockpit Dash & Steering Wheel)
+  // 1. 4-SEAT LUXURY GT CABIN (Carbon-Shell Bolstered Bucket Seats, Dual-Cockpit Dash, F1 Paddles & Gated Console)
   const cabinGroup = new THREE.Group()
   root.add(cabinGroup)
+
+  const seatbeltMat = new THREE.MeshLambertMaterial({ color: 0xc9252d, side: THREE.DoubleSide })
+  parts.materials.push(seatbeltMat)
 
   const cabinFloor = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.045, 1.48), pal.darkInk)
   cabinFloor.position.set(-0.22, -0.34, 0)
   attachInkOutline(cabinFloor, 18)
   cabinGroup.add(cabinFloor)
 
-  // Sculpted Center Console Tunnel (covering the carbon torque tube)
-  const consoleBridge = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.24, 0.24), pal.slate)
-  consoleBridge.position.set(-0.20, -0.20, 0)
+  // Brushed aluminum door-sill scuff plates along both cabin edges
+  for (const signZ of [-1, 1]) {
+    const sillPlate = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.018, 0.065), pal.silver)
+    sillPlate.position.set(-0.22, -0.312, signZ * 0.70)
+    attachInkOutline(sillPlate, 18)
+    cabinGroup.add(sillPlate)
+  }
+
+  // Sculpted Center Console Tunnel + Floating F1 Gated Selector Bridge + Armrest + Cupholders
+  const consoleBridge = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.22, 0.24), pal.slate)
+  consoleBridge.position.set(-0.20, -0.21, 0)
   attachInkOutline(consoleBridge, 18)
   cabinGroup.add(consoleBridge)
 
-  // Dual-cockpit dashboard, passenger display and multifunction steering wheel
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 1.46), pal.darkInk)
-  dash.position.set(0.56, 0.04, 0)
+  const consoleTopTrim = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.022, 0.20), pal.darkInk)
+  consoleTopTrim.position.set(-0.20, -0.092, 0)
+  cabinGroup.add(consoleTopTrim)
+
+  // Iconic machined-aluminum Ferrari gated F1 shift selector (R / Auto / Launch)
+  const shiftGate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.12), pal.silver)
+  shiftGate.position.set(0.24, -0.072, 0)
+  attachInkOutline(shiftGate, 18)
+  cabinGroup.add(shiftGate)
+  for (const zSlot of [-0.032, 0, 0.032]) {
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.012), pal.darkInk)
+    slot.position.set(0.24, -0.058, zSlot)
+    cabinGroup.add(slot)
+  }
+
+  // Pop-up central rotary climate dial & twin anodized cupholders
+  const rotaryDial = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.032, 16), pal.silver)
+  rotaryDial.position.set(0.42, 0.05, 0)
+  attachInkOutline(rotaryDial, 16)
+  cabinGroup.add(rotaryDial)
+  for (const xCup of [-0.02, -0.14]) {
+    const cupRim = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.007, 8, 16), pal.silver)
+    cupRim.rotation.x = Math.PI / 2
+    cupRim.position.set(xCup, -0.078, 0)
+    cabinGroup.add(cupRim)
+  }
+
+  // Stitched leather center armrest + rear passenger climate screen
+  const armrest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.065, 0.20), pal.cream)
+  armrest.position.set(-0.46, -0.052, 0)
+  attachInkOutline(armrest, 18)
+  cabinGroup.add(armrest)
+  const rearClimateScreen = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.10, 0.14), pal.skyBlue)
+  rearClimateScreen.position.set(-1.09, -0.14, 0)
+  cabinGroup.add(rearClimateScreen)
+
+  // Sculpted Dual-Cockpit Dashboard, Instrument Cowls, 4 Turbine Air Vents & Sport Pedals
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 1.46), pal.darkInk)
+  dash.position.set(0.56, 0.03, 0)
   attachInkOutline(dash, 18)
   cabinGroup.add(dash)
 
+  // Curved dual-cockpit upper instrument hoods over driver and passenger displays
   for (const zScreen of [-0.40, 0.40]) {
-    const binnacle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.34), pal.skyBlue)
-    binnacle.position.set(0.41, 0.14, zScreen)
+    const cowl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.055, 0.46), pal.slate)
+    cowl.position.set(0.52, 0.165, zScreen)
+    attachInkOutline(cowl, 18)
+    cabinGroup.add(cowl)
+
+    const binnacle = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.115, 0.36), pal.skyBlue)
+    binnacle.position.set(0.40, 0.11, zScreen)
     cabinGroup.add(binnacle)
   }
 
-  const steeringRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.018, 8, 22), pal.darkInk)
+  // Four circular chrome turbine air vents across the dashboard
+  for (const zVent of [-0.62, -0.14, 0.14, 0.62]) {
+    const ventRing = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 8, 16), pal.silver)
+    ventRing.rotation.y = Math.PI / 2
+    ventRing.position.set(0.398, 0.06, zVent)
+    cabinGroup.add(ventRing)
+  }
+
+  // Steering Column, Flat-Bottom Steering Wheel, Red Manettino Dial & Twin Aluminum F1 Shift Paddles
+  const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, 0.22, 12), pal.slate)
+  steerCol.rotation.z = Math.PI / 2 - 0.18
+  steerCol.position.set(0.42, 0.09, 0.40)
+  cabinGroup.add(steerCol)
+
+  const steeringRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.017, 10, 24), pal.darkInk)
   steeringRim.rotation.y = Math.PI / 2
-  steeringRim.position.set(0.33, 0.12, 0.40)
+  steeringRim.position.set(0.31, 0.115, 0.40)
   cabinGroup.add(steeringRim)
 
-  const manettino = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 10), pal.terracotta)
+  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.025, 14), pal.slate)
+  wheelHub.rotation.z = Math.PI / 2
+  wheelHub.position.set(0.315, 0.115, 0.40)
+  cabinGroup.add(wheelHub)
+
+  const manettino = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10), pal.terracotta)
   manettino.rotation.z = Math.PI / 2
-  manettino.position.set(0.32, 0.12, 0.40)
+  manettino.position.set(0.305, 0.088, 0.365)
   cabinGroup.add(manettino)
 
-  // Four individual bolstered sport seats
-  for (const [sx, sz] of [
-    [-0.08, -0.40],
-    [-0.08, 0.40],
-    [-0.88, -0.38],
-    [-0.88, 0.38],
-  ]) {
-    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.38), pal.cream)
-    cushion.position.set(sx, -0.25, sz)
-    attachInkOutline(cushion, 18)
-    cabinGroup.add(cushion)
+  for (const side of [-1, 1]) {
+    const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.095, 0.028), pal.silver)
+    paddle.position.set(0.345, 0.125, 0.40 + side * 0.075)
+    paddle.rotation.x = side * 0.14
+    cabinGroup.add(paddle)
+  }
 
-    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.50, 0.36), pal.cream)
-    backrest.position.set(sx - 0.18, 0.02, sz)
-    backrest.rotation.z = 0.24
-    attachInkOutline(backrest, 18)
-    cabinGroup.add(backrest)
+  // Drilled Aluminum Sport Pedals (Accelerator, Brake, Dead Pedal) in driver footwell
+  for (const [zPed, wPed, hPed] of [[0.29, 0.036, 0.11], [0.39, 0.056, 0.075], [0.54, 0.048, 0.12]] as const) {
+    const pedal = new THREE.Mesh(new THREE.BoxGeometry(0.014, hPed, wPed), pal.silver)
+    pedal.position.set(0.56, -0.22, zPed)
+    pedal.rotation.z = -0.35
+    attachInkOutline(pedal, 16)
+    cabinGroup.add(pedal)
+  }
+
+  // Four Sculpted Carbon-Shell Bolstered GT Bucket Seats (Rails, Thigh/Torso Bolsters, Headrest & Red Seatbelts)
+  for (const [sx, sz] of [
+    [-0.06, -0.40],
+    [-0.06, 0.40],
+    [-0.86, -0.38],
+    [-0.86, 0.38],
+  ]) {
+    const seatGroup = new THREE.Group()
+    seatGroup.position.set(sx, -0.26, sz)
+    cabinGroup.add(seatGroup)
+
+    // Twin forged aluminum seat slide rails
+    for (const rZ of [-0.14, 0.14]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.026, 0.026), pal.steel)
+      rail.position.set(-0.02, -0.045, rZ)
+      seatGroup.add(rail)
+    }
+
+    // Center seat cushion + twin sculpted thigh bolsters
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.075, 0.28), pal.cream)
+    attachInkOutline(cushion, 18)
+    seatGroup.add(cushion)
+    for (const bZ of [-0.165, 0.165]) {
+      const thighBolster = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.105, 0.065), pal.cream)
+      thighBolster.position.set(0.01, 0.025, bZ)
+      attachInkOutline(thighBolster, 18)
+      seatGroup.add(thighBolster)
+    }
+
+    // Reclined backrest assembly: carbon outer shell + leather cushion + torso bolsters + headrest + harness bezel
+    const backGroup = new THREE.Group()
+    backGroup.position.set(-0.17, 0.04, 0)
+    backGroup.rotation.z = 0.24
+    seatGroup.add(backGroup)
+
+    const carbonBack = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.50, 0.34), pal.darkInk)
+    carbonBack.position.set(-0.032, 0.22, 0)
+    attachInkOutline(carbonBack, 18)
+    backGroup.add(carbonBack)
+
+    const backPad = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.46, 0.25), pal.cream)
+    backPad.position.set(0.012, 0.21, 0)
+    attachInkOutline(backPad, 18)
+    backGroup.add(backPad)
+
+    for (const bZ of [-0.155, 0.155]) {
+      const torsoWing = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.40, 0.062), pal.cream)
+      torsoWing.position.set(0.032, 0.20, bZ)
+      torsoWing.rotation.y = bZ > 0 ? -0.22 : 0.22
+      attachInkOutline(torsoWing, 18)
+      backGroup.add(torsoWing)
+    }
+
+    // Tapered integrated sport headrest + metallic harness pass-through bezel
+    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.19), pal.cream)
+    headrest.position.set(0.008, 0.50, 0)
+    attachInkOutline(headrest, 18)
+    backGroup.add(headrest)
+
+    const harnessBezel = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.032, 0.10), pal.silver)
+    harnessBezel.position.set(0.012, 0.415, 0)
+    backGroup.add(harnessBezel)
+
+    // Red racing seatbelt strap draped cleanly over the outer shoulder
+    const outerSign = sz > 0 ? 1 : -1
+    const beltStrap = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.44, 0.036), seatbeltMat)
+    beltStrap.position.set(0.052, 0.22, outerSign * 0.09)
+    beltStrap.rotation.x = -outerSign * 0.28
+    backGroup.add(beltStrap)
   }
   tagPart(parts, "cabin-interior", cabinGroup)
   parts.explodables.push({
