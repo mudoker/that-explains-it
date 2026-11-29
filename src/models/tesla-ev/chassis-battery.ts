@@ -81,6 +81,62 @@ export function buildTeslaChassisAndBattery(
     undertrayGroup.add(rail)
   }
 
+  // Mid-Chassis Spaceframe Floor Crossmembers & Tunnel Shear-Plate Bridges (ties left/right rails cleanly)
+  for (const xCross of [-0.64, -0.14, 0.34]) {
+    const floorCross = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.042, 1.54), pal.silver)
+    floorCross.position.set(xCross, -0.348, 0)
+    attachInkOutline(floorCross, 18)
+    undertrayGroup.add(floorCross)
+  }
+  for (const xPlate of [-0.42, 0.10]) {
+    const shearPlate = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.016, 0.74), pal.steel)
+    shearPlate.position.set(xPlate, -0.378, 0)
+    attachInkOutline(shearPlate, 16)
+    undertrayGroup.add(shearPlate)
+  }
+
+  // Mid-Floor Chassis Electronics & Hydraulics: 48V PDU Inverter, ABS/ESP Modulator & EVAP Fuel Filter
+  // 1) 48V Active-Suspension Power Distribution Unit (PDU) on left mid-floor bay
+  const pduBox = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.072, 0.22), pal.silver)
+  pduBox.position.set(-0.34, -0.322, -0.56)
+  attachInkOutline(pduBox, 18)
+  undertrayGroup.add(pduBox)
+  const pduCap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.16), pal.teal)
+  pduCap.position.set(-0.34, -0.280, -0.56)
+  undertrayGroup.add(pduCap)
+  for (const zPlug of [-0.60, -0.52]) {
+    const hvPlug = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.032, 0.036), pal.terracotta)
+    hvPlug.position.set(-0.49, -0.315, zPlug)
+    undertrayGroup.add(hvPlug)
+  }
+
+  // 2) Brake-by-Wire ABS / ESP Hydraulic Modulator Block on front-right mid-floor bay
+  const absBlock = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.088, 0.14), pal.silver)
+  absBlock.position.set(0.24, -0.314, 0.56)
+  attachInkOutline(absBlock, 18)
+  undertrayGroup.add(absBlock)
+  const absMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.11, 12), pal.darkInk)
+  absMotor.rotation.z = Math.PI / 2
+  absMotor.position.set(0.11, -0.314, 0.56)
+  attachInkOutline(absMotor, 16)
+  undertrayGroup.add(absMotor)
+  for (let port = 0; port < 4; port++) {
+    const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.024, 8), pal.copper)
+    fitting.position.set(0.20 + port * 0.028, -0.264, 0.56)
+    undertrayGroup.add(fitting)
+  }
+
+  // 3) Carbon EVAP Charcoal Canister & High-Pressure Inline Fuel Filter on rear-right mid-floor bay
+  const evapCan = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.072, 0.15), pal.darkInk)
+  evapCan.position.set(-0.46, -0.322, 0.56)
+  attachInkOutline(evapCan, 18)
+  undertrayGroup.add(evapCan)
+  const fuelFilter = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.16, 12), pal.silver)
+  fuelFilter.rotation.z = Math.PI / 2
+  fuelFilter.position.set(-0.18, -0.325, 0.56)
+  attachInkOutline(fuelFilter, 16)
+  undertrayGroup.add(fuelFilter)
+
   // Sculpted Multi-Piece Front Aero Splitter Belly Pan & Louvered Sump Cooling Tray (Seated flush with front splitter!)
   const frontBellyCore = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.032, 0.92), pal.darkInk)
   frontBellyCore.position.set(1.86, -0.354, 0)
@@ -455,7 +511,27 @@ export function buildTeslaChassisAndBattery(
     cat.position.set(-0.25, -0.35, signZ * 0.26)
     attachInkOutline(cat, 16)
     exhaustGroup.add(cat)
+
+    // Mid-pipe acoustic resonator canister behind each catalytic converter
+    const resonator = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.24, 12), pal.steel)
+    resonator.rotation.z = Math.PI / 2
+    resonator.position.set(-0.78, -0.35, signZ * 0.26)
+    attachInkOutline(resonator, 16)
+    exhaustGroup.add(resonator)
   }
+
+  // Stainless-steel X-Pipe exhaust balance crossover tying left & right V12 banks together
+  for (const dir of [-1, 1]) {
+    const xPipeLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.56, 10), pal.amber)
+    xPipeLeg.rotation.z = Math.PI / 2
+    xPipeLeg.rotation.y = dir * 0.88
+    xPipeLeg.position.set(-0.54, -0.35, 0)
+    exhaustGroup.add(xPipeLeg)
+  }
+  const xJunction = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.056, 0.14), pal.steel)
+  xJunction.position.set(-0.54, -0.35, 0)
+  attachInkOutline(xJunction, 16)
+  exhaustGroup.add(xJunction)
 
   // Rear Dual-Chamber Exhaust Silencer Box
   const muffler = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 1.06), pal.silver)
