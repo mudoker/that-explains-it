@@ -47,6 +47,33 @@ export function buildTeslaChassisAndBattery(
       undertrayGroup.add(strake)
     }
 
+    // Recessed NACA underbody cooling ducts + machined hex undertray fasteners along the floor pan
+    for (const xDuct of [-0.58, 0.36]) {
+      const nacaFrame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.11), pal.slate)
+      nacaFrame.position.set(xDuct, -0.436, signZ * 0.56)
+      undertrayGroup.add(nacaFrame)
+      const nacaOpening = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.016, 0.068), pal.darkInk)
+      nacaOpening.position.set(xDuct - 0.02, -0.441, signZ * 0.56)
+      undertrayGroup.add(nacaOpening)
+    }
+    for (let b = 0; b < 7; b++) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 6), pal.silver)
+      bolt.position.set(-0.92 + b * 0.305, -0.435, signZ * 0.74)
+      undertrayGroup.add(bolt)
+    }
+
+    // Embossed silver-foil aluminum exhaust tunnel heat shields lining the central tunnel
+    const heatShield = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.018, 0.075), pal.silver)
+    heatShield.position.set(-0.04, -0.395, signZ * 0.30)
+    attachInkOutline(heatShield, 20)
+    undertrayGroup.add(heatShield)
+
+    // Dual braided copper/steel fuel & hydraulic brake lines clipped along the inner frame rail
+    const brakeLine = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.02, 8), pal.copper)
+    brakeLine.rotation.z = Math.PI / 2
+    brakeLine.position.set(-0.02, -0.422, signZ * 0.345)
+    undertrayGroup.add(brakeLine)
+
     // Aluminum Side Rocker Structural Rails (Trimmed cleanly between front & rear wheel arches!)
     const rail = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.12, 0.10), pal.silver)
     rail.position.set(-0.01, -0.37, signZ * 0.80)
@@ -54,16 +81,134 @@ export function buildTeslaChassisAndBattery(
     undertrayGroup.add(rail)
   }
 
-  // Front Tapered Aluminum Skid Plate & Louvered V12 Sump Cooling Tray (Clears Front Wheels!)
-  const frontSkid = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.04, 0.92), pal.slate)
-  frontSkid.position.set(1.62, -0.40, 0)
-  attachInkOutline(frontSkid, 18)
-  undertrayGroup.add(frontSkid)
+  // Sculpted Multi-Piece Front Aero Splitter Belly Pan & Louvered Sump Cooling Tray (Replaces plain flat box)
+  const frontBellyCore = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.032, 0.78), pal.darkInk)
+  frontBellyCore.position.set(1.88, -0.385, 0)
+  attachInkOutline(frontBellyCore, 20)
+  undertrayGroup.add(frontBellyCore)
 
-  for (let lv = 0; lv < 4; lv++) {
-    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.018, 0.54), pal.darkInk)
-    louver.position.set(1.38 + lv * 0.14, -0.422, 0)
+  // Tapered front nose aero lip deck connecting cleanly to the curved front splitter
+  const frontNoseDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.028, 16, 1, false, -Math.PI / 2, Math.PI), pal.darkInk)
+  frontNoseDeck.scale.set(0.68, 1, 1.32)
+  frontNoseDeck.position.set(2.04, -0.375, 0)
+  undertrayGroup.add(frontNoseDeck)
+
+  // Recessed brushed-aluminum louvered radiator/sump heat extraction plate with perimeter fasteners
+  const louverPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.018, 0.56), pal.slate)
+  louverPlate.position.set(1.86, -0.404, 0)
+  attachInkOutline(louverPlate, 18)
+  undertrayGroup.add(louverPlate)
+
+  for (let lv = 0; lv < 6; lv++) {
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.018, 0.44), pal.darkInk)
+    louver.position.set(1.68 + lv * 0.072, -0.414, 0)
+    louver.rotation.z = 0.22
     undertrayGroup.add(louver)
+  }
+
+  // Twin Front Underbody Vortex Generator Strakes & Front Subframe Cradle
+  for (const signZ of [-1, 1]) {
+    const frontStrake = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.038, 0.018), pal.slate)
+    frontStrake.position.set(1.86, -0.415, signZ * 0.34)
+    attachInkOutline(frontStrake, 16)
+    undertrayGroup.add(frontStrake)
+
+    // Tubular aluminum front subframe longitudinal crash rails
+    const subRail = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.062, 0.058), pal.silver)
+    subRail.position.set(1.42, -0.355, signZ * 0.42)
+    attachInkOutline(subRail, 18)
+    undertrayGroup.add(subRail)
+
+    // Diagonal front subframe shear gusset brace
+    const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.034, 0.036), pal.steel)
+    gusset.position.set(1.22, -0.372, signZ * 0.30)
+    gusset.rotation.y = signZ * 0.55
+    undertrayGroup.add(gusset)
+
+    // Rear subframe aluminum longitudinal rails framing the E-Diff3 transaxle
+    const rearSubRail = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.06, 0.055), pal.silver)
+    rearSubRail.position.set(-1.38, -0.35, signZ * 0.44)
+    attachInkOutline(rearSubRail, 18)
+    undertrayGroup.add(rearSubRail)
+  }
+
+  // Front & Rear Aluminum Subframe Crossmembers
+  const frontCrossmember = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.90), pal.silver)
+  frontCrossmember.position.set(1.44, -0.372, 0)
+  attachInkOutline(frontCrossmember, 18)
+  undertrayGroup.add(frontCrossmember)
+
+  const rearCrossmember = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.055, 0.94), pal.silver)
+  rearCrossmember.position.set(-1.42, -0.365, 0)
+  attachInkOutline(rearCrossmember, 18)
+  undertrayGroup.add(rearCrossmember)
+
+  // Electric Power Steering (EPS) Rack & Pinion + Pleated Boots + Tie Rods connecting to front hubs
+  const steerRack = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.88, 12), pal.steel)
+  steerRack.rotation.x = Math.PI / 2
+  steerRack.position.set(1.56, -0.335, 0)
+  attachInkOutline(steerRack, 16)
+  undertrayGroup.add(steerRack)
+
+  const epsMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.18, 12), pal.teal)
+  epsMotor.rotation.x = Math.PI / 2
+  epsMotor.position.set(1.53, -0.325, -0.22)
+  attachInkOutline(epsMotor, 16)
+  undertrayGroup.add(epsMotor)
+
+  for (const signZ of [-1, 1]) {
+    const rackBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.022, 0.14, 10), pal.darkInk)
+    rackBoot.rotation.x = Math.PI / 2
+    rackBoot.position.set(1.56, -0.335, signZ * 0.48)
+    undertrayGroup.add(rackBoot)
+
+    const tieRod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 8), pal.silver)
+    tieRod.rotation.x = Math.PI / 2
+    tieRod.position.set(1.52, -0.338, signZ * 0.66)
+    tieRod.rotation.y = -signZ * 0.18
+    undertrayGroup.add(tieRod)
+  }
+
+  // Anodized Front & Rear Performance Anti-Roll (Sway) Bars with Vertical Drop Links
+  for (const [xBar, zHalf] of [[1.26, 0.56], [-1.26, 0.58]]) {
+    const swayBar = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, zHalf * 2, 10), pal.amber)
+    swayBar.rotation.x = Math.PI / 2
+    swayBar.position.set(xBar, -0.382, 0)
+    undertrayGroup.add(swayBar)
+
+    for (const signZ of [-1, 1]) {
+      const swayArm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.18, 8), pal.amber)
+      swayArm.rotation.z = Math.PI / 2
+      swayArm.position.set(xBar + (xBar > 0 ? 0.09 : -0.09), -0.372, signZ * zHalf)
+      undertrayGroup.add(swayArm)
+    }
+  }
+
+  // Finned Cast-Aluminum V12 Dry-Sump Oil Pan & Oil Cooler Lines (Visible right between front frame rails!)
+  const oilSump = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.068, 0.34), pal.steel)
+  oilSump.position.set(0.96, -0.355, 0)
+  attachInkOutline(oilSump, 18)
+  undertrayGroup.add(oilSump)
+
+  for (let fin = -3; fin <= 3; fin++) {
+    const sumpFin = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.022, 0.012), pal.silver)
+    sumpFin.position.set(0.96, -0.396, fin * 0.044)
+    undertrayGroup.add(sumpFin)
+  }
+  const drainPlug = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.016, 6), pal.copper)
+  drainPlug.position.set(0.68, -0.398, 0)
+  undertrayGroup.add(drainPlug)
+
+  // Finned Rear Transaxle / E-Diff3 Cooling Sump visible ahead of the rear Venturi diffuser
+  const diffSump = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.065, 0.36), pal.steel)
+  diffSump.position.set(-1.38, -0.375, 0)
+  attachInkOutline(diffSump, 18)
+  undertrayGroup.add(diffSump)
+
+  for (let fin = -3; fin <= 3; fin++) {
+    const dFin = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.022, 0.012), pal.silver)
+    dFin.position.set(-1.38, -0.414, fin * 0.045)
+    undertrayGroup.add(dFin)
   }
 
   // Rear Venturi Aero Diffuser Undertray + 6 Vertical Carbon Diffuser Strakes (Clears Rear Wheels!)
