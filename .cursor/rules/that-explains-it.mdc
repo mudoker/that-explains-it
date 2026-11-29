@@ -1,0 +1,16 @@
+---
+description: Build 3D interactive physical simulations and 2D architectural topology explainers for system design, data structures, network protocols, cloud platforms, and deep learning architectures.
+globs: **/*.html, **/*.js, **/*.md
+---
+
+# That Explains It — System Explainer Rules
+
+When the user asks to explain how a distributed system, data structure, network protocol, cloud architecture, or AI/deep learning model works:
+
+## Core Imperatives
+1. **Interactive 3D Solid Model**: Output a single self-contained HTML page powered by Three.js 0.170.0 and `kit/system-kit.js`.
+2. **Real Physical Solids**: Servers are 1U/2U brushed aluminum blades (`GEO.serverBlade`); chips have silicon dies and gold pins (`GEO.chip`); tensors are 3D volumetric arrays with dynamic heat emission (`GEO.tensorGrid`); network conduits are capped glass tubes (`GEO.pipe`).
+3. **Computed Numerical Solvers**: Never hardcode static numbers. Compute throughput, queuing latency, cache hit ratios, and VRAM memory on every animation tick using domain equations (e.g., `queuingM_M_1`, `cacheZipf`, `kvCacheMemory`).
+4. **Synchronized 2D Companion**: Provide an integrated 2D architectural topology or sequence diagram companion using `lab.companion2D({ type: 'svg', render })` accessible via the `[D]` key.
+5. **Chaos Monkey ("Break It")**: Implement `lab.breakIt({ label, run, reset })` to simulate catastrophic outages (network partition, write stall, packet drop, VRAM OOM).
+6. **Editorial Typography & Palette**: Strict adherence to archival paper (`#f3f2ee`) / obsidian night (`#0d0e10`), `Instrument Serif`, `Inter`, and `JetBrains Mono`.

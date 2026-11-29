@@ -1,0 +1,15 @@
+{
+  "name": "that-explains-it",
+  "version": "1.0.0",
+  "description": "Interactive 3D Physical Simulation & 2D Topology Explainer Suite for System Design, DSA, Protocols, Cloud, and AI",
+  "skills": [
+    "skills/system-design",
+    "skills/data-structures-algorithms",
+    "skills/protocols-networks",
+    "skills/cloud-infrastructure",
+    "skills/ai-deep-learning",
+    "skills/installer"
+  ],
+  "author": "mudoker",
+  "homepage": "https://github.com/mudoker/that-explains-it"
+}
