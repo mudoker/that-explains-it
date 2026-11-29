@@ -60,7 +60,7 @@ export function Card3D({
         whileTap={{ scale: 0.98 }}
         transition={{ type: "spring", damping: 20, stiffness: 250 }}
         className={cn(
-          "relative rounded-xl border bg-card transition-colors duration-200 hover:border-primary/50 shadow-xs hover:shadow-md",
+          "relative rounded-2xl border border-border/80 bg-card/75 backdrop-blur-sm transition-colors duration-200 hover:border-primary/50 shadow-xs hover:shadow-md",
           className
         )}
       >

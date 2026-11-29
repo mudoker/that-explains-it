@@ -18,12 +18,13 @@ import {
   Zap,
   Scale,
   Volume2,
-  ChevronRight,
   Sparkles,
+  Network,
+  Brain,
+  Database,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -63,6 +64,7 @@ export function LandingPage({
   const { theme, setTheme } = useTheme()
   const [selectedMachineIndex, setSelectedMachineIndex] = React.useState(0)
   const [macbookViewMode, setMacbookViewMode] = React.useState<ViewMode>("cutaway")
+  const [activeDomainFilter, setActiveDomainFilter] = React.useState<string>("all")
 
   const activeMachine = MACHINES[selectedMachineIndex] ?? MACHINES[0]
 
@@ -70,6 +72,22 @@ export function LandingPage({
     playMechanicalClick()
     onSelectMachine(m)
   }
+
+  const filteredMachines = React.useMemo(() => {
+    if (activeDomainFilter === "all") return MACHINES
+    if (activeDomainFilter === "machines") {
+      return MACHINES.filter((m) =>
+        ["Aerospace", "Horology", "Biomedical", "Automotive", "Hydraulics", "Robotics"].includes(m.category)
+      )
+    }
+    if (activeDomainFilter === "ai") {
+      return MACHINES.filter((m) => m.category === "Deep Learning")
+    }
+    if (activeDomainFilter === "systems") {
+      return MACHINES.filter((m) => m.category === "Distributed Systems")
+    }
+    return MACHINES
+  }, [activeDomainFilter])
 
   return (
     <div className="relative flex flex-col w-full min-h-screen overflow-x-hidden bg-background text-foreground">
@@ -86,11 +104,11 @@ export function LandingPage({
                 That Explains It
               </span>
               <Badge variant="outline" className="hidden sm:inline-flex text-[10px] font-mono px-1.5 py-0 border-primary/40 text-primary">
-                PHYSICS LAB
+                EXPLAINER LAB
               </Badge>
             </div>
             <span className="text-[10px] text-muted-foreground hidden sm:block">
-              Photoreal Kinematic Machine Engine
+              Interactive Systems, AI, Protocols & Mechanics
             </span>
           </div>
         </div>
@@ -105,7 +123,7 @@ export function LandingPage({
               document.getElementById("stage")?.scrollIntoView({ behavior: "smooth" })
             }}
           >
-            3D Stage
+            3D Studio
           </a>
           <a
             href="#mechanisms"
@@ -118,14 +136,14 @@ export function LandingPage({
             Catalog ({MACHINES.length})
           </a>
           <a
-            href="#globe"
+            href="#standards"
             className="hover:text-foreground transition-colors"
             onClick={(e) => {
               e.preventDefault()
-              document.getElementById("globe")?.scrollIntoView({ behavior: "smooth" })
+              document.getElementById("standards")?.scrollIntoView({ behavior: "smooth" })
             }}
           >
-            Global Grid
+            Disciplines
           </a>
           <a
             href="#physics"
@@ -135,7 +153,7 @@ export function LandingPage({
               document.getElementById("physics")?.scrollIntoView({ behavior: "smooth" })
             }}
           >
-            Runge-Kutta Solver
+            Physics & Solvers
           </a>
           <a
             href="#specs"
@@ -253,27 +271,22 @@ export function LandingPage({
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
             <span className="font-mono text-xs uppercase tracking-widest text-foreground font-semibold">
-              PHYSICAL KINEMATICS MATRIX • V2.4
-            </span>
-            <span className="text-muted-foreground">•</span>
-            <span className="font-mono text-xs text-muted-foreground hidden sm:inline">
-              REAL-TIME RK4 INTEGRATION
+              INTERACTIVE EXPLAINER MATRIX • BROWSER-NATIVE • REAL 3D SOLVER
             </span>
           </div>
 
-          {/* High-Impact Headline */}
+          {/* Multi-Domain Explainer Headline */}
           <div className="apple-display text-4xl sm:text-6xl lg:text-7xl font-extrabold max-w-4xl tracking-tight leading-[1.08]">
-            <span className="block mb-2">Machines Explained at</span>
+            <span className="block mb-2">Understand Anything at</span>
             <TextGenerateEffect
-              words="Physical Reality & Kinematic Precision"
+              words="Physical Reality & Architectural Depth"
               className="apple-display text-4xl sm:text-6xl lg:text-7xl font-extrabold bg-linear-to-r from-foreground via-foreground/90 to-primary/80 bg-clip-text text-transparent"
             />
           </div>
 
           {/* Subtitle */}
-          <p className="mt-6 max-w-2xl text-base sm:text-lg text-muted-foreground font-normal leading-relaxed">
-            Real solids at real sizes. Real metals, polymers, and ceramics on a clean studio set.
-            Every needle, rotor, and flow driven by governing physics equations — without paper-thin hollow tricks.
+          <p className="mt-6 max-w-3xl text-base sm:text-lg text-muted-foreground font-normal leading-relaxed">
+            From aerospace turbofans and mechanical watch escapements to Transformer attention matrices, distributed consensus, and network protocols. True interactive 3D simulations, real governing equations, and zero hand-waving.
           </p>
 
           {/* Action CTAs */}
@@ -287,7 +300,7 @@ export function LandingPage({
               className="gap-2 text-sm shadow-xl shadow-primary/15 apple-press px-6"
             >
               <Compass className="size-4" />
-              Enter Engineering Workbench
+              Enter Interactive Workbench
             </Button>
             <Button
               size="lg"
@@ -299,7 +312,7 @@ export function LandingPage({
               className="gap-2 text-sm apple-glass apple-press border-border/80 px-6"
             >
               <Box className="size-4" />
-              View 3D Teardown
+              Inspect 3D Explainer
               <ArrowRight className="size-4" />
             </Button>
           </div>
@@ -307,19 +320,19 @@ export function LandingPage({
           {/* KPI Specs Strip */}
           <div className="mt-14 grid grid-cols-2 sm:grid-cols-4 gap-6 w-full max-w-4xl border border-border/60 py-6 text-left apple-glass bg-background/50 rounded-2xl px-6 sm:px-8 shadow-sm">
             <div>
-              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">1:1</div>
-              <div className="text-xs text-muted-foreground mt-0.5">True Metre Scaling</div>
+              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">1:1 Scale</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Real Dimensional Precision</div>
             </div>
             <div>
-              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">PBR</div>
-              <div className="text-xs text-muted-foreground mt-0.5">Physical Studio Shading</div>
+              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">PBR Optics</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Studio Materials & Lights</div>
             </div>
             <div>
-              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">RK4</div>
-              <div className="text-xs text-muted-foreground mt-0.5">Continuous ODE Solvers</div>
+              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">RK4 ODE</div>
+              <div className="text-xs text-muted-foreground mt-0.5">Continuous Dynamic Solvers</div>
             </div>
             <div>
-              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">4 Modes</div>
+              <div className="font-mono text-2xl font-bold tracking-tight text-foreground">4 View Modes</div>
               <div className="text-xs text-muted-foreground mt-0.5">Solid, Cut, Explode, X-Ray</div>
             </div>
           </div>
@@ -334,16 +347,16 @@ export function LandingPage({
               Interactive 3D Hardware Canvas
             </Badge>
             <h2 className="apple-display text-3xl sm:text-5xl font-bold tracking-tight">
-              Real-Time Three.js Simulation Inside Native Hardware
+              Interactive 3D Simulation Inside Unibody Hardware
             </h2>
             <p className="text-muted-foreground text-sm sm:text-base mt-3">
-              Manipulate 3D physical assemblies directly inside our unibody hardware frame. Toggle volumetric cutaway planes, explode complex subsystems, or observe real-time thermal and hydraulic telemetry.
+              Deconstruct mechanisms, architectures, and algorithms in full 3D. Toggle volumetric cross-sections, explode internal components, or track governing mathematical equations.
             </p>
           </div>
 
-          {/* Machine Selection Bar for the MacBook Display */}
+          {/* Topic Selection Bar for the MacBook Display across Physical and Computational domains */}
           <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-            {MACHINES.slice(0, 4).map((m, idx) => (
+            {MACHINES.map((m, idx) => (
               <Button
                 key={m.id}
                 variant={selectedMachineIndex === idx ? "default" : "outline"}
@@ -354,21 +367,16 @@ export function LandingPage({
                 }}
                 className="text-xs font-mono gap-1.5 h-8 apple-press"
               >
-                <Box className="size-3.5" />
+                {m.category === "Deep Learning" ? (
+                  <Brain className="size-3.5 text-emerald-400" />
+                ) : m.category === "Distributed Systems" ? (
+                  <Network className="size-3.5 text-amber-400" />
+                ) : (
+                  <Box className="size-3.5 text-primary" />
+                )}
                 {m.shortName}
               </Button>
             ))}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                playMechanicalClick()
-                onExploreMechanisms()
-              }}
-              className="text-xs font-mono text-primary gap-1 h-8"
-            >
-              All {MACHINES.length} Machines <ChevronRight className="size-3" />
-            </Button>
           </div>
 
           {/* Aceternity 3D Perspective MacBook Mockup */}
@@ -411,7 +419,7 @@ export function LandingPage({
                   key={`${activeMachine.id}-${macbookViewMode}`}
                   machine={activeMachine}
                   viewMode={macbookViewMode}
-                  inputs={{ throttle: 80, bypass: 10, rpm: 1800 }}
+                  inputs={{ throttle: 80, bypass: 10, rpm: 1800, seqLen: 4096, nodes: 5 }}
                   isBroken={false}
                   isPaused={false}
                   speedMultiplier={1.0}
@@ -447,60 +455,60 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* 4. Global Engineering Network Section with Interactive Aceternity Globe */}
-      <section id="globe" className="py-24 border-b relative bg-linear-to-b from-muted/15 via-background to-background overflow-hidden">
+      {/* 4. Open Engineering Standards & True Client Engine Section */}
+      <section id="standards" className="py-24 border-b relative bg-linear-to-b from-muted/15 via-background to-background overflow-hidden">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Text & Telemetry Metrics */}
+            {/* Left Column: True Technical Metrics */}
             <div className="lg:col-span-5 flex flex-col space-y-6">
               <div>
                 <Badge variant="outline" className="mb-3 font-mono text-xs border-primary/40 text-primary">
-                  <GlobeIcon className="size-3 mr-1" /> GLOBAL TELEMETRY MESH
+                  <GlobeIcon className="size-3 mr-1" /> OPEN ENGINEERING STANDARDS
                 </Badge>
                 <h2 className="apple-display text-3xl sm:text-4xl font-bold tracking-tight">
-                  Distributed Kinematic Solvers Across the Globe
+                  Explaining the Principles Powering Our Modern World
                 </h2>
                 <p className="text-muted-foreground text-sm sm:text-base mt-3 leading-relaxed">
-                  Real-time synchronization connecting horology labs in Zurich, aerospace testing matrices in Silicon Valley, and hydraulic facilities in Tokyo.
+                  Bridging mechanical engineering, distributed consensus, neural architectures, and internet protocols through interactive browser-native simulation.
                 </p>
               </div>
 
-              {/* Live Metric Cards Grid */}
+              {/* 100% TRUE Client-Side Architectural Metrics Grid */}
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div className="rounded-xl border border-border/60 bg-card/60 p-4 shadow-xs backdrop-blur-xs">
                   <div className="flex items-center gap-2 text-primary text-xs font-mono mb-1">
                     <Activity className="size-3.5" />
-                    <span>NODE LATENCY</span>
+                    <span>CLIENT ENGINE</span>
                   </div>
-                  <div className="font-mono text-2xl font-bold tracking-tight">1.2 ms</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Mean frame dispatch</div>
+                  <div className="font-mono text-2xl font-bold tracking-tight">WebGL2</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">Zero server streaming needed</div>
                 </div>
 
                 <div className="rounded-xl border border-border/60 bg-card/60 p-4 shadow-xs backdrop-blur-xs">
                   <div className="flex items-center gap-2 text-primary text-xs font-mono mb-1">
                     <Zap className="size-3.5" />
-                    <span>SOLVER FLOPS</span>
+                    <span>NUMERICAL SOLVER</span>
                   </div>
-                  <div className="font-mono text-2xl font-bold tracking-tight">4.8 TFLOPS</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Total mesh bandwidth</div>
+                  <div className="font-mono text-2xl font-bold tracking-tight">RK4 ODE</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">In-browser continuous math</div>
                 </div>
 
                 <div className="rounded-xl border border-border/60 bg-card/60 p-4 shadow-xs backdrop-blur-xs">
                   <div className="flex items-center gap-2 text-primary text-xs font-mono mb-1">
-                    <CheckCircle2 className="size-3.5" />
-                    <span>CONVERGENCE</span>
+                    <Volume2 className="size-3.5" />
+                    <span>AUDIO SYNTHESIS</span>
                   </div>
-                  <div className="font-mono text-2xl font-bold tracking-tight">&lt; 10⁻⁷</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">RK4 residual error</div>
+                  <div className="font-mono text-2xl font-bold tracking-tight">Web Audio</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">Dynamic procedural acoustics</div>
                 </div>
 
                 <div className="rounded-xl border border-border/60 bg-card/60 p-4 shadow-xs backdrop-blur-xs">
                   <div className="flex items-center gap-2 text-primary text-xs font-mono mb-1">
                     <Layers className="size-3.5" />
-                    <span>ACTIVE HUBS</span>
+                    <span>DISCIPLINES</span>
                   </div>
-                  <div className="font-mono text-2xl font-bold tracking-tight">10 Cities</div>
-                  <div className="text-[11px] text-muted-foreground mt-0.5">Transcontinental mesh</div>
+                  <div className="font-mono text-2xl font-bold tracking-tight">6 Fields</div>
+                  <div className="text-[11px] text-muted-foreground mt-0.5">Machines, AI, Systems & Net</div>
                 </div>
               </div>
 
@@ -512,8 +520,8 @@ export function LandingPage({
                   }}
                   className="gap-2 text-xs font-semibold"
                 >
-                  <Cpu className="size-4" />
-                  Connect to Engineering Mesh
+                  <Compass className="size-4" />
+                  Explore All Topics
                   <ArrowRight className="size-3.5" />
                 </Button>
               </div>
@@ -524,13 +532,13 @@ export function LandingPage({
               <div className="relative w-full max-w-[560px] aspect-square flex items-center justify-center">
                 {/* Subtle radial glow under the globe */}
                 <div className="absolute inset-0 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-                
+
                 {/* Globe Canvas */}
                 <WorldGlobe className="size-full" />
-                
+
                 {/* Interactive Drag Hint */}
                 <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none font-mono text-[10px] text-muted-foreground bg-background/80 backdrop-blur-md px-3 py-1 rounded-full border border-border/50 shadow-xs">
-                  Click and drag to rotate world telemetry
+                  Drag to rotate global knowledge standards
                 </div>
               </div>
             </div>
@@ -543,151 +551,181 @@ export function LandingPage({
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
           <div className="text-center max-w-2xl mx-auto mb-16">
             <Badge variant="secondary" className="mb-3 font-mono text-xs">
-              Futuristic Engineering Matrix
+              Deep Comprehension Matrix
             </Badge>
             <h2 className="apple-display text-3xl sm:text-4xl font-bold tracking-tight">
-              Engineered for Deep Physical Comprehension
+              Engineered for Complete Technical Clarity
             </h2>
             <p className="text-muted-foreground text-sm mt-2">
-              Every detail is mathematically modeled from real manufacturing tolerances, thermodynamics, and physical kinematic relations.
+              Every explainer is built from real physics equations, RFC network protocol frames, or distributed state machine logic.
             </p>
           </div>
 
-          {/* Bento Grid: 6 Comprehensive Capabilities */}
+          {/* Bento Grid: 6 Comprehensive Capabilities with Generous Apple-Grade Padding */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Bento Card 1: Volumetric CSG Cutaways */}
-            <Card3D className="size-full">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
               <BorderBeam size={180} duration={14} delay={0} colorFrom="#38bdf8" colorTo="#818cf8" />
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Scissors className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Solid Volumetric Cutaways</CardTitle>
-                <CardDescription className="text-xs">
-                  Clean section caps with technical cross-hatch lines cut open housings to expose spinning blisks, pistons, and gear teeth.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
-                  Plane: n · x + d ≤ 0 • Solid Caps • Zero Hollow Mesh
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Solid Volumetric Cutaways</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Clean section caps with technical cross-hatch lines cut open housings to expose spinning blisks, pistons, and internal flows.
+                  </p>
                 </div>
-                <p>Parts are closed mathematical solids, preventing paper-thin shell visual artifacts.</p>
-              </CardContent>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
+                  Plane: n · x + d ≤ 0 • Solid Caps • Zero Hollow Shells
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Components are closed mathematical solids, preventing paper-thin visual artifacts.
+                </p>
+              </div>
             </Card3D>
 
             {/* Bento Card 2: RK4 Numerical Integration */}
-            <Card3D className="size-full">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
               <BorderBeam size={180} duration={14} delay={3} colorFrom="#a855f7" colorTo="#ec4899" />
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Binary className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Runge-Kutta 4th Order Solvers</CardTitle>
-                <CardDescription className="text-xs">
-                  Continuous numerical integration calculating real-time momentum thrust, fluid perfusion, and gear backlash.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Runge-Kutta 4th Order Solvers</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Continuous numerical integration calculating real-time momentum thrust, fluid perfusion, and gear backlash.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
                   dω/dt = I⁻¹(τ - ω × Iω) • Adaptive Δt Step
                 </div>
-                <p>Telemetry values are computed on each animation frame with real physical constants.</p>
-              </CardContent>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Telemetry values are computed dynamically on each animation frame with physical constants.
+                </p>
+              </div>
             </Card3D>
 
             {/* Bento Card 3: Computed Failure Scenarios */}
-            <Card3D className="size-full">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
               <BorderBeam size={180} duration={14} delay={6} colorFrom="#f97316" colorTo="#ef4444" />
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Flame className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Dynamic Failure Simulation</CardTitle>
-                <CardDescription className="text-xs">
-                  Simulate the exact failure an engineer worries about: fan blade off, hairspring magnetization, or cavitation surges.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Dynamic Failure Simulation</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Simulate exact failure modes: fan blade off, cavitation surge, magnetic decoupling, or network partitions.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
                   Imbalance: 450 kN • Ballistic Shroud • Auto-Decouple
                 </div>
-                <p>Observe the calculated chain reaction and containment ring stresses under catastrophic overload.</p>
-              </CardContent>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Observe the calculated chain reaction and containment ring stresses under catastrophic overload.
+                </p>
+              </div>
             </Card3D>
 
             {/* Bento Card 4: Physically Based Studio Radiometry */}
-            <Card3D className="size-full">
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Sparkles className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Studio PBR Photometry</CardTitle>
-                <CardDescription className="text-xs">
-                  Titanium alloys, synthetic sapphire crystals, DLC diamond coatings, and aviation composites rendered with physical BRDFs.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Studio PBR Photometry</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Titanium alloys, synthetic sapphire crystals, DLC diamond coatings, and composites rendered with physical BRDFs.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
                   Cook-Torrance BRDF • GGX Microfacets • Fresnel Dielectrics
                 </div>
-                <p>Subtle rim lights and three-point studio lighting isolate internal mechanical geometry.</p>
-              </CardContent>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Subtle rim lights and multi-point studio lighting isolate internal geometry.
+                </p>
+              </div>
             </Card3D>
 
             {/* Bento Card 5: Micron-Precision CAD Geometry */}
-            <Card3D className="size-full">
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Scale className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Manufactured Micron Tolerances</CardTitle>
-                <CardDescription className="text-xs">
-                  Modeled to ISO 286 dimensional standards with genuine gear pitch diameters, backlash clearances, and eccentric journals.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Manufactured Micron Tolerances</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Modeled to ISO 286 dimensional standards with genuine gear pitch diameters, backlash clearances, and eccentric journals.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
                   ISO 286-1: h6/g5 Tolerance • ±0.005mm Backlash Fit
                 </div>
-                <p>Components interlock seamlessly without polygonal overlap or intersecting meshes.</p>
-              </CardContent>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Components interlock seamlessly without polygonal overlap or intersecting meshes.
+                </p>
+              </div>
             </Card3D>
 
             {/* Bento Card 6: Synthesized Mechanical Audio */}
-            <Card3D className="size-full">
-              <CardHeader>
-                <div className="size-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-3">
+            <Card3D className="size-full p-6 sm:p-7 flex flex-col justify-between">
+              <div className="flex flex-col gap-3.5">
+                <div className="size-11 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
                   <Volume2 className="size-5" />
                 </div>
-                <CardTitle className="text-lg font-semibold">Dynamic Acoustic Synthesizer</CardTitle>
-                <CardDescription className="text-xs">
-                  Native Web Audio API acoustic synthesis generating realistic escapement clicks, hydraulic hums, and turbine whines.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <div className="rounded-lg bg-muted/60 p-2.5 font-mono text-[11px] border border-border/40">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tracking-tight">Dynamic Acoustic Synthesizer</h3>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    Native Web Audio API acoustic synthesis generating realistic escapement clicks, hydraulic hums, and turbine whines.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-3">
+                <div className="rounded-xl bg-muted/60 p-3 font-mono text-[11px] border border-border/50 text-foreground/90 shadow-2xs">
                   Web Audio API • RPM Harmonic Tracking • FM Synthesis
                 </div>
-                <p>Sound dynamically tracks engine throttle and rotational velocity in real-time.</p>
-              </CardContent>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Sound dynamically tracks engine throttle and rotational velocity in real-time.
+                </p>
+              </div>
             </Card3D>
           </div>
         </div>
       </section>
 
-      {/* 6. Engineered Mechanisms Catalog Showcase */}
+      {/* 6. Multi-Disciplinary Topics Catalog Showcase */}
       <section id="mechanisms" className="py-24 bg-muted/20 relative">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-6xl">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
             <div>
               <Badge variant="outline" className="mb-2 font-mono text-xs">
-                Available Catalogs
+                Available Interactive Topics
               </Badge>
               <h2 className="apple-display text-3xl sm:text-4xl font-bold tracking-tight">
-                Engineered Mechanisms ({MACHINES.length})
+                Explore Explainer Modules ({filteredMachines.length})
               </h2>
               <p className="text-muted-foreground text-sm mt-1">
-                Explore aerospace turbofans, high horology tourbillons, and medical blood pumps.
+                Aerospace turbofans, high horology tourbillons, Transformer neural attention, and Raft consensus clusters.
               </p>
             </div>
             <Button
@@ -703,44 +741,73 @@ export function LandingPage({
             </Button>
           </div>
 
+          {/* Discipline Filters */}
+          <div className="flex flex-wrap items-center gap-2 mb-8">
+            {[
+              { id: "all", label: "All Disciplines", icon: Layers },
+              { id: "machines", label: "Physical Machines", icon: Box },
+              { id: "ai", label: "AI & Deep Learning", icon: Brain },
+              { id: "systems", label: "Distributed Systems", icon: Database },
+            ].map((tab) => {
+              const Icon = tab.icon
+              return (
+                <Button
+                  key={tab.id}
+                  variant={activeDomainFilter === tab.id ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    playMechanicalClick()
+                    setActiveDomainFilter(tab.id)
+                  }}
+                  className="h-8 text-xs font-mono gap-1.5 apple-press"
+                >
+                  <Icon className="size-3.5" />
+                  {tab.label}
+                </Button>
+              )
+            })}
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {MACHINES.map((machine) => (
+            {filteredMachines.map((machine) => (
               <Card3D
                 key={machine.id}
                 onClick={() => handleLaunchMachine(machine)}
-                className="group relative flex flex-col justify-between overflow-hidden cursor-pointer"
+                className="group relative flex flex-col justify-between overflow-hidden cursor-pointer p-6 sm:p-7 rounded-2xl"
               >
-                <CardHeader>
-                  <div className="flex items-center justify-between mb-1">
+                <div className="flex flex-col gap-3.5">
+                  <div className="flex items-center justify-between">
                     <Badge variant="secondary" className="font-mono text-[10px]">
                       {machine.category}
                     </Badge>
                     <span className="font-mono text-xs text-muted-foreground">{machine.dimensions.scale}</span>
                   </div>
-                  <CardTitle className="text-lg group-hover:text-primary transition-colors">
-                    {machine.name}
-                  </CardTitle>
-                  <CardDescription className="line-clamp-2 text-xs">
-                    {machine.tagline}
-                  </CardDescription>
-                </CardHeader>
+                  <div>
+                    <h3 className="text-lg font-semibold group-hover:text-primary transition-colors tracking-tight">
+                      {machine.name}
+                    </h3>
+                    <p className="line-clamp-2 text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                      {machine.tagline}
+                    </p>
+                  </div>
+                </div>
 
-                <CardContent className="flex flex-col gap-4">
-                  <div className="flex items-baseline justify-between rounded-md bg-muted/50 p-2.5">
+                <div className="flex flex-col gap-4 mt-6">
+                  <div className="flex items-baseline justify-between rounded-xl bg-muted/50 p-3 border border-border/40">
                     <span className="text-xs text-muted-foreground">{machine.heroMetric.label}</span>
-                    <span className="font-mono text-sm font-semibold">
+                    <span className="font-mono text-sm font-semibold text-foreground">
                       {machine.heroMetric.initial} {machine.heroMetric.unit}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2 border-t border-border/50">
-                    <span>{machine.parts.length} Assembly Parts</span>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-3 border-t border-border/50">
+                    <span>{machine.parts.length} Assembly Components</span>
                     <span className="flex items-center gap-1 font-medium text-primary group-hover:translate-x-0.5 transition-transform">
                       Inspect Stage
                       <ArrowRight className="size-3.5" />
                     </span>
                   </div>
-                </CardContent>
+                </div>
               </Card3D>
             ))}
           </div>
@@ -755,10 +822,10 @@ export function LandingPage({
               Scientific Distinction
             </Badge>
             <h2 className="apple-display text-3xl sm:text-4xl font-bold tracking-tight">
-              Standard 3D Visualizer vs That Explains It
+              Surface-Level Diagram vs That Explains It
             </h2>
             <p className="text-muted-foreground text-sm mt-2">
-              Why our kinetic physics engine provides superior engineering insight compared to decorative CAD viewers.
+              Why true 3D spatial models and governing equations deliver deeper understanding.
             </p>
           </div>
 
@@ -768,14 +835,14 @@ export function LandingPage({
                 <thead>
                   <tr className="border-b border-border/60 bg-muted/40">
                     <th className="p-4 font-semibold text-foreground">Capability</th>
-                    <th className="p-4 font-semibold text-muted-foreground">Standard 3D Visualizer</th>
-                    <th className="p-4 font-semibold text-primary">That Explains It Matrix</th>
+                    <th className="p-4 font-semibold text-muted-foreground">Generic 2D / Baked Diagram</th>
+                    <th className="p-4 font-semibold text-primary">That Explains It Interactive Matrix</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                   <tr>
                     <td className="p-4 font-semibold text-foreground">Geometric Dimensions</td>
-                    <td className="p-4 text-muted-foreground">Arbitrary unit scales, unverified sizing</td>
+                    <td className="p-4 text-muted-foreground">Arbitrary unit scales, unverified decorative shapes</td>
                     <td className="p-4 text-foreground font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
                       1:1 Metre Scale with Manufactured CAD Dimensions
@@ -791,7 +858,7 @@ export function LandingPage({
                   </tr>
                   <tr>
                     <td className="p-4 font-semibold text-foreground">Motion Driver</td>
-                    <td className="p-4 text-muted-foreground">Static baked keyframes with fixed looping</td>
+                    <td className="p-4 text-muted-foreground">Static looping GIF or non-interactive video</td>
                     <td className="p-4 text-foreground font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
                       Continuous Runge-Kutta 4th Order Physics Solvers
@@ -799,23 +866,23 @@ export function LandingPage({
                   </tr>
                   <tr>
                     <td className="p-4 font-semibold text-foreground">Material Shading</td>
-                    <td className="p-4 text-muted-foreground">Unlit flat textures or basic Phong shading</td>
+                    <td className="p-4 text-muted-foreground">Unlit flat colors or basic Phong shading</td>
                     <td className="p-4 text-foreground font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
                       PBR Studio Optics (Titanium, Sapphire, DLC, Carbon)
                     </td>
                   </tr>
                   <tr>
-                    <td className="p-4 font-semibold text-foreground">Stress & Failure</td>
-                    <td className="p-4 text-muted-foreground">None (mechanism operates in ideal vacuum)</td>
+                    <td className="p-4 font-semibold text-foreground">Dynamic Failure Modes</td>
+                    <td className="p-4 text-muted-foreground">None (mechanism operates in an ideal vacuum)</td>
                     <td className="p-4 text-foreground font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
-                      Dynamic Chaos Engine (Blade Off, Cavitation, Backlash)
+                      Dynamic Stress Simulation (Blade Off, Cavitation)
                     </td>
                   </tr>
                   <tr>
-                    <td className="p-4 font-semibold text-foreground">Mechanical Sound</td>
-                    <td className="p-4 text-muted-foreground">Silent or pre-recorded repetitive MP3 audio</td>
+                    <td className="p-4 font-semibold text-foreground">Acoustic Feedback</td>
+                    <td className="p-4 text-muted-foreground">Silent or repetitive stock audio loops</td>
                     <td className="p-4 text-foreground font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="size-3.5 text-emerald-500" />
                       Procedural Web Audio API Harmonic Synthesis
@@ -828,22 +895,22 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* 8. Futuristic Tech-Startup Call To Action Banner */}
+      {/* 8. Futuristic Call To Action Banner */}
       <section className="py-20 relative overflow-hidden bg-muted/10">
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl relative z-10 text-center">
           <div className="relative rounded-3xl border border-primary/30 bg-card/80 p-8 sm:p-12 shadow-2xl backdrop-blur-md overflow-hidden">
             <BorderBeam size={300} duration={12} delay={0} colorFrom="#38bdf8" colorTo="#818cf8" />
 
             <Badge variant="outline" className="mb-4 font-mono text-xs border-primary/40 text-primary">
-              <Zap className="size-3 mr-1" /> GET IMMEDIATE ACCESS
+              <Zap className="size-3 mr-1" /> IMMEDIATE ACCESS
             </Badge>
 
             <h2 className="apple-display text-3xl sm:text-5xl font-extrabold tracking-tight">
-              Ready to Explore Physical Machines?
+              Ready to Demystify Complex Systems?
             </h2>
 
             <p className="mt-4 max-w-xl mx-auto text-sm sm:text-base text-muted-foreground">
-              Launch our full interactive 3D workbench to test failure scenarios, adjust throttle, and inspect internal assemblies down to the micron.
+              Launch our interactive 3D workbench to inspect internal assemblies, test failure limits, and understand governing formulas.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
@@ -891,7 +958,7 @@ export function LandingPage({
               <span className="hidden sm:inline text-border">•</span>
               <div className="flex items-center gap-2 font-mono text-[11px]">
                 <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>RK4 ODE SOLVER: ONLINE • 60 FPS WEBGL2</span>
+                <span>CLIENT ENGINE: ONLINE • WEBGL2 & WEB AUDIO READY</span>
               </div>
             </div>
 
@@ -905,7 +972,7 @@ export function LandingPage({
                   document.getElementById("stage")?.scrollIntoView({ behavior: "smooth" })
                 }}
               >
-                3D Stage
+                3D Studio
               </a>
               <a
                 href="#mechanisms"
@@ -918,14 +985,14 @@ export function LandingPage({
                 Catalog
               </a>
               <a
-                href="#globe"
+                href="#standards"
                 className="hover:text-foreground transition-colors"
                 onClick={(e) => {
                   e.preventDefault()
-                  document.getElementById("globe")?.scrollIntoView({ behavior: "smooth" })
+                  document.getElementById("standards")?.scrollIntoView({ behavior: "smooth" })
                 }}
               >
-                Global Telemetry
+                Disciplines
               </a>
               <a
                 href="#physics"
@@ -935,7 +1002,7 @@ export function LandingPage({
                   document.getElementById("physics")?.scrollIntoView({ behavior: "smooth" })
                 }}
               >
-                Physics Engine
+                Physics & Solvers
               </a>
               <a
                 href="#specs"
@@ -953,7 +1020,7 @@ export function LandingPage({
           {/* Copyright and Keyboard Hint */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 text-[11px]">
             <div>
-              © 2026 That Explains It Engineering Lab. Built with Three.js, React 19, and Aceternity UI.
+              © 2026 That Explains It — The Interactive Technical Explainer Platform.
             </div>
             <div className="font-mono flex items-center gap-2 text-muted-foreground">
               <span>Press</span>

@@ -101,7 +101,7 @@ export function HomePage({ onSelectMachine, activeMachineId }: HomePageProps) {
           return (
             <Card3D
               key={machine.id}
-              className={`group relative overflow-hidden flex flex-col justify-between transition-all duration-200 cursor-pointer ${
+              className={`group relative overflow-hidden flex flex-col justify-between transition-all duration-200 cursor-pointer p-6 sm:p-7 rounded-2xl ${
                 isActive ? "ring-2 ring-primary border-primary" : ""
               }`}
               onClick={() => {
@@ -112,7 +112,7 @@ export function HomePage({ onSelectMachine, activeMachineId }: HomePageProps) {
               {isActive && (
                 <BorderBeam size={160} duration={8} colorFrom="#38bdf8" colorTo="#818cf8" />
               )}
-              <CardHeader className="pb-3">
+              <CardHeader className="p-0 pb-3">
                 <div className="flex items-center justify-between mb-2">
                   <Badge variant="secondary" className="font-mono text-[10px]">
                     {machine.category}
@@ -134,7 +134,7 @@ export function HomePage({ onSelectMachine, activeMachineId }: HomePageProps) {
                 </CardDescription>
               </CardHeader>
 
-              <CardContent className="flex flex-col gap-4">
+              <CardContent className="p-0 pt-2 flex flex-col gap-4">
                 {/* Metric Summary Box */}
                 <div className="rounded-lg bg-muted/60 p-3 flex flex-col gap-1">
                   <div className="flex items-baseline justify-between">
