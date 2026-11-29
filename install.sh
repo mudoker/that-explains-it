@@ -39,7 +39,7 @@ print_usage() {
   echo ""
 }
 
-SKILLS=("system-design" "data-structures-algorithms" "protocols-networks" "cloud-infrastructure" "ai-deep-learning")
+SKILLS=("explains-this" "system-design" "data-structures-algorithms" "protocols-networks" "cloud-infrastructure" "ai-deep-learning")
 
 # 1. Install for Antigravity (agy)
 install_agy() {

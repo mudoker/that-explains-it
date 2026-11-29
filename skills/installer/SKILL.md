@@ -1,6 +1,6 @@
 ---
 name: that-explains-it-installer
-description: Install and configure the 'That Explains It' skill suite (system-design, data-structures-algorithms, protocols-networks, cloud-infrastructure, ai-deep-learning) for Cursor, Antigravity (agy), and Claude Code on any machine.
+description: Install and configure the 'That Explains It' skill suite (explains-this, system-design, data-structures-algorithms, protocols-networks, cloud-infrastructure, ai-deep-learning) for Cursor, Antigravity (agy), and Claude Code on any machine.
 ---
 
 # That Explains It — Suite Installer Skill
@@ -46,6 +46,7 @@ After installation, verify available skills:
 ```
 
 Each installed skill will report ready status:
+- `✓ explains-this` (Master multi-skill orchestrator)
 - `✓ system-design`
 - `✓ data-structures-algorithms`
 - `✓ protocols-networks`
