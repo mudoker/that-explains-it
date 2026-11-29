@@ -226,12 +226,75 @@ export function buildTeslaChassisAndBattery(
   }
   tagPart(parts, "aero-undertray", undertrayGroup)
 
-  // Front Radiator Core at Front Nose
-  const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.36, 1.06), pal.silver)
-  radiator.position.set(1.94, -0.18, 0)
+  // Front Radiator Cooling Module: Finned Aluminum Core, End Tanks, Twin Cooling Fans & Silicone Coolant Hoses
+  const radiatorGroup = new THREE.Group()
+  radiatorGroup.position.set(1.94, -0.18, 0)
+  chassisGroup.add(radiatorGroup)
+
+  const radiator = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.34, 0.96), pal.silver)
   attachInkOutline(radiator, 18)
-  chassisGroup.add(radiator)
-  tagPart(parts, "v12-engine", radiator)
+  radiatorGroup.add(radiator)
+
+  // Cast aluminum side end tanks + horizontal fin bands
+  for (const signZ of [-1, 1]) {
+    const endTank = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.36, 0.08), pal.steel)
+    endTank.position.z = signZ * 0.51
+    attachInkOutline(endTank, 18)
+    radiatorGroup.add(endTank)
+
+    // Twin rear-mounted electric radiator fan shrouds & hubs
+    const shroud = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.014, 8, 20), pal.darkInk)
+    shroud.rotation.y = Math.PI / 2
+    shroud.position.set(-0.055, 0, signZ * 0.24)
+    radiatorGroup.add(shroud)
+
+    const fanRotor = new THREE.Group()
+    fanRotor.position.set(-0.058, 0, signZ * 0.24)
+    const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.022, 12), pal.slate)
+    fanHub.rotation.z = Math.PI / 2
+    fanRotor.add(fanHub)
+    for (let b = 0; b < 7; b++) {
+      const a = (b / 7) * Math.PI * 2
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.11, 0.024), pal.darkInk)
+      blade.position.set(0, Math.cos(a) * 0.068, Math.sin(a) * 0.068)
+      blade.rotation.x = a
+      blade.rotation.y = 0.35
+      fanRotor.add(blade)
+    }
+    radiatorGroup.add(fanRotor)
+    parts.rotorsX.push(fanRotor)
+  }
+
+  // Pressurized coolant expansion reservoir + upper & lower silicone coolant hoses to V12
+  const expTank = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 14), pal.cream)
+  expTank.position.set(-0.14, 0.14, -0.44)
+  attachInkOutline(expTank, 16)
+  radiatorGroup.add(expTank)
+  const expCap = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.022, 12), pal.amber)
+  expCap.position.set(-0.14, 0.22, -0.44)
+  radiatorGroup.add(expCap)
+
+  addPipe(
+    radiatorGroup,
+    [
+      [-0.04, 0.12, -0.48],
+      [-0.24, 0.16, -0.34],
+      [-0.50, 0.14, -0.18],
+    ],
+    0.018,
+    pal.darkInk
+  )
+  addPipe(
+    radiatorGroup,
+    [
+      [-0.04, -0.12, 0.48],
+      [-0.26, -0.14, 0.32],
+      [-0.50, -0.10, 0.16],
+    ],
+    0.018,
+    pal.darkInk
+  )
+  tagPart(parts, "v12-engine", radiatorGroup)
 
   // 2. FRONT-MID 6.5L NATURALLY ASPIRATED 65° V12 ENGINE (F140IA, x = +0.58 to +1.34)
   const v12Group = new THREE.Group()
@@ -244,12 +307,68 @@ export function buildTeslaChassisAndBattery(
   attachInkOutline(crankBlock, 18)
   v12Group.add(crankBlock)
 
-  // Spinning Front Crankshaft Pulley
-  const crankPulley = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 16), pal.darkInk)
+  // Spinning Front Crankshaft Pulley + Serpentine Accessory Drive (Alternator, Water Pump, A/C Compressor & Belt)
+  const crankPulley = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.078, 0.036, 18), pal.darkInk)
   crankPulley.rotation.z = Math.PI / 2
   crankPulley.position.set(0.45, -0.12, 0)
   v12Group.add(crankPulley)
   parts.rotorsX.push(crankPulley)
+
+  for (const [py, pz, pr] of [[0.03, 0, 0.048], [-0.04, 0.17, 0.042], [-0.06, -0.17, 0.045]] as const) {
+    const auxPulley = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, 0.03, 14), pal.steel)
+    auxPulley.rotation.z = Math.PI / 2
+    auxPulley.position.set(0.45, py, pz)
+    v12Group.add(auxPulley)
+    parts.rotorsX.push(auxPulley)
+  }
+  // Alternator & A/C compressor housings behind the front accessory pulleys
+  const alternator = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.13, 14), pal.silver)
+  alternator.rotation.z = Math.PI / 2
+  alternator.position.set(0.36, -0.04, 0.17)
+  attachInkOutline(alternator, 16)
+  v12Group.add(alternator)
+
+  const acComp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.14, 14), pal.slate)
+  acComp.rotation.z = Math.PI / 2
+  acComp.position.set(0.36, -0.06, -0.17)
+  attachInkOutline(acComp, 16)
+  v12Group.add(acComp)
+
+  // Closed serpentine belt loop wrapping the front pulleys
+  addPipe(
+    v12Group,
+    [
+      [0.452, -0.195, 0],
+      [0.452, -0.08, 0.21],
+      [0.452, 0.075, 0],
+      [0.452, -0.09, -0.21],
+      [0.452, -0.195, 0],
+    ],
+    0.011,
+    pal.darkInk
+  )
+
+  // Twin Sculpted Carbon-Fiber Intake Airboxes, Dual Throttle Bodies & Dry-Sump Oil Reservoir Tank
+  for (const signZ of [-1, 1]) {
+    const throttleBody = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, 0.10, 14), pal.silver)
+    throttleBody.rotation.z = Math.PI / 2
+    throttleBody.position.set(0.42, 0.22, signZ * 0.10)
+    attachInkOutline(throttleBody, 16)
+    v12Group.add(throttleBody)
+
+    const airbox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.15), pal.darkInk)
+    airbox.position.set(0.58, 0.22, signZ * 0.13)
+    attachInkOutline(airbox, 18)
+    v12Group.add(airbox)
+  }
+
+  const drySumpTank = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.26, 16), pal.silver)
+  drySumpTank.position.set(-0.48, 0.06, 0.24)
+  attachInkOutline(drySumpTank, 18)
+  v12Group.add(drySumpTank)
+  const oilCap = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.02, 10), pal.amber)
+  oilCap.position.set(-0.48, 0.20, 0.24)
+  v12Group.add(oilCap)
 
   // Twin 65° cylinder banks, red intake plenums and twelve headers
   for (const signZ of [-1, 1]) {
