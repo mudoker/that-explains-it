@@ -1,0 +1,27 @@
+{
+  "name": "that-explains-it",
+  "version": "1.0.0",
+  "description": "Interactive 3D Physical & 2D Architectural Explainer Suite for System Design, Algorithms, Protocols, Cloud, and AI",
+  "type": "module",
+  "scripts": {
+    "inline": "node kit/inline.mjs",
+    "inline:all": "node kit/inline.mjs examples/*.html",
+    "link:all": "node kit/inline.mjs --link examples/*.html",
+    "test": "node kit/inline.mjs --help"
+  },
+  "keywords": [
+    "threejs",
+    "system-design",
+    "data-structures",
+    "network-protocols",
+    "cloud-infrastructure",
+    "deep-learning",
+    "transformers",
+    "interactive-explainer",
+    "claude-skills",
+    "antigravity",
+    "cursor-rules"
+  ],
+  "author": "mudoker",
+  "license": "MIT"
+}
