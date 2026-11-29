@@ -1,0 +1,124 @@
+---
+name: protocols-networks
+description: Build interactive 3D physical simulations and 2D sequence diagram explainers for network protocols — TCP (3-way handshake & AIMD congestion), TLS 1.3 (Diffie-Hellman 1-RTT handshake), HTTP/2 multiplexing, HTTP/3 QUIC (UDP packet frames & 0-RTT connection migration), DNS recursive resolution, and BGP routing. Single self-contained HTML output with real network latency math, packet disassembly, live hero metrics, and packet-loss chaos modes.
+---
+
+# Protocols & Networks Explainer Skill
+
+You explain network protocols and telecommunications not as static flowchart diagrams, but as **physical high-speed transmission conduits and mechanical packet sorters**. Packets are dual-tone solid capsules with distinct header and payload zones; connections are illuminated optical tubes; congestion windows are physical aperture gates that widen and slam shut on packet loss. One line in, one interactive HTML file out.
+
+---
+
+## The Bar
+
+Before writing code, visualize the scene after three seconds:
+- **Physical Wire / Conduit**: A clean, curved optical fiber conduit (`GEO.pipe`) connecting Client and Server endpoints across a measured spatial gap.
+- **Physical Packets (PDUs)**: Beveled solid packet blocks (`GEO.packetBlock`) flying along the conduit. Header bits are dark anodized titanium; payloads are frosted glowing glass.
+- **Congestion Window Aperture (`cwnd`)**: A mechanical iris or sliding rail that visibly restricts the volume of in-flight unacknowledged packets.
+- **True Network Dynamics**: Round-Trip Time ($RTT = 2 \times \text{distance}/c + \text{serialization} + \text{queuing}$), Bandwidth-Delay Product ($BDP = \text{Bandwidth} \times RTT$), TCP AIMD window dynamics ($W \leftarrow W + 1/\text{cwnd}$ on ACK, $W \leftarrow W / 2$ on loss), or QUIC packet frame multiplexing.
+- **Explode (`E`) & Disassembly**: Dissecting a packet expands its layers outwards: Ethernet Frame (outer shell) $\rightarrow$ IPv6 Header $\rightarrow$ UDP/TCP Header $\rightarrow$ TLS 1.3 Record $\rightarrow$ HTTP/3 QPACK Frame $\rightarrow$ JSON payload.
+- **2D Companion Sequence Diagram**: Pressing `D` brings up an interactive ladder sequence diagram (SYN $\rightarrow$ SYN-ACK $\rightarrow$ ACK) with live timestamped millisecond ticks.
+
+---
+
+## Workflow
+
+### 1. Protocol Anatomy & Network Math (5 minutes)
+
+1. **The Flow State Machine**:
+   - Connection phase: Handshake (0-RTT / 1-RTT / 3-way) $\rightarrow$ Established streaming $\rightarrow$ Congestion avoidance $\rightarrow$ Teardown.
+2. **The Numerical Solver**:
+   - Input: Network RTT ($5 \dots 200 \text{ ms}$) or Packet Loss Rate ($0 \dots 10\%$).
+   - Compute: In-flight packets ($cwnd$), Throughput ($T \le \frac{1.22 \times \text{MSS}}{RTT \sqrt{p}}$ - Mathis formula), and Retransmission Timeout ($RTO$).
+3. **The Hero Metric**:
+   - Effective Goodput (`48.2 MB/s`), Handshake Latency (`18.4 ms`), or Congestion Window (`128 pkts`).
+4. **The Chaos Mode ("Break It")**:
+   - Random Packet Drop / Connection Route Flap / Head-of-Line Blocking. The packet cube shatters into sparks (`lab.sparks.emit()`), the congestion window cuts in half, and retransmissions glow amber.
+
+---
+
+## 2. Page Assembly Template
+
+```javascript
+import { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, tcpAIMD } from '../kit/system-kit.js'
+
+const lab = new Lab({
+  command: '/protocols',
+  prompt: 'HTTP/3 over QUIC: UDP Multiplexing, 0-RTT Handshake & Loss Recovery',
+  no: 3,
+  title: 'HTTP/3 & QUIC Transport',
+  sub: 'independent stream multiplexing over udp without head-of-line blocking',
+  size: 2.2,
+  view: { az: 45, el: 20, dist: 3.5, target: [0, 0.3, 0] },
+  cut: { a: [0, 0, 1], b: [0, 1, 0] },
+  pills: ['Transport Layer', 'QUIC / UDP', 'TLS 1.3']
+})
+
+// Build Client & Server Pods
+const clientPod = lab.mesh(GEO.chip({ w: 0.15, d: 0.15, h: 0.03 }), MAT.silicon(), {
+  name: 'Client Terminal', pos: [-1.0, 0.1, 0], explode: [-0.4, 0, 0], label: 'Client'
+})
+const serverPod = lab.mesh(GEO.serverBlade({ w: 0.35, h: 0.08, d: 0.25 }), MAT.serverDark ? MAT.serverDark() : MAT.steelDark(), {
+  name: 'Edge Server', pos: [1.0, 0.1, 0], explode: [0.4, 0, 0], label: 'Edge Server'
+})
+
+// The Optical Fiber Conduit
+const fiber = lab.mesh(
+  GEO.pipe([[-1.0, 0.1, 0], [-0.5, 0.35, 0.2], [0.5, 0.35, -0.2], [1.0, 0.1, 0]], 0.012),
+  MAT.fiber({ color: [0.2, 0.8, 1.0] }),
+  { name: 'Optical Network Path', pos: [0, 0, 0] }
+)
+
+// Hero Metric & Sliders
+lab.hero({ label: 'Effective Goodput', unit: 'MB/s', max: 120, digits: 1 })
+const lossSlider = lab.slider({ id: 'loss', label: 'Packet Loss Rate', min: 0, max: 10, value: 1.2, unit: '%', ends: ['Clean Fiber', 'Hostile 4G'] })
+
+let cwnd = 32, ssthresh = 64
+lab.onTick((dt) => {
+  const p = lossSlider.value / 100
+  const isLoss = Math.random() < p * dt * 8
+  const res = tcpAIMD(cwnd, ssthresh, isLoss)
+  cwnd = res.cwnd; ssthresh = res.ssthresh
+
+  const goodput = (cwnd * 1460) / (0.04 * 1024 * 1024) * 8
+  lab.setHero(goodput, {
+    state: isLoss ? 'fast retransmit' : 'congestion avoidance',
+    sub: `cwnd ${fmt(cwnd)} pkts · ssthresh ${fmt(ssthresh)} · 0-RTT Active`,
+    bad: isLoss || p > 0.05
+  })
+})
+
+// 2D Companion: Ladder Sequence Diagram
+lab.companion2D({
+  type: 'svg',
+  legend: 'Green = Stream 1 · Blue = Stream 2 (Independent) · Red = Dropped UDP Frame (No HoL blocking)',
+  render: (state, l) => `
+    <svg viewBox="0 0 400 320" class="lab-2d-svg">
+      <!-- 2D Packet Ladder Sequence Diagram -->
+    </svg>
+  `
+})
+
+// Break It: Sever Connection (Connection Migration Demo)
+lab.breakIt({
+  label: 'Trigger IP Migration',
+  run: (l) => { /* Client changes IP; QUIC Connection ID migrates with 0 downtime */ },
+  reset: (l) => { /* Back to primary link */ }
+})
+
+lab.how('QUIC replaces TCP stream-level ordering with independent stream frames over UDP, eliminating head-of-line blocking.', [
+  'T \\le \\frac{\\text{MSS}}{\\text{RTT} \\sqrt{p}}',
+  '\\text{BDP} = \\text{Bandwidth} \\times \\text{RTT}'
+])
+
+lab.start()
+```
+
+---
+
+## 3. Standalone Inlining
+
+Bundle the final page into a zero-dependency HTML file:
+```bash
+node kit/inline.mjs <name>.html
+```
