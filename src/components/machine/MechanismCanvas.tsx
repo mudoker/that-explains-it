@@ -476,7 +476,7 @@ export function MechanismCanvas({
 
       // Full 360° spherical orbit + optional turntable auto-rotate
       if (autoRotateRef.current && !dragRef.current.active) {
-        camAngleRef.current.az = (camAngleRef.current.az + dt * 28) % 360
+        camAngleRef.current.az = ((camAngleRef.current.az - dt * 28) % 360 + 360) % 360
       }
       const { az, el, dist } = camAngleRef.current
       const phi = THREE.MathUtils.degToRad(90 - el)
@@ -704,8 +704,8 @@ export function MechanismCanvas({
           cameraTargetRef.current.addScaledVector(up, dy * factorY)
         }
       } else {
-        // Orbit / spin around camera target
-        camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45 + 360) % 360
+        // Orbit / spin around camera target (natural trackball direction: dragging right rotates model right)
+        camAngleRef.current.az = ((camAngleRef.current.az - dx * 0.45) % 360 + 360) % 360
         camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
         if (onCameraPresetChange) onCameraPresetChange(null)
       }
