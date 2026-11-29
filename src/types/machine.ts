@@ -5,6 +5,19 @@ export type MachineCategory =
   | "Automotive"
   | "Hydraulics"
   | "Robotics"
+  | "Deep Learning"
+  | "Distributed Systems"
+  | "Networking"
+  | "Algorithms"
+
+export type ExplainerDomain =
+  | "all"
+  | "machines"
+  | "ai"
+  | "systems"
+  | "networks"
+  | "dsa"
+  | "cloud"
 
 export type ViewMode = "solid" | "cutaway" | "exploded" | "xray"
 

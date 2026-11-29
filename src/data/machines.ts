@@ -439,4 +439,145 @@ export const MACHINES: MachineDefinition[] = [
     ],
     colorAccent: "text-purple-500",
   },
+  {
+    id: "transformer-attention",
+    name: "Transformer Multi-Head Self-Attention",
+    shortName: "Transformer Attention",
+    category: "Deep Learning",
+    tagline: "QKV dot-product projection matrices, causal attention mask, and KV Cache memory footprint.",
+    description:
+      "The architectural core of modern foundation models. Token embeddings are linearly projected into Query, Key, and Value vector spaces, generating volumetric attention weights that allow every token to dynamically contextualize against the full sequence.",
+    dimensions: {
+      length: "8,192 Tokens Context",
+      diameter: "4,096 Hidden Dim",
+      weight: "32 Attention Heads",
+      scale: "Tensor Matrix Space",
+    },
+    operatingPoint: "32 Heads • d_k=128 • GQA Ratio 4:1 • bfloat16 Precision",
+    breakScenario: {
+      title: "KV Cache Context Window OOM Saturation",
+      consequence: "Context length exceeds available HBM SRAM footprint, triggering latency spikes and memory eviction.",
+      solverImpact: "Active KV cache memory jumps to 100% capacity; memory bandwidth throttles compute pipeline.",
+    },
+    heroMetric: {
+      label: "Attention Compute",
+      unit: "TFLOPs",
+      max: 120,
+      initial: 48,
+      compute: (inputs, isBroken) => {
+        const seqLen = inputs["seqLen"] ?? 4096
+        const heads = inputs["heads"] ?? 32
+        if (isBroken) {
+          return {
+            value: 4.2,
+            formatted: "4.2",
+            state: "KV Cache OOM Saturation",
+            subText: "Context overflow • Memory bandwidth choked • Token latency degraded",
+            isWarning: true,
+          }
+        }
+        const tflops = (2 * heads * Math.pow(seqLen / 1000, 2) * 0.45)
+        return {
+          value: tflops,
+          formatted: tflops.toFixed(1),
+          state: seqLen > 6000 ? "Long-Context Quadratic Scaling" : "Optimal Matrix Multiply Throughput",
+          subText: `Context: ${seqLen} Tokens • 32 Heads @ d_k=128 • Rotary Embeddings (RoPE)`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Scaled Dot-Product Attention",
+        formula: "Attention(Q, K, V) = softmax(Q * K^T / sqrt(d_k)) * V",
+        description: "Quadratic token compatibility score normalized across sequence length by the square root of projection head dimension.",
+      },
+      {
+        name: "KV Cache Memory Footprint",
+        formula: "Memory_KV = 2 * n_layers * n_heads * d_head * n_tokens * bytes_per_elem",
+        description: "Cumulative memory footprint required to retain Key and Value states during autoregressive decoding generation.",
+      },
+    ],
+    parts: [
+      { id: "query-matrix", name: "Query Linear Projection Tensor (W_q)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Token Intent Representation", massKg: 0.1 },
+      { id: "key-matrix", name: "Key Linear Projection Tensor (W_k)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Context Index Vector Space", massKg: 0.1 },
+      { id: "value-matrix", name: "Value Vector Tensor (W_v)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Content Information Vector", massKg: 0.1 },
+      { id: "softmax-mask", name: "Causal Softmax Upper-Triangular Mask", material: "SRAM Attention Buffer", count: 1, role: "Autoregressive Time Causality", massKg: 0.05 },
+    ],
+    inputs: [
+      { id: "seqLen", label: "Context Sequence Length", min: 512, max: 8192, defaultVal: 4096, unit: "tokens", step: 512 },
+      { id: "heads", label: "Multi-Head Count", min: 8, max: 64, defaultVal: 32, unit: "heads", step: 8 },
+    ],
+    colorAccent: "text-emerald-500",
+  },
+  {
+    id: "raft-consensus",
+    name: "Raft Distributed Consensus Engine",
+    shortName: "Raft Consensus",
+    category: "Distributed Systems",
+    tagline: "Leader election, term heartbeat quorums, and replicated log state machine consistency.",
+    description:
+      "The distributed coordination protocol powering modern cloud infrastructure. Nodes elect a single stable leader through randomized election timers, establishing majority quorums before committing transitions to local replicated state machines.",
+    dimensions: {
+      length: "5 Node Cluster",
+      diameter: "Quorum = 3 Nodes",
+      weight: "Replicated WAL",
+      scale: "Distributed Network Graph",
+    },
+    operatingPoint: "Term 4 • Leader Node-1 • Heartbeat 50ms • Quorum 3/5 Majority",
+    breakScenario: {
+      title: "Split-Brain Network Partition",
+      consequence: "Network splits 3 nodes from 2 nodes; minority partition rejected while majority continues commit quorum.",
+      solverImpact: "Minority nodes enter term election loop; commit latency surges as heartbeats drop across partition boundary.",
+    },
+    heroMetric: {
+      label: "Quorum Commit Latency",
+      unit: "ms",
+      max: 100,
+      initial: 4.8,
+      compute: (inputs, isBroken) => {
+        const clusterNodes = inputs["nodes"] ?? 5
+        const networkJitter = inputs["jitter"] ?? 5
+        if (isBroken) {
+          return {
+            value: 84.5,
+            formatted: "84.5",
+            state: "Split-Brain Partition Active",
+            subText: "Minority nodes unreachable • Term election loop in sub-cluster • Quorum degraded",
+            isWarning: true,
+          }
+        }
+        const latency = networkJitter * 0.95 + (clusterNodes - 3) * 0.6
+        return {
+          value: latency,
+          formatted: latency.toFixed(1),
+          state: "Quorum Majority Established",
+          subText: `${clusterNodes} Active Nodes • Quorum = ${Math.floor(clusterNodes / 2) + 1} • AppendEntries Heartbeat Synchronized`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Majority Quorum Condition",
+        formula: "Quorum = floor(N_nodes / 2) + 1",
+        description: "Minimum count of node acknowledgments required before an entry is marked committed in the replicated log.",
+      },
+      {
+        name: "Election Timeout Randomization",
+        formula: "Timeout_election in [T_min, 2 * T_min]",
+        description: "Randomized timer spread ensuring single leader election without recurring split-vote deadlocks.",
+      },
+    ],
+    parts: [
+      { id: "leader-node", name: "Cluster Leader Node (Term 4)", material: "Active State Machine Processor", count: 1, role: "Log Sequence Orchestrator", massKg: 1.0 },
+      { id: "follower-nodes", name: "Follower Replica Nodes", material: "Passive Replicated State Machine", count: 4, role: "Log Append Acknowledgment", massKg: 4.0 },
+      { id: "wal-log", name: "Write-Ahead Replicated Log (WAL)", material: "Crash-Resilient Append-Only File", count: 5, role: "Deterministic State Transition History", massKg: 0.5 },
+    ],
+    inputs: [
+      { id: "nodes", label: "Cluster Node Count", min: 3, max: 9, defaultVal: 5, unit: "nodes", step: 2 },
+      { id: "jitter", label: "Network Round-Trip Ping", min: 2, max: 40, defaultVal: 5, unit: "ms", step: 1 },
+    ],
+    colorAccent: "text-amber-500",
+  },
 ]
