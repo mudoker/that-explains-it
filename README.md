@@ -6,17 +6,23 @@
 
 ---
 
-## The Philosophy
+## Master Orchestrator: `/explains-this`
 
-Abstract software systems fail to connect when drawn as flat 2D boxes with vague arrows. **That Explains It** maps digital concepts into **physical, tangible engineered machines**:
+When you ask how a real-world system works (e.g. *"How does Vercel work?"*, *"How does Postgres write data?"*, *"How does Kafka partition streams?"*, *"How does ChatGPT generate tokens?"*), the system rarely fits into a single category. 
 
-- **System Design**: Server racks, load balancers, and distributed caches with real queuing delays ($M/M/c$) and Zipfian hit ratios.
-- **Data Structures & Algorithms**: B-Tree mechanical key sorting, LSM-Tree multi-tier compaction tablets, and turned brass consistent hashing rings.
-- **Protocols & Networks**: Flying dual-tone packet frames, optical fiber conduits, and physical TCP AIMD congestion window apertures.
-- **Cloud Infrastructure**: Vercel sub-millisecond V8 isolates, global anycast edge routing, and multi-region failovers.
-- **AI & Deep Learning**: 3D volumetric tensor projection blocks (Q, K, V), dynamic softmax attention heatmaps, and physical KV cache memory trays.
+The master skill [**`explains-this`**](file:///home/mudoker/that-explains-it/skills/explains-this/SKILL.md) automatically:
+1. **Deconstructs** the question across multiple engineering layers (Compute Fabric, Storage Engines, Protocol Transport, Neural Models, 2D Topologies).
+2. **Routes** to the specialized domain skills (`system-design`, `protocols-networks`, `cloud-infrastructure`, `data-structures-algorithms`, `ai-deep-learning`).
+3. **Synthesizes** a cohesive, running 3D physical model paired with a synchronized 2D architectural topology panel.
 
-Every explainer produces a **single, zero-dependency HTML file** powered by Three.js 0.170.0 and an integrated 2D architectural topology panel.
+### Composite System Decomposition Examples
+
+| Question | Combined Disciplines | Physical 3D Representation | 2D Companion Topology |
+|---|---|---|---|
+| **"How Vercel Works"** | `cloud-infrastructure` + `protocols-networks` + `system-design` | Global Edge PoP Blades + V8 Isolates + Origin Backhaul Fiber | Global Anycast Routing & Stale-While-Revalidate Flow |
+| **"How Postgres Works"** | `data-structures-algorithms` + `system-design` | B-Tree index block + Memory Buffer Pool + WAL Spool | ACID Transaction Lifecycle & Query Planner Flow |
+| **"How Kafka Works"** | `system-design` + `data-structures-algorithms` + `protocols-networks` | Segmented Partition Disk Spools + Zero-Copy Bus | Consumer Group Partition Assignment & Offset Flow |
+| **"How ChatGPT / LLMs Work"** | `ai-deep-learning` + `cloud-infrastructure` | Volumetric QKV Tensor Grids + Expanding KV Cache Memory Tray | Token Attention Matrix Heatmap + Causal Mask |
 
 ---
 
@@ -31,7 +37,19 @@ Every explainer produces a **single, zero-dependency HTML file** powered by Thre
 | `[S]` | **Slow Motion** | Slows motion 5× to inspect high-frequency packet frames and token emissions |
 | `[L]` | **Labels** | Toggles live floating 3D labels anchored to physical components |
 | `[D]` | **2D Topology View** | Slides open the synchronized 2D architectural topology / sequence companion panel |
+| `[M]` | **Motion / GPU Throttle Mode** | **Freezes continuous loops & drops GPU utilization to 0% via on-demand rendering** |
 | `[B]` | **Break It (Chaos Monkey)** | Injects catastrophic failures: network partitions, write stalls, VRAM OOM, packet drops |
+
+---
+
+## GPU Throttle Protection (`[M]` Key)
+
+Every model features living, physical motion by default (packet pulses, rotating hash rings, vibrating queue buffers, and pulsing thermal tensors).
+
+To prevent thermal throttling, battery drain, or GPU lag on laptops:
+- Press **`[M]`** (or click the **Motion** mode button) to toggle to **Static Mode**.
+- In Static Mode, continuous animation frames stop completely. Three.js switches to **on-demand rendering**, only redrawing when you orbit the camera or adjust a slider.
+- Automatically honors `prefers-reduced-motion: reduce` on system boot.
 
 ---
 
@@ -39,6 +57,7 @@ Every explainer produces a **single, zero-dependency HTML file** powered by Thre
 
 | Skill | Invocation | What It Builds |
 |---|---|---|
+| [**explains-this**](file:///home/mudoker/that-explains-it/skills/explains-this/SKILL.md) | `/explains-this` | Master multi-skill orchestrator & composite system architect |
 | [**system-design**](file:///home/mudoker/that-explains-it/skills/system-design/SKILL.md) | `/system-design` | Distributed caches, load balancing, sharded databases, microservices, Raft consensus |
 | [**data-structures-algorithms**](file:///home/mudoker/that-explains-it/skills/data-structures-algorithms/SKILL.md) | `/dsa` | B-Trees, LSM-Trees, Consistent Hashing, Skip Lists, Tries, Heaps, Replicated Logs |
 | [**protocols-networks**](file:///home/mudoker/that-explains-it/skills/protocols-networks/SKILL.md) | `/protocols` | TCP 3-way handshake, TLS 1.3, HTTP/2 & HTTP/3 QUIC multiplexing, DNS, BGP |
