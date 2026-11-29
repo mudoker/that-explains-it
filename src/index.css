@@ -226,3 +226,203 @@
     @apply font-sans;
     }
 }
+
+/* ==============================================================================
+   ISOMETRIC LIGNE CLAIRE TECHNICAL WORKBENCH DESIGN SYSTEM
+   Warm drafting paper, uniform dark-ink borders, flat cel-shading & tactile shadows
+   ============================================================================== */
+
+:root {
+  /* --- 1. Paper & Surface Hierarchy --- */
+  --bg-canvas: #F7F3EA;             /* Primary warm drafting paper */
+  --bg-stage: #FAF7F0;              /* Inner isometric stage canvas */
+  --bg-surface: #FFFFFF;            /* Crisp elevated cards, pills, KPI chips */
+  --bg-surface-warm: #F1ECE1;       /* Recessed rails, inactive pills, footers */
+  --bg-code-well: #1F242D;          /* Dark charcoal-slate well for code/pseudocode */
+
+  /* --- 2. Ink & Typography --- */
+  --ink-primary: #1A202C;           /* Deep charcoal-navy ink (strokes, headings, icons) */
+  --ink-secondary: #4A5260;         /* Body copy & explanations */
+  --ink-muted: #7C776B;             /* Breadcrumbs, timestamps, grid labels */
+  --ink-inverse: #FAF7F0;           /* Text on dark ink or saturated accent buttons */
+
+  /* --- 3. Borders, Grids & Traces --- */
+  --border-hairline: #E2DACB;       /* Subtle card & divider lines (1px) */
+  --border-medium: #C8BDA9;         /* Hover borders & structured boxes */
+  --border-ink: #1A202C;            /* Crisp Ligne Claire outline (1.5px–2px) */
+  --grid-isometric: rgba(182, 170, 148, 0.28);
+  --trace-line: rgba(164, 152, 128, 0.42);
+
+  /* --- 4. Ligne Claire Isometric Object Palette (Flat & Pastel-Punchy) --- */
+  --iso-sky: #A6C8F0;               /* App nodes, compute blocks, neutral highlight */
+  --iso-lavender: #D6C4EE;          /* Databases, storage cylinders, auth stores */
+  --iso-sage: #B8DFB0;              /* Healthy state, active nav, success badges */
+  --iso-amber: #F5C378;             /* Services, hubs, thermal/warning blocks */
+  --iso-coral: #F2A8A8;             /* Hotspots, overloaded nodes, fault alerts */
+  --iso-terracotta: #DF6347;        /* Diagonal hatch stripes, high-contrast focus */
+  --iso-cobalt: #2358C7;            /* Electric wires, active links, neutral cables */
+  --iso-copper: #BC6929;            /* Live conduits, wooden bases, warm hardware */
+  --iso-teal: #0F827D;              /* Active power pill, verified status */
+
+  /* --- 5. Semantic Status & Tint Wells --- */
+  --tint-sage: #EBF5E8;             /* Success / "What Happens" / Safe callout */
+  --tint-coral: #FDECEC;            /* Hotspot / Fault / "Make Something Go Wrong" */
+  --tint-amber: #FEF5E0;            /* Caution / Thermal / Rate-limit badge */
+  --tint-sky: #EBF2FA;              /* Info / Selected state / Neutral note */
+  --tint-mint: #E8F4F1;             /* Interactive experiment container */
+
+  /* --- 6. Tactile Shadows (Zero-Blur Ink + Soft Paper Lift) --- */
+  --shadow-ink-sm: 1.5px 1.5px 0 var(--ink-primary);
+  --shadow-ink-md: 2.5px 2.5px 0 var(--ink-primary);
+  --shadow-card: 0 1px 0 rgba(26, 32, 44, 0.06), 0 6px 18px rgba(107, 94, 70, 0.06);
+  --shadow-iso-floor: rgba(92, 82, 66, 0.18);
+
+  /* --- 7. Radii --- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 9999px;
+
+  /* --- 8. Typography Fonts --- */
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+  --font-sans: 'IBM Plex Sans', 'Inter', sans-serif;
+}
+
+/* Base Body Application */
+body {
+  background-color: var(--bg-canvas) !important;
+  color: var(--ink-primary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+/* Tactile Hard-Shadow Button */
+.btn-tactile {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--ink-primary);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-ink);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  box-shadow: var(--shadow-ink-sm);
+  transition: transform 110ms cubic-bezier(0.2, 0.9, 0.25, 1),
+              box-shadow 110ms cubic-bezier(0.2, 0.9, 0.25, 1),
+              background-color 140ms ease;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.btn-tactile:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-ink-md);
+  background-color: #FFFFFF;
+}
+
+.btn-tactile:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 0 0 0 var(--ink-primary);
+}
+
+.btn-tactile-primary {
+  background: var(--iso-sage);
+  color: var(--ink-primary);
+}
+
+.btn-tactile-primary:hover {
+  background: #a2d497;
+}
+
+.btn-tactile-danger {
+  background: var(--iso-coral);
+  color: var(--ink-primary);
+}
+
+.btn-tactile-danger:hover {
+  background: #eb9494;
+}
+
+.btn-tactile-amber {
+  background: var(--iso-amber);
+  color: var(--ink-primary);
+}
+
+/* Light Ink-Outlined Pill */
+.pill-ligne-claire {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--ink-primary);
+  border-radius: var(--radius-pill);
+  box-shadow: 1.5px 1.5px 0 var(--ink-primary);
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Dark Ink Leader Callout */
+.leader-callout-dark {
+  background: var(--ink-primary);
+  color: var(--ink-inverse);
+  border-radius: var(--radius-xs);
+  padding: 4px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Faint 30° Diamond Isometric Stage Background */
+.iso-stage-bg {
+  background-color: var(--bg-stage);
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 40%, var(--bg-stage) 96%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='69.28' height='40' viewBox='0 0 69.28 40'%3E%3Cpath d='M0 20 L34.64 0 L69.28 20 L34.64 40 Z' fill='none' stroke='%23B6AA94' stroke-opacity='0.28' stroke-width='0.8'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 69.28px 40px;
+}
+
+/* Dark-Slate Code / Math Well */
+.code-well-dark {
+  background: var(--bg-code-well);
+  border: 1.5px solid var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #EDF2F7;
+  line-height: 1.65;
+  box-shadow: 2px 2px 0 var(--ink-primary);
+}
+
+/* 45° Diagonal Hatching utility */
+.hatch-terracotta {
+  background: repeating-linear-gradient(
+    45deg,
+    #FAF7F0,
+    #FAF7F0 4px,
+    #DF6347 4px,
+    #DF6347 6px
+  );
+}
+
+.hatch-ink {
+  background: repeating-linear-gradient(
+    45deg,
+    #FAF7F0,
+    #FAF7F0 5px,
+    #1A202C 5px,
+    #1A202C 7px
+  );
+}
