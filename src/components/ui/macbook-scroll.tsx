@@ -44,82 +44,94 @@ export const MacbookScroll = ({
     offset: ["start start", "end end"],
   });
 
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.innerWidth < 768;
+    }
+    return false;
+  });
 
   useEffect(() => {
-    if (window && window.innerWidth < 768) {
-      setIsMobile(true);
-    }
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const scaleX = useTransform(
     scrollYProgress,
-    [0, 0.45],
-    [1.2, isMobile ? 1 : 1.5],
+    [0, 0.35],
+    [1.0, isMobile ? 1.0 : 1.04],
   );
   const scaleY = useTransform(
     scrollYProgress,
-    [0, 0.45],
-    [0.6, isMobile ? 1 : 1.5],
+    [0, 0.35],
+    [0.85, isMobile ? 1.0 : 1.04],
   );
-  const translate = useTransform(scrollYProgress, [0, 1], [0, 1500]);
-  const rotate = useTransform(scrollYProgress, [0.08, 0.14, 0.45], [-28, -28, 0]);
-  const textTransform = useTransform(scrollYProgress, [0, 0.3], [0, 100]);
-  const textOpacity = useTransform(scrollYProgress, [0, 0.25], [1, 0]);
+  const translate = useTransform(scrollYProgress, [0, 0.35], [0, 0]);
+  const rotate = useTransform(scrollYProgress, [0.04, 0.35], [-26, 0]);
+  const textTransform = useTransform(scrollYProgress, [0, 0.25], [0, -40]);
+  const textOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
 
   return (
     <div
       ref={ref}
-      className="relative min-h-[200vh] w-full"
+      className="relative min-h-[220vh] w-full"
     >
       {/* Sticky viewport container that blocks page scrolling while animating */}
-      <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden [perspective:800px] py-4">
-        <motion.h2
+      <div className="sticky top-0 h-screen w-full flex flex-col items-center justify-center overflow-hidden [perspective:1000px] py-4 px-2">
+        <motion.div
           style={{
             translateY: textTransform,
             opacity: textOpacity,
           }}
-          className="mb-8 text-center text-2xl sm:text-4xl font-bold tracking-tight text-neutral-800 dark:text-white"
+          className="mb-4 text-center z-20"
         >
           {title || (
-            <span>
-              This Macbook is built with Tailwindcss. <br /> No kidding.
-            </span>
+            <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-neutral-800 dark:text-white">
+              Interactive 3D Simulation Inside Unibody Hardware
+            </h2>
           )}
-        </motion.h2>
-        {/* Lid */}
-        <Lid
-          src={src}
-          scaleX={scaleX}
-          scaleY={scaleY}
-          rotate={rotate}
-          translate={translate}
-        >
-          {children}
-        </Lid>
-        {/* Base area */}
-        <div className="relative -z-10 h-[22rem] w-[32rem] overflow-hidden rounded-2xl bg-gray-200 dark:bg-[#272729]">
-          {/* above keyboard bar */}
-          <div className="relative h-10 w-full">
-            <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
+        </motion.div>
+
+        {/* Laptop assembly: Lid + Base scaled responsively */}
+        <div className="relative flex flex-col items-center justify-center transform scale-[0.6] sm:scale-[0.75] md:scale-[0.88] lg:scale-100 xl:scale-105 origin-center transition-transform">
+          {/* Lid */}
+          <Lid
+            src={src}
+            scaleX={scaleX}
+            scaleY={scaleY}
+            rotate={rotate}
+            translate={translate}
+          >
+            {children}
+          </Lid>
+
+          {/* Base area */}
+          <div className="relative -z-10 h-[22rem] w-[32rem] overflow-hidden rounded-2xl bg-gray-200 dark:bg-[#272729] shadow-2xl border border-neutral-700/50">
+            {/* above keyboard bar */}
+            <div className="relative h-10 w-full">
+              <div className="absolute inset-x-0 mx-auto h-4 w-[80%] bg-[#050505]" />
+            </div>
+            <div className="relative flex">
+              <div className="mx-auto h-full w-[10%] overflow-hidden">
+                <SpeakerGrid />
+              </div>
+              <div className="mx-auto h-full w-[80%]">
+                <Keypad />
+              </div>
+              <div className="mx-auto h-full w-[10%] overflow-hidden">
+                <SpeakerGrid />
+              </div>
+            </div>
+            <Trackpad />
+            <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
+            {showGradient && (
+              <div className="absolute inset-x-0 bottom-0 z-50 h-40 w-full bg-gradient-to-t from-white via-white to-transparent dark:from-black dark:via-black" />
+            )}
+            {badge && <div className="absolute bottom-4 left-4">{badge}</div>}
           </div>
-          <div className="relative flex">
-            <div className="mx-auto h-full w-[10%] overflow-hidden">
-              <SpeakerGrid />
-            </div>
-            <div className="mx-auto h-full w-[80%]">
-              <Keypad />
-            </div>
-            <div className="mx-auto h-full w-[10%] overflow-hidden">
-              <SpeakerGrid />
-            </div>
-          </div>
-          <Trackpad />
-          <div className="absolute inset-x-0 bottom-0 mx-auto h-2 w-20 rounded-tl-3xl rounded-tr-3xl bg-gradient-to-t from-[#272729] to-[#050505]" />
-          {showGradient && (
-            <div className="absolute inset-x-0 bottom-0 z-50 h-40 w-full bg-gradient-to-t from-white via-white to-transparent dark:from-black dark:via-black"></div>
-          )}
-          {badge && <div className="absolute bottom-4 left-4">{badge}</div>}
         </div>
       </div>
     </div>
@@ -169,11 +181,16 @@ export const Lid = ({
           rotateX: rotate,
           translateY: translate,
           transformStyle: "preserve-3d",
-          transformOrigin: "top",
+          transformOrigin: "bottom",
         }}
-        className="absolute inset-0 h-96 w-[32rem] rounded-2xl bg-[#010101] p-2"
+        className="absolute inset-0 h-96 w-[32rem] rounded-2xl bg-[#010101] p-2 shadow-2xl border border-neutral-700/60 ring-1 ring-white/10"
       >
         <div className="absolute inset-0 rounded-lg bg-[#272729]" />
+        {/* Apple Camera Notch */}
+        <div className="absolute top-2 left-1/2 -translate-x-1/2 w-28 h-3.5 bg-black rounded-b-xl flex items-center justify-center gap-1.5 z-30 shadow-xs border-b border-neutral-800/80">
+          <span className="size-1.5 rounded-full bg-[#162a45] ring-1 ring-[#1f3f6e]" />
+          <span className="size-1 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_4px_#10b981]" />
+        </div>
         {children ? (
           <div className="absolute inset-0 h-full w-full rounded-lg overflow-hidden bg-background">
             {children}
