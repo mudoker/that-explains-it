@@ -704,9 +704,9 @@ export function MechanismCanvas({
           cameraTargetRef.current.addScaledVector(up, dy * factorY)
         }
       } else {
-        // Orbit / spin around camera target (natural trackball direction: dragging right rotates model right)
+        // Orbit / spin around camera target (natural trackball direction: dragging right rotates model right, dragging up tilts model up)
         camAngleRef.current.az = ((camAngleRef.current.az - dx * 0.45) % 360 + 360) % 360
-        camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
+        camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el + dy * 0.45))
         if (onCameraPresetChange) onCameraPresetChange(null)
       }
       return
