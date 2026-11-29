@@ -53,7 +53,7 @@ export function buildBladelessAirfoilLoop(
   parts.explodables.push({
     mesh: coandaSlit,
     basePos: coandaSlit.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.55),
+    explodeDir: new THREE.Vector3(0, 0, 0.78),
   })
 
   // 4. Front Removable Airfoil Shroud Cover (Completes Solid casing; opens cleanly in Section!)
@@ -70,7 +70,7 @@ export function buildBladelessAirfoilLoop(
   parts.explodables.push({
     mesh: frontFairing,
     basePos: frontFairing.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.05),
+    explodeDir: new THREE.Vector3(0, 0, 1.55),
   })
 
   // 5. Metallic Trim Inner Airfoil Ramp Lip (16° Coandă surface)

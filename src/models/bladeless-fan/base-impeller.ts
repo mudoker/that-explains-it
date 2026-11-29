@@ -71,7 +71,7 @@ export function buildBladelessBaseAndImpeller(
   parts.explodables.push({
     mesh: frontCover,
     basePos: frontCover.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.05),
+    explodeDir: new THREE.Vector3(0, 0, 1.55),
   })
   tagPart(parts, "intake-base", baseGroup)
 
@@ -108,7 +108,7 @@ export function buildBladelessBaseAndImpeller(
   parts.explodables.push({
     mesh: motorGroup,
     basePos: motorGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, -0.45, 0.45),
+    explodeDir: new THREE.Vector3(0, -0.58, 0.85),
   })
 
   // 4. 9-Blade Mixed-Flow Turbo Impeller (Spins around Y inside pedestal!)
@@ -140,7 +140,7 @@ export function buildBladelessBaseAndImpeller(
   parts.explodables.push({
     mesh: impellerGroup,
     basePos: impellerGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.35, 0.55),
+    explodeDir: new THREE.Vector3(0, 0.48, 0.92),
   })
 
   // 5. Helmholtz Acoustic Silencer Baffle Ring + Upper Diffuser Collar

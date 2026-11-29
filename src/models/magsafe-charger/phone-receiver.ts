@@ -448,6 +448,6 @@ export function buildMagSafePhoneReceiver(
   parts.explodables.push({
     mesh: phoneGroup,
     basePos: phoneGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.25, 1.18),
+    explodeDir: new THREE.Vector3(0, 0.25, 1.55),
   })
 }

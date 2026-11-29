@@ -72,7 +72,28 @@ export function tagPart(partsState: MovingPartsState, partId: string, obj: THREE
     partsState.highlightGroups[partId] = []
   }
   partsState.highlightGroups[partId].push(obj)
+
+  // Isolate material instances per partId so hovering highlights ONLY this part
+  // without bleeding onto or being overwritten by other parts sharing palette materials.
+  const clonedBySource = new Map<THREE.Material, THREE.Material>()
   obj.traverse((child) => {
     child.userData.partId = partId
+    if (!(child instanceof THREE.Mesh)) return
+    const cloneMat = (mat: THREE.Material) => {
+      if (mat.userData.__taggedPartId === partId) return mat
+      let cloned = clonedBySource.get(mat)
+      if (!cloned) {
+        cloned = mat.clone()
+        cloned.userData = { ...mat.userData, __taggedPartId: partId }
+        clonedBySource.set(mat, cloned)
+        partsState.materials.push(cloned)
+      }
+      return cloned
+    }
+    if (Array.isArray(child.material)) {
+      child.material = child.material.map(cloneMat)
+    } else if (child.material) {
+      child.material = cloneMat(child.material)
+    }
   })
 }

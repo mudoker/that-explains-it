@@ -293,7 +293,7 @@ export function buildMagSafeStandAndCoils(
   parts.explodables.push({
     mesh: standBase,
     basePos: standBase.position.clone(),
-    explodeDir: new THREE.Vector3(0, -0.82, -0.65),
+    explodeDir: new THREE.Vector3(0, -0.95, -0.92),
   })
 
   // 8. TILTED MAGSAFE Qi2 TRANSMITTER PUCK
@@ -430,8 +430,14 @@ export function buildMagSafeStandAndCoils(
   parts.cutawayShells.push(puckCover)
 
   parts.explodables.push({
+    mesh: puckCover,
+    basePos: puckCover.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0, 0.58),
+  })
+
+  parts.explodables.push({
     mesh: puckGroup,
     basePos: puckGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.15, -0.58),
+    explodeDir: new THREE.Vector3(0, 0.22, -0.22),
   })
 }

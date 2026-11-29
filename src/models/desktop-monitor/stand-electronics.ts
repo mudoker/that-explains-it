@@ -72,7 +72,7 @@ export function buildMonitorStandAndElectronics(
   parts.explodables.push({
     mesh: standGroup,
     basePos: standGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, -0.68, -1.25),
+    explodeDir: new THREE.Vector3(0, -0.55, -2.05),
   })
 
   // 2. SEALED REAR CHASSIS SHELL WITH WRAP-AROUND SIDE WALLS + COOLING VENTS + OSD JOYSTICK
@@ -114,7 +114,7 @@ export function buildMonitorStandAndElectronics(
   parts.explodables.push({
     mesh: rearShellGroup,
     basePos: rearShellGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, -1.05),
+    explodeDir: new THREE.Vector3(0, 0, -1.25),
   })
 
   // 3. GRANULAR PSU BOARD + 4K SCALER/T-CON PCB + DUAL STEREO SPEAKERS + 6 FPC RIBBONS

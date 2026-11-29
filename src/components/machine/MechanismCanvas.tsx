@@ -72,6 +72,23 @@ type XRayMaterialState = {
 
 type XRayMeshState = { mesh: THREE.Mesh; renderOrder: number }
 
+type SectionAxis = "x" | "z"
+
+type SectionTool = {
+  plane: THREE.Plane
+  sheet: THREE.Mesh
+  edge: THREE.LineSegments
+  handle: THREE.Mesh
+  axis: SectionAxis
+  group: THREE.Group
+}
+
+type ClipMaterialState = {
+  material: THREE.Material
+  clippingPlanes: THREE.Plane[] | null
+  clipIntersection: boolean
+}
+
 function collectXRayState(root: THREE.Object3D) {
   const materials = new Map<THREE.Material, XRayMaterialState>()
   const meshes: XRayMeshState[] = []
@@ -123,6 +140,94 @@ function setXRay(state: ReturnType<typeof collectXRayState> | null, enabled: boo
   })
 }
 
+function collectClipMaterialStates(root: THREE.Object3D): ClipMaterialState[] {
+  const materials = new Set<THREE.Material>()
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh || object instanceof THREE.Line)) return
+    const list = Array.isArray(object.material) ? object.material : [object.material]
+    list.forEach((material) => materials.add(material))
+  })
+  return [...materials].map((material) => ({
+    material,
+    clippingPlanes: material.clippingPlanes,
+    clipIntersection: material.clipIntersection,
+  }))
+}
+
+function createSectionTools(scene: THREE.Scene, bounds: THREE.Box3) {
+  const size = bounds.getSize(new THREE.Vector3())
+  const center = bounds.getCenter(new THREE.Vector3())
+  const safe = (value: number) => Math.max(value, 0.2)
+  // Start with both cuts just outside the model so entering Section preserves
+  // the complete assembly. Dragging either plane inward progressively reveals
+  // the interior instead of opening a large chunk immediately.
+  const initialX = bounds.max.x + safe(size.x) * 0.04
+  const initialZ = bounds.max.z + safe(size.z) * 0.04
+  const planes = [
+    // Three's shader clips the half-space opposite Plane.distanceToPoint's
+    // positive side, so the normals point back toward the kept model volume.
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), initialX),
+    new THREE.Plane(new THREE.Vector3(0, 0, -1), initialZ),
+  ]
+  const makeTool = (axis: SectionAxis, plane: THREE.Plane, x: number, z: number, width: number, height: number, color: number): SectionTool => {
+    const group = new THREE.Group()
+    group.visible = false
+    const sheetMaterial = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.055,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthTest: false,
+    })
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(width, height), sheetMaterial)
+    if (axis === "x") sheet.rotation.y = Math.PI / 2
+    sheet.position.set(x, center.y, z)
+    sheet.userData.sectionAxis = axis
+    sheet.renderOrder = 10000
+    group.add(sheet)
+
+    const edgeMaterial = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.8, depthTest: false })
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(sheet.geometry), edgeMaterial)
+    edge.position.copy(sheet.position)
+    edge.rotation.copy(sheet.rotation)
+    edge.userData.sectionAxis = axis
+    edge.renderOrder = 10001
+    edge.raycast = () => {}
+    group.add(edge)
+
+    const handleMaterial = new THREE.MeshBasicMaterial({ color, depthTest: false })
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.045, Math.max(size.x, size.y, size.z) * 0.025), 16, 12), handleMaterial)
+    handle.position.set(x, center.y, z)
+    handle.userData.sectionAxis = axis
+    handle.renderOrder = 10002
+    group.add(handle)
+
+    scene.add(group)
+    return { plane, sheet, edge, handle, axis, group }
+  }
+  const xTool = makeTool("x", planes[0], initialX, center.z, safe(size.z) * 1.15, safe(size.y) * 1.15, 0xec8b53)
+  const zTool = makeTool("z", planes[1], center.x, initialZ, safe(size.x) * 1.15, safe(size.y) * 1.15, 0x2499c5)
+  return {
+    tools: [xTool, zTool],
+    planes,
+    center,
+    bounds,
+  }
+}
+
+function disposeSectionTools(section: ReturnType<typeof createSectionTools> | null) {
+  section?.tools.forEach(({ group }) => {
+    group.traverse((object) => {
+      if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments)) return
+      object.geometry.dispose()
+      const materials = Array.isArray(object.material) ? object.material : [object.material]
+      materials.forEach((material) => material.dispose())
+    })
+    group.removeFromParent()
+  })
+}
+
 export interface MechanismCanvasProps {
   machine: MachineDefinition
   viewMode: ViewMode
@@ -167,6 +272,8 @@ export function MechanismCanvas({
   const cameraRef = React.useRef<THREE.PerspectiveCamera | null>(null)
   const partsRef = React.useRef<MovingPartsState>(createEmptyMovingPartsState())
   const xrayStateRef = React.useRef<ReturnType<typeof collectXRayState> | null>(null)
+  const clipMaterialStatesRef = React.useRef<ClipMaterialState[]>([])
+  const sectionToolsRef = React.useRef<ReturnType<typeof createSectionTools> | null>(null)
   const raycasterRef = React.useRef(new THREE.Raycaster())
 
   const modelConfig = MODEL_REGISTRY[machine.id] ?? MODEL_REGISTRY["turbofan"]
@@ -185,12 +292,12 @@ export function MechanismCanvas({
   const autoRotateRef = React.useRef(autoRotate)
   const [hoverInfo, setHoverInfo] = React.useState<HoverCalloutInfo | null>(null)
 
-  const [dragCursor, setDragCursor] = React.useState<"orbit" | "pan" | null>(null)
+  const [dragCursor, setDragCursor] = React.useState<"orbit" | "pan" | "section" | null>(null)
   const dragRef = React.useRef<{
     active: boolean
     moved: boolean
     button: number
-    mode: "orbit" | "pan"
+    mode: "orbit" | "pan" | "section-x" | "section-z"
     x: number
     y: number
   }>({
@@ -270,7 +377,29 @@ export function MechanismCanvas({
     modelConfig.builder(scene, parts)
     const modelRoot = scene.children.slice(firstModelChild).find((child) => child instanceof THREE.Group)
     xrayStateRef.current = modelRoot ? collectXRayState(modelRoot) : null
+    clipMaterialStatesRef.current = modelRoot ? collectClipMaterialStates(modelRoot) : []
+    disposeSectionTools(sectionToolsRef.current)
     modelBoundsRef.current = modelRoot ? new THREE.Box3().setFromObject(modelRoot) : null
+    sectionToolsRef.current = modelBoundsRef.current ? createSectionTools(scene, modelBoundsRef.current) : null
+
+    // A scene can rebuild while React keeps the toolbar state. Reapply the
+    // selected modes to the new meshes so controls and rendering stay aligned.
+    const currentViewMode = propsRef.current.viewMode
+    setXRay(xrayStateRef.current, currentViewMode === "xray")
+    parts.cutawayShells.forEach((shell) => { shell.visible = true })
+    sectionToolsRef.current?.tools.forEach(({ group }) => { group.visible = currentViewMode === "cutaway" })
+    clipMaterialStatesRef.current.forEach(({ material, clippingPlanes, clipIntersection }) => {
+      material.clippingPlanes = currentViewMode === "cutaway"
+        ? sectionToolsRef.current?.planes ?? [parts.clippingPlane]
+        : clippingPlanes
+      material.clipIntersection = currentViewMode === "cutaway" ? false : clipIntersection
+      material.needsUpdate = true
+    })
+    parts.explodables.forEach(({ mesh, basePos, explodeDir }) => {
+      mesh.position.copy(basePos)
+      if (propsRef.current.assemblyMode === "exploded") mesh.position.add(explodeDir)
+    })
+
     focusBoundsRef.current = null
     if (modelRoot) {
       const focusBounds = new THREE.Box3().makeEmpty()
@@ -377,6 +506,9 @@ export function MechanismCanvas({
       cancelAnimationFrame(animId)
       setXRay(xrayStateRef.current, false)
       xrayStateRef.current = null
+      disposeSectionTools(sectionToolsRef.current)
+      sectionToolsRef.current = null
+      clipMaterialStatesRef.current = []
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement)
       renderer.dispose()
     }
@@ -385,12 +517,19 @@ export function MechanismCanvas({
   // ViewMode transitions (Solid = complete closed casing, Cutaway = open shells, Exploded, X-Ray)
   React.useEffect(() => {
     const parts = partsRef.current
-    const hasCustomCutaway = parts.cutawayShells.length > 0
     setXRay(xrayStateRef.current, viewMode === "xray")
-    parts.cutawayShells.forEach((shell) => (shell.visible = viewMode !== "cutaway"))
-    parts.materials.forEach((m) => {
-      m.clippingPlanes = viewMode === "cutaway" && !hasCustomCutaway ? [parts.clippingPlane] : []
-      m.needsUpdate = true
+    // Keep the authored outer shells in place. The adjustable planes make the
+    // local section opening; hiding these covers here removed the whole shell.
+    parts.cutawayShells.forEach((shell) => (shell.visible = true))
+    sectionToolsRef.current?.tools.forEach(({ group }) => { group.visible = viewMode === "cutaway" })
+    clipMaterialStatesRef.current.forEach(({ material, clippingPlanes, clipIntersection }) => {
+      material.clippingPlanes = viewMode === "cutaway"
+        ? sectionToolsRef.current?.planes ?? [parts.clippingPlane]
+        : clippingPlanes
+      // Default clipping removes the union of the two positive half-spaces,
+      // opening both crossing planes. Keep each material's setting elsewhere.
+      material.clipIntersection = viewMode === "cutaway" ? false : clipIntersection
+      material.needsUpdate = true
     })
   }, [viewMode, machine.id])
 
@@ -418,9 +557,43 @@ export function MechanismCanvas({
     return null
   }
 
+  const raycastSectionAxis = (clientX: number, clientY: number): SectionAxis | null => {
+    const container = containerRef.current
+    const camera = cameraRef.current
+    const section = sectionToolsRef.current
+    if (!container || !camera || !section) return null
+    const rect = container.getBoundingClientRect()
+    const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
+    raycasterRef.current.setFromCamera(ndc, camera)
+    const targets = section.tools.flatMap(({ handle, sheet }) => [handle, sheet])
+    const hit = raycasterRef.current.intersectObjects(targets, false)[0]
+    return (hit?.object.userData.sectionAxis as SectionAxis | undefined) ?? null
+  }
+
   const handleMouseDown = (e: React.MouseEvent) => {
     // Hide annotation callout on interaction
     setHoverInfo(null)
+
+    if (e.button === 0 && viewMode === "cutaway") {
+      const sectionAxis = raycastSectionAxis(e.clientX, e.clientY)
+      if (sectionAxis) {
+        e.preventDefault()
+        if (autoRotateRef.current) {
+          autoRotateRef.current = false
+          onStopAutoRotate?.()
+        }
+        dragRef.current = {
+          active: true,
+          moved: false,
+          button: 0,
+          mode: `section-${sectionAxis}`,
+          x: e.clientX,
+          y: e.clientY,
+        }
+        setDragCursor("section")
+        return
+      }
+    }
 
     // Middle mouse drag orbits; auto-rotate is only controlled by its button.
     if (e.button === 1) {
@@ -483,7 +656,36 @@ export function MechanismCanvas({
       dragRef.current.x = e.clientX
       dragRef.current.y = e.clientY
 
-      if (dragRef.current.mode === "pan") {
+      if (dragRef.current.mode === "section-x" || dragRef.current.mode === "section-z") {
+        const container = containerRef.current
+        const camera = cameraRef.current
+        const section = sectionToolsRef.current
+        if (container && camera && section) {
+          const axis: SectionAxis = dragRef.current.mode === "section-x" ? "x" : "z"
+          const tool = section.tools.find((candidate) => candidate.axis === axis)
+          if (tool) {
+            camera.updateMatrixWorld()
+            const worldPerPixel = container.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camAngleRef.current.dist)
+            const cameraRight = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0)
+            const cameraUp = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1)
+            const axisVector = axis === "x" ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1)
+            const projectedX = axisVector.dot(cameraRight) * worldPerPixel
+            const projectedY = -axisVector.dot(cameraUp) * worldPerPixel
+            const projectedLengthSquared = projectedX * projectedX + projectedY * projectedY
+            if (projectedLengthSquared > 0.001) {
+              const delta = (dx * projectedX + dy * projectedY) / projectedLengthSquared
+              const min = section.bounds.min[axis]
+              const max = section.bounds.max[axis]
+              const padding = Math.max((max - min) * 0.04, 0.02)
+              const next = THREE.MathUtils.clamp(tool.plane.constant + delta, min - padding, max + padding)
+              tool.plane.constant = next
+              tool.sheet.position[axis] = next
+              tool.edge.position[axis] = next
+              tool.handle.position[axis] = next
+            }
+          }
+        }
+      } else if (dragRef.current.mode === "pan") {
         // Dragging / panning camera target across screen plane
         const camera = cameraRef.current
         const container = containerRef.current
@@ -537,9 +739,10 @@ export function MechanismCanvas({
   const handleMouseUp = (e: React.MouseEvent) => {
     const wasClick = dragRef.current.active && !dragRef.current.moved
     const btn = dragRef.current.button
+    const mode = dragRef.current.mode
     dragRef.current.active = false
     setDragCursor(null)
-    if (wasClick && btn === 0 && onSelectPart) {
+    if (wasClick && btn === 0 && mode === "orbit" && onSelectPart) {
       const hitId = raycastPartId(e.clientX, e.clientY)
       if (hitId) onSelectPart(hitId === highlightedPartId ? null : hitId)
     }
@@ -581,6 +784,8 @@ export function MechanismCanvas({
   const cursorClass =
     dragCursor === "pan"
       ? "cursor-move"
+      : dragCursor === "section"
+      ? "cursor-grabbing"
       : dragCursor === "orbit"
       ? "cursor-grabbing"
       : hoverInfo

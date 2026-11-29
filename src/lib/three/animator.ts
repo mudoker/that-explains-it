@@ -120,10 +120,17 @@ export function stepMechanismAnimation({
     const active = key === highlightedPartId
     objs.forEach((obj) => {
       obj.traverse((child) => {
-        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshLambertMaterial) {
-          if (parts.cylinderHeads.includes(child)) return
-          child.material.emissive.setHex(active ? 0xec8b53 : 0x000000)
-          child.material.emissiveIntensity = active ? 0.35 + pulse * 0.5 : 0
+        if (!(child instanceof THREE.Mesh) || parts.cylinderHeads.includes(child)) return
+        const mats = Array.isArray(child.material) ? child.material : [child.material]
+        for (const mat of mats) {
+          if (
+            mat instanceof THREE.MeshLambertMaterial ||
+            mat instanceof THREE.MeshStandardMaterial ||
+            mat instanceof THREE.MeshPhysicalMaterial
+          ) {
+            mat.emissive.setHex(active ? 0xec8b53 : 0x000000)
+            mat.emissiveIntensity = active ? 0.35 + pulse * 0.5 : 0
+          }
         }
       })
     })

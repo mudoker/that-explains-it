@@ -32,17 +32,24 @@ export function buildIndoorEvaporatorUnit(
   attachInkOutline(backPlate, 18)
   indoorGroup.add(backPlate)
 
+  const topIntakeGroup = new THREE.Group()
   const topShell = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.05, 0.48), pal.whiteShell)
   topShell.position.set(0, 0.30, 0)
   attachInkOutline(topShell, 18)
-  indoorGroup.add(topShell)
+  topIntakeGroup.add(topShell)
 
   // Top Return-Air Intake Grille Slats + Fine Dust Filter Mesh
   for (let s = 0; s < 5; s++) {
     const intakeSlat = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.012, 0.026), pal.silver)
     intakeSlat.position.set(0, 0.33, -0.14 + s * 0.07)
-    indoorGroup.add(intakeSlat)
+    topIntakeGroup.add(intakeSlat)
   }
+  indoorGroup.add(topIntakeGroup)
+  parts.explodables.push({
+    mesh: topIntakeGroup,
+    basePos: topIntakeGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0.92, 0),
+  })
 
   for (const xCap of [-0.86, 0.86]) {
     const cap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 0.48), pal.whiteShell)
@@ -51,17 +58,7 @@ export function buildIndoorEvaporatorUnit(
     indoorGroup.add(cap)
   }
 
-  // Right-side Status LED Display Strip & IR Receiver Lens
-  const displayStrip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.025), pal.darkInk)
-  displayStrip.position.set(0.62, 0.21, 0.235)
-  attachInkOutline(displayStrip, 18)
-  indoorGroup.add(displayStrip)
-
-  const ledDot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.015), pal.sandyOrange)
-  ledDot.position.set(0.60, 0.21, 0.265)
-  indoorGroup.add(ledDot)
-
-  // Complete Front Fascia Cover Panel (Visible in Solid/Exploded/X-Ray, opens in Section!)
+  // Complete Front Fascia Cover Panel + Status LED Display (Visible in Solid/Exploded; opens in Section!)
   const frontFascia = new THREE.Group()
   const fasciaPanel = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.45, 0.036), pal.whiteShell)
   fasciaPanel.position.set(0, 0.085, 0.225)
@@ -70,12 +67,22 @@ export function buildIndoorEvaporatorUnit(
   const fasciaAccent = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.022, 0.015), pal.silver)
   fasciaAccent.position.set(0, -0.11, 0.246)
   frontFascia.add(fasciaAccent)
+
+  const displayStrip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.075, 0.025), pal.darkInk)
+  displayStrip.position.set(0.62, 0.21, 0.248)
+  attachInkOutline(displayStrip, 18)
+  frontFascia.add(displayStrip)
+
+  const ledDot = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.028, 0.015), pal.sandyOrange)
+  ledDot.position.set(0.60, 0.21, 0.266)
+  frontFascia.add(ledDot)
+
   indoorGroup.add(frontFascia)
   parts.cutawayShells.push(frontFascia)
   parts.explodables.push({
     mesh: frontFascia,
     basePos: frontFascia.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.22, 1.05),
+    explodeDir: new THREE.Vector3(0, 0.15, 1.55),
   })
 
   // 2. Electronic Expansion Valve (EEV) + Stepper Motor Coil + Capillary Distributor Tubes
@@ -103,7 +110,7 @@ export function buildIndoorEvaporatorUnit(
   parts.explodables.push({
     mesh: eevGroup,
     basePos: eevGroup.position.clone(),
-    explodeDir: new THREE.Vector3(-0.52, 0.15, 0.42),
+    explodeDir: new THREE.Vector3(-0.62, 0.18, 0.82),
   })
 
   // 3. Dual-Bank Inverted-V ("A-Frame") Evaporator Coil + Copper U-Bends + Fin Lamellae
@@ -142,7 +149,7 @@ export function buildIndoorEvaporatorUnit(
   parts.explodables.push({
     mesh: evapGroup,
     basePos: evapGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.52, 0.35),
+    explodeDir: new THREE.Vector3(0, 0.42, 0.62),
   })
 
   // 4. High-Detail Ribbed Cross-Flow Squirrel-Cage Blower strictly aligned along X!
@@ -176,7 +183,7 @@ export function buildIndoorEvaporatorUnit(
   parts.explodables.push({
     mesh: blowerGroup,
     basePos: blowerGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, -0.45, 0.35),
+    explodeDir: new THREE.Vector3(0, -0.52, 0.52),
   })
 
   // Right-side Indoor Blower Brushless Drive Motor
@@ -186,39 +193,45 @@ export function buildIndoorEvaporatorUnit(
   attachInkOutline(blowerMotor, 18)
   indoorGroup.add(blowerMotor)
   tagPart(parts, "indoor-evaporator", blowerMotor)
+  parts.explodables.push({
+    mesh: blowerMotor,
+    basePos: blowerMotor.position.clone(),
+    explodeDir: new THREE.Vector3(0.32, -0.52, 0.52),
+  })
 
   // 5. Sloped Condensate Drain Pan + Dual Coandă Discharge Louvers + Vertical Deflectors
+  const drainGroup = new THREE.Group()
+  indoorGroup.add(drainGroup)
+
   const drainPan = new THREE.Mesh(new THREE.BoxGeometry(1.60, 0.055, 0.34), pal.cream)
   drainPan.position.set(0, -0.285, 0.02)
   attachInkOutline(drainPan, 18)
-  indoorGroup.add(drainPan)
+  drainGroup.add(drainPan)
 
   const upperLouver = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.024, 0.13), pal.whiteShell)
   upperLouver.position.set(0, -0.20, 0.22)
   upperLouver.rotation.x = 0.28
   attachInkOutline(upperLouver, 18)
-  indoorGroup.add(upperLouver)
+  drainGroup.add(upperLouver)
 
   const lowerLouver = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.022, 0.11), pal.whiteShell)
   lowerLouver.position.set(0, -0.265, 0.21)
   lowerLouver.rotation.x = 0.42
   attachInkOutline(lowerLouver, 18)
-  indoorGroup.add(lowerLouver)
+  drainGroup.add(lowerLouver)
 
   // Vertical swing air-director vanes behind the louver
   for (let v = -0.56; v <= 0.56; v += 0.185) {
     const vane = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.075, 0.08), pal.silver)
     vane.position.set(v, -0.23, 0.14)
-    indoorGroup.add(vane)
+    drainGroup.add(vane)
   }
-  tagPart(parts, "condensate-pan", drainPan)
+  tagPart(parts, "condensate-pan", drainGroup)
   parts.explodables.push({
-    mesh: drainPan,
-    basePos: drainPan.position.clone(),
-    explodeDir: new THREE.Vector3(0, -0.82, 0.38),
+    mesh: drainGroup,
+    basePos: drainGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, -1.08, 0.58),
   })
-  tagPart(parts, "condensate-pan", upperLouver)
-  tagPart(parts, "condensate-pan", lowerLouver)
 
   // 6. Glistening Dew-Point Condensation Droplets + Evaporator Frost Crystal Array
   for (let d = 0; d < 7; d++) {

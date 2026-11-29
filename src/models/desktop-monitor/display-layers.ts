@@ -59,7 +59,7 @@ export function buildMonitorDisplayLayers(
   parts.explodables.push({
     mesh: lgpGroup,
     basePos: lgpGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.52),
+    explodeDir: new THREE.Vector3(0, 0, 0.62),
   })
 
   // 3. TFT LIQUID CRYSTAL & 48 RGB SUB-PIXEL COLOR FILTER MATRIX (z = +0.04)
@@ -93,7 +93,7 @@ export function buildMonitorDisplayLayers(
   parts.explodables.push({
     mesh: rgbGroup,
     basePos: rgbGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.05),
+    explodeDir: new THREE.Vector3(0, 0, 1.28),
   })
 
   // 4. FRONT ANTI-GLARE POLARIZER GLASS & ULTRA-THIN BEZEL FRAME (z = +0.085)
@@ -137,6 +137,6 @@ export function buildMonitorDisplayLayers(
   parts.explodables.push({
     mesh: bezelGroup,
     basePos: bezelGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.58),
+    explodeDir: new THREE.Vector3(0, 0, 1.92),
   })
 }

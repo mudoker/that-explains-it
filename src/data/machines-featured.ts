@@ -200,103 +200,112 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
   },
   {
     id: "tesla-ev",
-    name: "Tesla Dual-Motor AWD Electric Car",
-    shortName: "Tesla Dual-Motor EV",
+    name: "V12 Gasoline Performance SUV",
+    shortName: "V12 Gasoline SUV",
     category: "Automotive",
-    tagline: "Structural 4680 battery skateboard -> 400 V SiC inverters -> Dual AWD motors -> Cd 0.219 fastback.",
+    tagline: "Front-mid 65° V12 (725 CV) -> Carbon torque tube -> Rear 8-speed DCT + Front PTU all-wheel drive.",
     description:
-      "A ground-up electric vehicle built around a floor-mounted structural 4680 Lithium-Ion battery pack. Silicon-Carbide (SiC) inverters convert 400 V DC into 3-phase AC driving front induction and rear permanent-magnet motors with instant torque and regenerative braking.",
-    dimensions: { length: "4.72 m", diameter: "1.85 m", weight: "1,830 kg", scale: "1:18 Architectural" },
-    operatingPoint: "366 kW (491 HP) Dual-Motor AWD, 82 kWh Pack, 0–100 km/h in 3.3 s, Cd 0.219",
+      "A four-door, four-seat performance SUV powered by a naturally aspirated 6.5-liter 65° V12 mounted behind the front axle. A carbon torque tube drives the rear 8-speed dual-clutch transaxle, while a front power-transfer unit adds all-wheel drive and 48V active suspension helps control body roll.",
+    dimensions: { length: "4.97 m", diameter: "2.03 m", weight: "2,180 kg", scale: "1:18 Architectural" },
+    operatingPoint: "725 CV (533 kW) @ 7,750 RPM, 716 N·m @ 6,250 RPM, 0–100 km/h in 3.3 s, >310 km/h",
     breakScenario: {
-      title: "4680 Battery Cell Thermal Runaway & Pyro-Fuse Trip",
-      consequence: "Internal cell short triggers exothermic venting; BMS fires the pyro-fuse to isolate the 400 V HV busbars.",
-      solverImpact: "Traction power drops to 0 kW, HV contactors open, thermal smoke vents under floor.",
+      title: "V12 Exhaust Header Overheat & PTU Thermal Cutoff",
+      consequence: "Sustained redline load with restricted oil cooling overheats the 65° V12 headers and triggers limp mode.",
+      solverImpact: "Engine ECU cuts fuel at 3,000 RPM; front PTU clutches decouple AWD.",
     },
     failureModes: [
       {
         id: "battery-runaway",
-        title: "4680 Battery Thermal Runaway",
-        shortName: "Cell Runaway",
-        cause: "Separator puncture in a 4680 module triggers rapid exothermic heat propagation.",
-        consequence: "Flames & dense smoke erupt from the underfloor skateboard pack; pyro-fuse disconnects HV.",
-        solverImpact: "Traction output drops to 0 kW; BMS opens 400 V contactors.",
-        affectedPartId: "battery-4680",
+        title: "6.5L V12 Exhaust Header Overheat",
+        shortName: "V12 Overheat",
+        cause: "Oil cooler restriction under sustained 8,250 RPM load superheats the 12 Inconel headers.",
+        consequence: "Flames and dense smoke vent from the front-mid V12 bay; ECU cuts fuel injectors.",
+        solverImpact: "Engine power drops to 0 kW; cooling fans run at 100%.",
+        affectedPartId: "v12-engine",
         effect: "fire",
-        origin: [-0.35, -0.35, 0.20],
+        origin: [0.96, 0.05, 0.15],
       },
       {
         id: "inverter-fault",
-        title: "Rear SiC Inverter Overheat",
-        shortName: "Inverter Fault",
-        cause: "Coolant loop restriction overheats the rear silicon-carbide MOSFET power stage.",
-        consequence: "Smoke vents from the rear drive unit; vehicle enters 0 kW safety limp shutdown.",
-        solverImpact: "Rear torque drops to 0 N·m; Octovalve pumps max coolant.",
+        title: "Rear 8-Speed DCT Clutch Slip",
+        shortName: "DCT Overheat",
+        cause: "Repeated launch-control starts overheat the wet dual-clutch pack inside the rear transaxle.",
+        consequence: "Smoke vents from the rear transaxle; transmission locks into safe neutral.",
+        solverImpact: "Rear wheel torque drops to 0 N·m; transaxle pump circulates max fluid.",
         affectedPartId: "rear-drive-unit",
         effect: "smoke",
         origin: [-1.42, -0.05, 0.05],
       },
     ],
     heroMetric: {
-      label: "Traction Power",
+      label: "V12 Output Power",
       unit: "kW",
-      max: 420,
-      initial: 245,
+      max: 550,
+      initial: 360,
       compute: (inputs, isBroken) => {
         const pedal = inputs["accelerator"] ?? 65
-        const speedKmh = inputs["speedKmh"] ?? 110
+        const speedKmh = inputs["speedKmh"] ?? 140
         if (isBroken) {
-          return { value: 0, formatted: "0", state: "Pyro-Fuse Open · 0 V HV", subText: "Torque: 0 N·m • Drag: — • HV Bus Isolated", isWarning: true }
+          return { value: 0, formatted: "0", state: "ECU Fuel Cut · Limp Mode", subText: "Torque: 0 N·m • 8-Speed DCT Disengaged", isWarning: true }
         }
-        const powerKw = Math.round((pedal / 100) * 366)
+        const rpm = Math.round(1800 + (pedal / 100) * 6200)
+        const torqueNm = Math.round(570 + 146 * Math.sin(Math.min(1, rpm / 6250) * (Math.PI / 2)))
+        const powerKw = Math.min(533, Math.round((torqueNm * ((rpm * 2 * Math.PI) / 60)) / 1000))
+        const cv = Math.round(powerKw * 1.3596)
         const vMs = speedKmh / 3.6
-        const dragKw = (0.5 * 1.225 * 0.219 * 2.22 * vMs * vMs * vMs) / 1000
-        const rangeKm = Math.round(82 / Math.max(0.11, (dragKw + 4.5) / Math.max(20, speedKmh)))
+        const dragKw = (0.5 * 1.225 * 0.315 * 2.58 * vMs * vMs * vMs) / 1000
         return {
           value: powerKw,
           formatted: String(powerKw),
-          state: `${Math.round(powerKw * 1.34)} HP · ${rangeKm} km Range`,
-          subText: `Aero Drag: ${dragKw.toFixed(1)} kW @ ${speedKmh} km/h • 400 V DC • Dual AWD`,
+          state: `${cv} CV · ${rpm.toLocaleString()} RPM`,
+          subText: `Torque: ${torqueNm} N·m • Aero Drag: ${dragKw.toFixed(1)} kW @ ${speedKmh} km/h • 4RM-S AWD`,
           isWarning: false,
         }
       },
     },
     equations: [
       {
-        name: "3-Phase Electric Traction Power",
-        formula: "P_{\\text{elec}} = V_{\\text{HV}} \\cdot I_{\\text{pack}} \\cdot \\eta_{\\text{SiC}}",
-        description: "SiC inverter converts 400 V battery DC into 3-phase AC at ~96% efficiency.",
+        name: "Naturally Aspirated 65° V12 Shaft Power",
+        formula: "P_{\\text{V12}} = \\tau \\cdot \\omega = \\frac{\\tau \\cdot 2\\pi \\cdot \\text{RPM}}{60\\,000}",
+        description: "The 6,496 cc F140IA V12 delivers 80% of its 716 N·m peak torque from just 2,100 RPM up to 8,250 RPM.",
         evaluateLatex: (inputs, isBroken) => {
-          if (isBroken) return "= 400 \\cdot {\\color{#DF6347}0\\text{ A}} = {\\color{#DF6347}\\mathbf{0\\text{ kW}\\;(\\text{Pyro-Fuse})}}"
-          const p = Math.round(((inputs["accelerator"] ?? 65) / 100) * 366)
-          const amps = Math.round((p * 1000) / (400 * 0.96))
-          return `= 400\\text{ V} \\cdot {\\color{#D96D36}${amps}\\text{ A}} \\cdot 0.96 = \\mathbf{${p}\\text{ kW}}`
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0\\text{ kW}\\;(\\text{ECU Fuel Cut})}}"
+          const pedal = inputs["accelerator"] ?? 65
+          const rpm = Math.round(1800 + (pedal / 100) * 6200)
+          const tau = Math.round(570 + 146 * Math.sin(Math.min(1, rpm / 6250) * (Math.PI / 2)))
+          const p = Math.min(533, Math.round((tau * ((rpm * 2 * Math.PI) / 60)) / 1000))
+          return `= \\frac{{\\color{#D96D36}${tau}\\text{ N}\\cdot\\text{m}} \\cdot 2\\pi({\\color{#D96D36}${rpm}})}{60\\,000} = \\mathbf{${p}\\text{ kW}}`
         },
       },
       {
-        name: "Aerodynamic Drag Power (Cd 0.219)",
+        name: "High-Speed Aerodynamic Drag Power",
         formula: "P_{\\text{drag}} = \\frac{1}{2} \\rho C_d A v^3",
-        description: "Slippery fastback aerodynamics cut cubic highway wind drag to maximize EV range.",
+        description: "Aerobridge hood ducts and a carbon underbody diffuser manage airflow past 310 km/h.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}\\mathbf{0.0\\text{ kW}\\;(\\text{Stopped})}}"
-          const kmh = inputs["speedKmh"] ?? 110
+          const kmh = inputs["speedKmh"] ?? 140
           const v = kmh / 3.6
-          const pDrag = (0.5 * 1.225 * 0.219 * 2.22 * v * v * v) / 1000
-          return `= 0.5(1.225)(0.219)(2.22)({\\color{#D96D36}${v.toFixed(1)}\\text{ m/s}})^3 = \\mathbf{${pDrag.toFixed(1)}\\text{ kW}}`
+          const pDrag = (0.5 * 1.225 * 0.315 * 2.58 * v * v * v) / 1000
+          return `= 0.5(1.225)(0.315)(2.58)({\\color{#D96D36}${v.toFixed(1)}\\text{ m/s}})^3 = \\mathbf{${pDrag.toFixed(1)}\\text{ kW}}`
         },
       },
     ],
     parts: [
-      { id: "battery-4680", name: "Structural 4680 Battery Pack & BMS", material: "48× 4680 Li-Ion Cells / Aluminum Tray", count: 48, role: "82 kWh Structural Energy Storage", massKg: 480 },
-      { id: "rear-drive-unit", name: "Rear Permanent-Magnet Motor & SiC Inverter", material: "Copper Stator / NdFeB Rotor / SiC", count: 1, role: "Primary High-Efficiency Propulsion", massKg: 84 },
-      { id: "front-drive-unit", name: "Front AC Induction Drive Unit", material: "Aluminum Rotor Cage / Copper Stator", count: 1, role: "On-Demand AWD Boost & Regen", massKg: 68 },
-      { id: "wheels-suspension", name: "Coilover Suspension, Brakes & Aero Wheels", material: "Forged Alloy / Steel Springs / Discs", count: 4, role: "Traction, Handling & Braking", massKg: 145 },
-      { id: "cabin-interior", name: "Minimalist Cabin & 15\" Touchscreen", material: "Vegan Leather / Aluminum / Glass", count: 1, role: "Driver Interface & Occupant Safety", massKg: 210 },
-      { id: "aero-body", name: "Fastback Body & Panoramic Glass Roof", material: "Aluminum-Steel Hybrid / Tinted Glass", count: 1, role: "Cd 0.219 Low-Drag Enclosure", massKg: 340 },
+      { id: "v12-engine", name: "6.5L 65° V12 (F140IA) & Radiator", material: "Aluminum Block / Rosso Plenums / Inconel", count: 12, role: "725 CV Naturally Aspirated Propulsion", massKg: 265 },
+      { id: "fuel-tank", name: "Saddle Fuel Tank, Pump & Feed Lines", material: "Coated Steel / In-Tank Pump / High-Pressure Lines", count: 1, role: "Stores and meters gasoline to both cylinder banks", massKg: 68 },
+      { id: "aux-battery-48v", name: "48V Active-Suspension Lithium Battery", material: "48V Li-Ion Module / Finned Lid / HV Harness", count: 1, role: "Powers 48V active suspension dampers and fuel pump", massKg: 14 },
+      { id: "aero-undertray", name: "Carbon Aero Undertray & Spaceframe Rails", material: "Carbon Composite Pans / Extruded Aluminum Sills / Venturi Fins", count: 2, role: "Ground-effect downforce, sump cooling and chassis stiffness", massKg: 74 },
+      { id: "exhaust-system", name: "Dual Stainless Exhaust, Catalysts & Silencer", material: "Inconel Headers / Twin Cats / Dual-Chamber Silencer", count: 2, role: "Routes and tunes V12 exhaust gas to quad rear tips", massKg: 38 },
+      { id: "drive-shaft", name: "Carbon-Fiber Torque Tube & Steel Prop Shaft", material: "Carbon Composite / Splined Steel / CV Joints", count: 1, role: "Carries crankshaft torque to the rear transaxle", massKg: 24 },
+      { id: "rear-drive-unit", name: "Rear 8-Speed F1 DCT Transaxle & E-Diff3", material: "Cast Aluminum / Carbon Torque Tube", count: 1, role: "49:51 Balance & Lightning Shifts", massKg: 118 },
+      { id: "front-drive-unit", name: "Front 2-Speed PTU (4RM-S AWD)", material: "Forged Steel Gears / Twin Wet Clutches", count: 1, role: "On-Demand Front-Axle Torque Vectoring", massKg: 42 },
+      { id: "wheels-suspension", name: "48V Active Suspension, Performance Brakes & Wheels", material: "Active Dampers / Carbon-Ceramic / 22\"–23\"", count: 4, role: "Body-Roll Control and High-Speed Braking", massKg: 162 },
+      { id: "cabin-interior", name: "Dual-Cockpit 4-Seat GT Cabin", material: "Semi-Aniline Leather / Carbon / Manettino", count: 4, role: "Driver & Co-Driver Ergonomics", massKg: 230 },
+      { id: "aero-body", name: "Sculpted Crimson Body & Carbon Roof", material: "Aluminum Panels / Carbon-Fiber Roof", count: 1, role: "Aerodynamic Body and Low Center of Gravity", massKg: 350 },
     ],
     inputs: [
-      { id: "accelerator", label: "Accelerator Pedal", min: 10, max: 100, defaultVal: 65, unit: "%", step: 5 },
-      { id: "speedKmh", label: "Highway Speed", min: 40, max: 220, defaultVal: 110, unit: "km/h", step: 10 },
+      { id: "accelerator", label: "Throttle Pedal", min: 10, max: 100, defaultVal: 65, unit: "%", step: 5 },
+      { id: "speedKmh", label: "Autobahn Speed", min: 40, max: 310, defaultVal: 140, unit: "km/h", step: 10 },
     ],
     colorAccent: "text-orange-500",
   },

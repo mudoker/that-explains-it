@@ -43,15 +43,22 @@ export function buildOutdoorCondenserUnit(
   attachInkOutline(basePan, 18)
   outdoorGroup.add(basePan)
 
+  const topLidGroup = new THREE.Group()
   const topLid = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.07, 0.70), pal.cream)
   topLid.position.set(0, 0.57, 0)
   attachInkOutline(topLid, 18)
-  outdoorGroup.add(topLid)
+  topLidGroup.add(topLid)
 
   const topTrim = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.025, 0.64), pal.silver)
   topTrim.position.set(0, 0.615, 0)
   attachInkOutline(topTrim, 18)
-  outdoorGroup.add(topTrim)
+  topLidGroup.add(topTrim)
+  outdoorGroup.add(topLidGroup)
+  parts.explodables.push({
+    mesh: topLidGroup,
+    basePos: topLidGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0.95, 0),
+  })
 
   for (const xWall of [-0.70, 0.70]) {
     const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.04, 0.64), pal.cream)
@@ -122,7 +129,7 @@ export function buildOutdoorCondenserUnit(
   parts.explodables.push({
     mesh: coilGroup,
     basePos: coilGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, -0.68),
+    explodeDir: new THREE.Vector3(0, 0, -0.95),
   })
 
   // 4. Brushless Fan Motor + Two-Post Steel A-Frame Mount + Axial Propeller + Wire Guard
@@ -161,7 +168,7 @@ export function buildOutdoorCondenserUnit(
   parts.explodables.push({
     mesh: outdoorFan.root,
     basePos: outdoorFan.root.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.58),
+    explodeDir: new THREE.Vector3(0, 0, 0.78),
   })
 
   parts.brokenTiltParts.push({
@@ -236,7 +243,7 @@ export function buildOutdoorCondenserUnit(
   parts.explodables.push({
     mesh: compGroup,
     basePos: compGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0.42, 0.62, 0),
+    explodeDir: new THREE.Vector3(0.92, 0.35, 0.48),
   })
 
   // Complete Front Sheet-Metal Cabinet Cover (Left Fan Bezel with Circular Cutout + Right Service Panel)
@@ -270,7 +277,7 @@ export function buildOutdoorCondenserUnit(
   parts.explodables.push({
     mesh: frontCover,
     basePos: frontCover.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.15),
+    explodeDir: new THREE.Vector3(0, 0, 1.55),
   })
 
   parts.explodables.push({
