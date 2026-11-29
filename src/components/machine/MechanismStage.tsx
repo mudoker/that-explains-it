@@ -1,5 +1,6 @@
 import * as React from "react"
 import {
+  Compass,
   Play,
   Pause,
   Scissors,
@@ -23,10 +24,11 @@ import { playMechanicalClick, playModeSwitch, playFailureWarning } from "@/lib/a
 interface MechanismStageProps {
   machine: MachineDefinition
   onNavigateHome?: () => void
+  onNavigateLanding?: () => void
   onSelectMachine?: (machine: MachineDefinition) => void
 }
 
-export function MechanismStage({ machine, onNavigateHome, onSelectMachine }: MechanismStageProps) {
+export function MechanismStage({ machine, onNavigateHome, onNavigateLanding, onSelectMachine }: MechanismStageProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("solid")
   const [isPaused, setIsPaused] = React.useState(false)
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
@@ -86,11 +88,15 @@ export function MechanismStage({ machine, onNavigateHome, onSelectMachine }: Mec
             </button>
           )}
 
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-xs border-[1.5px] border-[#1A202C] bg-[#DF6347] font-mono text-xs font-bold text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C]">
+          <div
+            onClick={onNavigateLanding}
+            className="flex items-center gap-2 cursor-pointer group"
+            title="Return to Landing Page"
+          >
+            <span className="flex size-6 items-center justify-center rounded-xs border-[1.5px] border-[#1A202C] bg-[#DF6347] font-mono text-xs font-bold text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C] group-hover:scale-105 transition-transform">
               TE
             </span>
-            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#1A202C] hidden sm:inline">
+            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#1A202C] hidden sm:inline group-hover:underline">
               THAT EXPLAINS IT · WORKBENCH
             </span>
           </div>
@@ -124,6 +130,19 @@ export function MechanismStage({ machine, onNavigateHome, onSelectMachine }: Mec
 
         {/* View Tabs */}
         <div className="flex items-center gap-1.5">
+          {onNavigateLanding && (
+            <button
+              onClick={() => {
+                playMechanicalClick()
+                onNavigateLanding()
+              }}
+              className="btn-tactile !py-1 !px-2.5 text-xs text-[#1A202C] bg-[#FFFFFF] hover:bg-[#FAF7F0]"
+              title="Return to Landing Page"
+            >
+              <Compass className="size-3.5 text-[#DF6347]" />
+              <span className="hidden lg:inline">Landing Page</span>
+            </button>
+          )}
           <button
             onClick={() => setActiveTab("folio")}
             className={`btn-tactile !py-1 !px-3 text-xs ${

@@ -14,7 +14,7 @@ import { MACHINES } from "@/data/machines"
 import type { MachineDefinition } from "@/types/machine"
 
 export function App() {
-  const [currentView, setCurrentView] = React.useState<NavView>("mechanism")
+  const [currentView, setCurrentView] = React.useState<NavView>("landing")
   const [activeMachine, setActiveMachine] = React.useState<MachineDefinition>(
     MACHINES.find((m) => m.id === "radial-engine") || MACHINES[0]
   )
@@ -47,6 +47,7 @@ export function App() {
             key={activeMachine.id}
             machine={activeMachine}
             onNavigateHome={() => setCurrentView("home")}
+            onNavigateLanding={() => setCurrentView("landing")}
             onSelectMachine={handleSelectMachine}
           />
         ) : (
