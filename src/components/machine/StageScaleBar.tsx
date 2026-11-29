@@ -9,7 +9,7 @@ interface StageScaleBarProps {
 
 export function StageScaleBar({ scaleInfo, onZoomIn, onZoomOut, onResetZoom }: StageScaleBarProps) {
   return (
-    <div className="pointer-events-auto absolute bottom-[68px] right-4 z-20 flex items-end gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]/95 px-2.5 py-1.5 shadow-[2px_2px_0_var(--ink-primary)]">
+    <div className="hidden min-[1500px]:flex pointer-events-auto absolute bottom-[68px] right-4 z-20 flex items-end gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]/95 px-2.5 py-1.5 shadow-[2px_2px_0_var(--ink-primary)]">
       <div className="flex flex-col gap-1">
         <div
           className="flex items-center justify-between font-mono text-[9.5px] font-bold text-[var(--ink-primary)] leading-none"

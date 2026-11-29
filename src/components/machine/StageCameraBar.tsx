@@ -79,7 +79,7 @@ export function StageCameraBar({
         title="Toggle smooth 360° turntable spin (or press Middle Mouse Button)"
       >
         <RotateCw className={`size-3 ${autoRotate ? "animate-spin" : ""}`} />
-        <span>360°</span>
+        <span className="hidden lg:flex">360°</span>
       </button>
     </div>
   )

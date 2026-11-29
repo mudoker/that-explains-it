@@ -2,6 +2,7 @@ import { Play, Pause, Scissors, Layers, Eye, Box, AlertTriangle, RotateCcw, X } 
 import type { AssemblyMode, FailureEffect, MachineDefinition, ViewMode } from "@/types/machine"
 import { playMechanicalClick, playFailureWarning } from "@/lib/audio"
 import { StageCameraBar, type CameraPresetId } from "./StageCameraBar"
+import { useEffect, useState } from "react"
 
 interface StageHudProps {
   machine: MachineDefinition
@@ -67,15 +68,31 @@ export function StageHud({
   const failureOptions = machine.failureModes?.length
     ? machine.failureModes
     : [
-        {
-          id: "default-fault",
-          shortName: "Inject Fault",
-          title: machine.breakScenario.title,
-          affectedPartId: machine.parts[0]?.id ?? "",
-          effect: "mechanical" as const,
-        },
-      ]
+      {
+        id: "default-fault",
+        shortName: "Inject Fault",
+        title: machine.breakScenario.title,
+        affectedPartId: machine.parts[0]?.id ?? "",
+        effect: "mechanical" as const,
+      },
+    ]
 
+  const [pageWidth, setPageWidth] = useState<number>(() =>
+    typeof window !== "undefined" ? window.innerWidth : 0
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setPageWidth(window.innerWidth);
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const maxVisibleFailures = pageWidth < 1100 ? 1 : pageWidth < 1200 ? 2 : pageWidth < 1200 ? 2 : failureOptions.length;
+
+  console.log(maxVisibleFailures)
   return (
     <>
       {/* TOP UNIFIED ZERO-OVERLAP HUD STACK */}
@@ -83,9 +100,8 @@ export function StageHud({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
             <div
-              className={`flex items-center gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] px-3 py-1 shadow-[2px_2px_0_var(--ink-primary)] ${
-                metricResult.isWarning ? "bg-[#FDECEC]" : "bg-[var(--bg-surface)]"
-              }`}
+              className={`flex items-center gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] px-3 py-1 shadow-[2px_2px_0_var(--ink-primary)] ${metricResult.isWarning ? "bg-[#FDECEC]" : "bg-[var(--bg-surface)]"
+                }`}
             >
               <span className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">{machine.heroMetric.label}</span>
               <span className="font-mono text-xs font-bold text-[var(--ink-primary)]">
@@ -120,31 +136,30 @@ export function StageHud({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
-            <div className="flex flex-wrap items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
-              <div role="group" aria-label="Model view" className="flex items-center gap-1">
-                {[
-                  { id: "solid" as ViewMode, label: "Solid", icon: Box },
-                  { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
-                  { id: "xray" as ViewMode, label: "X-Ray", icon: Eye },
-                ].map((mode) => {
-                  const Icon = mode.icon
-                  return (
-                    <button
-                      key={mode.id}
-                      aria-pressed={viewMode === mode.id}
-                      onClick={() => {
-                        playMechanicalClick()
-                        onViewModeChange(mode.id)
-                      }}
-                      className={`btn-tactile px-2 py-0.5 text-xs whitespace-nowrap ${viewMode === mode.id ? "btn-tactile-primary" : ""}`}
-                    >
-                      <Icon className="size-3" />
-                      <span className="font-mono text-[11px]">{mode.label}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--border-medium)]" />
+            <div className="flex w-fit flex-col items-start gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)] xl:flex-row xl:items-center">              <div role="group" aria-label="Model view" className="flex items-center gap-1">
+              {[
+                { id: "solid" as ViewMode, label: "Solid", icon: Box },
+                { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
+                { id: "xray" as ViewMode, label: "X-Ray", icon: Eye },
+              ].map((mode) => {
+                const Icon = mode.icon
+                return (
+                  <button
+                    key={mode.id}
+                    aria-pressed={viewMode === mode.id}
+                    onClick={() => {
+                      playMechanicalClick()
+                      onViewModeChange(mode.id)
+                    }}
+                    className={`btn-tactile px-2 py-0.5 text-xs whitespace-nowrap ${viewMode === mode.id ? "btn-tactile-primary" : ""}`}
+                  >
+                    <Icon className="size-3" />
+                    <span className="font-mono text-[11px]">{mode.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+              <span aria-hidden="true" className="hidden xl:flex mx-1 h-5 w-px bg-[var(--border-medium)]" />
               <div role="group" aria-label="Assembly state" className="flex items-center gap-1">
                 {[
                   { id: "assembled" as AssemblyMode, label: "Assembled", icon: Box },
@@ -234,7 +249,7 @@ export function StageHud({
             className="btn-tactile py-1 px-3 text-xs"
           >
             {isPaused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
-            <span className="font-mono font-bold">{isPaused ? "RESUME" : "PAUSE"}</span>
+            <span className="font-mono font-bold hidden lg:flex">{isPaused ? "RESUME" : "PAUSE"}</span>
           </button>
 
           <div className="h-4 w-px bg-[var(--border-medium)]" />
@@ -267,16 +282,15 @@ export function StageHud({
               playMechanicalClick()
               onSelectFailure(null)
             }}
-            className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
-              activeFailureId === null ? "btn-tactile-primary" : ""
-            }`}
+            className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${activeFailureId === null ? "btn-tactile-primary" : ""
+              }`}
             title="Normal Nominal Operation (No Highlight)"
           >
             <span className="size-2 rounded-full border border-[var(--ink-primary)]" style={{ backgroundColor: "var(--status-normal)" }} />
-            <span>Normal</span>
+            <span>Normal Mode</span>
           </button>
 
-          {failureOptions.map((fm) => {
+          {failureOptions.slice(0, maxVisibleFailures).map((fm) => {
             const isActive = activeFailureId === fm.id
             const failureColor = getFailureIconColor(fm.effect)
             return (

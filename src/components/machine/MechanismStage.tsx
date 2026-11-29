@@ -81,18 +81,22 @@ export function MechanismStage({ machine }: MechanismStageProps) {
   return (
     <div className="flex h-dvh w-full flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] overflow-hidden select-none">
       {/* TOP EDITORIAL COMMAND HEADER */}
-      <header className="flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] px-3.5 shadow-[0_2px_0_var(--ink-primary)] z-30">
+      <header className="flex h-14 w-full shrink-0 items-center justify-start xl:justify-between gap-2 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] px-3.5 shadow-[0_2px_0_var(--ink-primary)] z-30">
         <div className="flex items-center gap-2.5 min-w-8">
           <SidebarTrigger className="shrink-0 text-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)] border border-[var(--ink-primary)] rounded-sm" />
-          <div className="h-4 w-px bg-[var(--border-medium)] shrink-0" />
-          <div className="flex items-center gap-2 truncate">
+          <div className="hidden xl:flex h-4 w-px bg-[var(--border-medium)] shrink-0" />
+          <div className="hidden xl:flex xl:flex-row items-center justify-start gap-4">
             <span className="font-mono text-xs font-bold tracking-wider uppercase text-[var(--iso-claude-orange-hover)] shrink-0">
               {machine.category}
             </span>
-            <span className="font-display text-sm font-bold tracking-tight text-[var(--ink-primary)] truncate">
+            
+            <div className="h-4 w-px bg-[var(--border-medium)] shrink-0" />
+
+            <span className="font-display text-sm font-bold tracking-tight text-[var(--ink-primary)] shrink-0">
               {machine.name}
             </span>
-            <span className="hidden xl:inline rounded-full border border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-2 py-0.5 font-mono text-[10px] font-bold shrink-0">
+
+            <span className="hidden 2xl:inline rounded-full border border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-2 py-0.5 font-mono text-[10px] font-bold shrink-0">
               TEXTBOOK MANUAL
             </span>
           </div>
@@ -114,21 +118,14 @@ export function MechanismStage({ machine }: MechanismStageProps) {
                   playModeSwitch()
                   setActiveTab(tab.id)
                 }}
-                className={`btn-tactile px-2.5 py-1 text-xs font-mono font-bold ${
-                  activeTab === tab.id ? "btn-tactile-primary" : ""
-                }`}
+                className={`btn-tactile px-2.5 py-1 text-xs font-mono font-bold ${activeTab === tab.id ? "btn-tactile-primary" : ""
+                  }`}
               >
                 <Icon className="size-3.5" />
                 <span>{tab.label}</span>
               </button>
             )
           })}
-        </div>
-
-        <div className="hidden lg:flex items-center shrink-0">
-          <span className="rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-bold shadow-[1.5px_1.5px_0_var(--ink-primary)]">
-            {machine.dimensions.scale}
-          </span>
         </div>
       </header>
 
