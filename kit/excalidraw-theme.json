@@ -1,0 +1,30 @@
+{
+  "theme": "editorial",
+  "name": "That Explains It - Editorial Palette",
+  "colors": {
+    "background": "#f3f2ee",
+    "backgroundNight": "#0d0e10",
+    "strokePrimary": "#141414",
+    "strokeMuted": "#8c8b87",
+    "strokeLine": "#e4e2dc",
+    "accent": "#e4572e",
+    "statusOk": "#10b981",
+    "statusWarn": "#f59e0b",
+    "statusFail": "#ef4444",
+    "signalBlue": "#3b82f6",
+    "boxFillLight": "rgba(20, 20, 20, 0.03)",
+    "boxFillNight": "rgba(241, 239, 233, 0.05)"
+  },
+  "fonts": {
+    "serif": "Instrument Serif, Georgia, serif",
+    "sans": "Inter, system-ui, sans-serif",
+    "code": "JetBrains Mono, monospace"
+  },
+  "defaults": {
+    "roughness": 1,
+    "strokeWidth": 1.5,
+    "roundness": {
+      "type": 3
+    }
+  }
+}

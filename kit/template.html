@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYSTEM EXPLAINER · That Explains It</title>
+<meta name="description" content="Interactive 3D Physical Simulation & 2D Architecture Explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<!-- lab-kit:start -->
+<script type="module" src="../kit/system-kit.js"></script>
+<!-- lab-kit:end -->
+<script type="module">
+const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, queuingM_M_1, cacheZipf, tcpAIMD, kvCacheMemory } = window.SystemKit || window.LabKit
+
+// 1. Initialize the Lab
+const lab = new Lab({
+  command: '/explain',                  // Command badge: /system-design, /dsa, /protocols, /cloud, /ai
+  prompt: 'THE EXPLANATION PROMPT',     // What the user asked
+  no: 1,
+  title: 'System Title',
+  sub: 'system state / operational regime',
+  size: 1.0,                            // Bounding real size in meters
+  view: { az: 35, el: 18, dist: 2.4, target: [0, 0.2, 0] },
+  cut: { a: [0, 0, 1], b: [0, 1, 0] },   // Quarter cut toward viewer and up
+  pills: ['3D Solid', 'Discrete Solver', '2D Topology']
+})
+
+// 2. Physical 3D Geometries & Assembly Order
+// Servers, chips, memory buffers, tensors, conduits
+const baseChassis = lab.mesh(
+  GEO.serverBlade({ w: 0.6, h: 0.05, d: 0.5, bays: 6 }),
+  MAT.serverDark ? MAT.serverDark() : MAT.steelDark(),
+  { name: 'Base Chassis', pos: [0, 0.025, 0], explode: [0, -0.2, 0], label: 'Chassis' }
+)
+
+// 3. Mathematical Numerical Solver & Hero Metric
+lab.hero({ label: 'Throughput', unit: 'req/s', max: 50000 })
+const trafficSlider = lab.slider({
+  id: 'traffic',
+  label: 'Traffic Load',
+  min: 1000,
+  max: 50000,
+  value: 12000,
+  unit: 'rps',
+  ends: ['Low', 'Peak']
+})
+
+// Reactive simulation loop
+lab.onTick((dt) => {
+  const rps = trafficSlider.value
+  const { rho, p99WaitMs } = queuingM_M_1(rps, 45000)
+  lab.setHero(rps, {
+    state: rho > 0.85 ? 'throttling' : 'healthy',
+    sub: `P99 ${fmt(p99WaitMs, 1)} ms · Util ${fmt(rho * 100, 1)} %`,
+    bad: rho > 0.9
+  })
+})
+
+// 4. Integrated 2D Architectural Companion
+lab.companion2D({
+  type: 'svg',
+  legend: 'Green = Healthy Quorum · Red = Partition / Drop · Dashed = Asynchronous Sync',
+  render: (state, l) => `
+    <svg viewBox="0 0 400 320" class="lab-2d-svg">
+      <defs>
+        <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+          <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.08"/>
+        </filter>
+      </defs>
+      <!-- Ingress Edge Gateway -->
+      <g transform="translate(130, 20)">
+        <rect width="140" height="60" rx="6" fill="#fff" stroke="#141414" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="70" y="28" font-family="Instrument Serif" font-size="16" text-anchor="middle" fill="#141414">Edge Gateway</text>
+        <text x="70" y="46" font-family="JetBrains Mono" font-size="10" text-anchor="middle" fill="#8c8b87">${fmt(trafficSlider.value)} rps</text>
+      </g>
+      <!-- Connectors -->
+      <path d="M 200 80 L 100 150" stroke="#8c8b87" stroke-width="1.5" stroke-dasharray="4,4"/>
+      <path d="M 200 80 L 300 150" stroke="#8c8b87" stroke-width="1.5" stroke-dasharray="4,4"/>
+      <!-- Service Nodes -->
+      <g transform="translate(30, 150)">
+        <rect width="140" height="70" rx="6" fill="#fff" stroke="${l.broken ? '#ef4444' : '#10b981'}" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="70" y="32" font-family="Instrument Serif" font-size="15" text-anchor="middle" fill="#141414">Service Replica A</text>
+        <text x="70" y="52" font-family="JetBrains Mono" font-size="10" text-anchor="middle" fill="${l.broken ? '#ef4444' : '#10b981'}">${l.broken ? 'OFFLINE' : 'ONLINE'}</text>
+      </g>
+      <g transform="translate(230, 150)">
+        <rect width="140" height="70" rx="6" fill="#fff" stroke="#10b981" stroke-width="1.5" filter="url(#shadow)"/>
+        <text x="70" y="32" font-family="Instrument Serif" font-size="15" text-anchor="middle" fill="#141414">Service Replica B</text>
+        <text x="70" y="52" font-family="JetBrains Mono" font-size="10" text-anchor="middle" fill="#10b981">ONLINE</text>
+      </g>
+    </svg>
+  `
+})
+
+// 5. Catastrophic Chaos Mode ("Break It")
+lab.breakIt({
+  label: 'Simulate Partition',
+  run: (l) => {
+    // Inject chaos failure
+  },
+  reset: (l) => {
+    // Restore health
+  }
+})
+
+// 6. Editorial Explanation & Mathematical Model
+lab.how(
+  'A queueing model evaluates request latency across replicas under dynamic load.',
+  [
+    '\\rho = \\frac{\\lambda}{c \\cdot \\mu}',
+    'W_{p99} = \\frac{1}{\\mu - \\lambda} \\cdot \\left(1 + \\frac{\\rho}{1 - \\rho} \\ln(100)\\right)'
+  ]
+)
+
+lab.start()
+</script>
+</body>
+</html>
