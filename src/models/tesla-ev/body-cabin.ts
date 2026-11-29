@@ -21,7 +21,11 @@ interface BodyStation {
  * Multi-Station Parametric Loft Builder for Smooth Automotive Surfaces
  * Generates a closed, smooth-shaded BufferGeometry from orthographic cross-sections.
  */
-function buildLoftedShell(stations: BodyStation[], openUnderbody = false): THREE.BufferGeometry {
+function buildLoftedShell(
+  stations: BodyStation[],
+  openUnderbody = false,
+  openCabinTopX?: [number, number]
+): THREE.BufferGeometry {
   const ringPts = 10 // closed cross-section loop around Y-Z at each X station
   const positions: number[] = []
   const indices: number[] = []
@@ -50,10 +54,17 @@ function buildLoftedShell(stations: BodyStation[], openUnderbody = false): THREE
   for (let i = 0; i < stations.length - 1; i++) {
     const a = i * ringPts
     const b = (i + 1) * ringPts
+    const isCabinSpan =
+      openCabinTopX !== undefined &&
+      stations[i].x >= openCabinTopX[0] &&
+      stations[i + 1].x <= openCabinTopX[1]
     for (let j = 0; j < ringPts - 1; j++) {
       // Leave the two underside strips open on the exterior body so the
       // cabin, chassis and mechanical parts remain visible from below.
       if (openUnderbody && (j === 0 || j === 8)) continue
+      // Open the top deck inside the greenhouse cabin footprint so seats and
+      // cockpit sit cleanly inside the glasshouse instead of being sliced by a solid red slab.
+      if (isCabinSpan && j === 4) continue
       indices.push(a + j, b + j, b + j + 1)
       indices.push(a + j, b + j + 1, a + j + 1)
     }
@@ -299,36 +310,36 @@ export function buildTeslaBodyAndCabin(
 
     // Reclined backrest assembly: carbon outer shell + leather cushion + torso bolsters + headrest + harness bezel
     const backGroup = new THREE.Group()
-    backGroup.position.set(-0.17, 0.04, 0)
+    backGroup.position.set(-0.16, 0.015, 0)
     backGroup.rotation.z = 0.24
     seatGroup.add(backGroup)
 
-    const carbonBack = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.50, 0.34), pal.darkInk)
-    carbonBack.position.set(-0.032, 0.22, 0)
+    const carbonBack = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.48, 0.34), pal.darkInk)
+    carbonBack.position.set(-0.032, 0.21, 0)
     attachInkOutline(carbonBack, 18)
     backGroup.add(carbonBack)
 
-    const backPad = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.46, 0.25), pal.cream)
-    backPad.position.set(0.012, 0.21, 0)
+    const backPad = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.44, 0.25), pal.cream)
+    backPad.position.set(0.012, 0.20, 0)
     attachInkOutline(backPad, 18)
     backGroup.add(backPad)
 
     for (const bZ of [-0.155, 0.155]) {
-      const torsoWing = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.40, 0.062), pal.cream)
-      torsoWing.position.set(0.032, 0.20, bZ)
+      const torsoWing = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.38, 0.062), pal.cream)
+      torsoWing.position.set(0.032, 0.19, bZ)
       torsoWing.rotation.y = bZ > 0 ? -0.22 : 0.22
       attachInkOutline(torsoWing, 18)
       backGroup.add(torsoWing)
     }
 
     // Tapered integrated sport headrest + metallic harness pass-through bezel
-    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.14, 0.19), pal.cream)
-    headrest.position.set(0.008, 0.50, 0)
+    const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.19), pal.cream)
+    headrest.position.set(0.008, 0.475, 0)
     attachInkOutline(headrest, 18)
     backGroup.add(headrest)
 
     const harnessBezel = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.032, 0.10), pal.silver)
-    harnessBezel.position.set(0.012, 0.415, 0)
+    harnessBezel.position.set(0.012, 0.395, 0)
     backGroup.add(harnessBezel)
 
     // Red racing seatbelt strap draped cleanly over the outer shoulder
@@ -395,7 +406,7 @@ export function buildTeslaBodyAndCabin(
     { x: 2.35, yBot: -0.34, yMid: -0.12, yBelt: -0.01, yRoof: 0.02, wBot: 0.52, wMid: 0.58, wBelt: 0.50, wRoof: 0.28, xSweep: 0.11 },
     { x: 2.385, yBot: -0.335, yMid: -0.14, yBelt: -0.04, yRoof: -0.02, wBot: 0.28, wMid: 0.34, wBelt: 0.28, wRoof: 0.14, xSweep: 0.05 },
   ]
-  const lowerBody = new THREE.Mesh(buildLoftedShell(lowerStations, true), rossoPaint)
+  const lowerBody = new THREE.Mesh(buildLoftedShell(lowerStations, true, [-1.45, 0.88]), rossoPaint)
   attachInkOutline(lowerBody, 34)
   bodyGroup.add(lowerBody)
 
@@ -407,7 +418,7 @@ export function buildTeslaBodyAndCabin(
     { x: 0.16, yBot: 0.28, yMid: 0.48, yBelt: 0.64, yRoof: 0.66, wBot: 0.74, wMid: 0.69, wBelt: 0.60, wRoof: 0.53 },
     { x: 0.82, yBot: 0.25, yMid: 0.31, yBelt: 0.34, yRoof: 0.35, wBot: 0.72, wMid: 0.68, wBelt: 0.62, wRoof: 0.52 },
   ]
-  const greenhouse = new THREE.Mesh(buildLoftedShell(greenhouseStations), glassMat)
+  const greenhouse = new THREE.Mesh(buildLoftedShell(greenhouseStations, true), glassMat)
   attachInkOutline(greenhouse, 26)
   bodyGroup.add(greenhouse)
 
@@ -629,10 +640,10 @@ export function buildTeslaBodyAndCabin(
   const plateWhiteMat = new THREE.MeshStandardMaterial({ color: 0xebeef2, roughness: 0.45, metalness: 0.05 })
   parts.materials.push(exhaustBoreMat, plateWhiteMat)
 
-  // 1. Sleek Carbon-Fiber Rear Roof Wing Spoiler extending off the fastback roofline
-  const roofSpoiler = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 1.06), carbonMat)
-  roofSpoiler.position.set(-1.54, 0.615, 0)
-  roofSpoiler.rotation.z = 0.16
+  // 1. Sleek Carbon-Fiber Rear Roof Wing Spoiler seated flush on the fastback roofline
+  const roofSpoiler = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.028, 1.04), carbonMat)
+  roofSpoiler.position.set(-1.50, 0.595, 0)
+  roofSpoiler.rotation.z = 0.08
   attachInkOutline(roofSpoiler, 18)
   bodyGroup.add(roofSpoiler)
 
