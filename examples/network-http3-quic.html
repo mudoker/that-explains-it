@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTP/3 & QUIC TRANSPORT · That Explains It</title>
+<meta name="description" content="Interactive 3D Physical Conduits & 2D Packet Sequence of HTTP/3 QUIC Multiplexing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<!-- lab-kit:start -->
+<script type="module" src="../kit/system-kit.js"></script>
+<!-- lab-kit:end -->
+<script type="module">
+const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, tcpAIMD } = window.SystemKit || window.LabKit
+
+// 1. Initialize the Physical Lab
+const lab = new Lab({
+  command: '/protocols',
+  prompt: 'HTTP/3 over QUIC: UDP Multiplexing, Congestion Control & 0-RTT Connection Migration',
+  no: 3,
+  title: 'HTTP/3 QUIC Transport',
+  sub: 'independent stream frames over udp eliminating head-of-line blocking',
+  size: 2.2,
+  view: { az: 48, el: 22, dist: 3.4, target: [0, 0.35, 0] },
+  cut: { a: [0, 0, 1], b: [0, 1, 0] },
+  pills: ['QUIC Transport', 'UDP Multiplexing', 'AIMD Dynamics']
+})
+
+// 2. Physical 3D Geometries
+// A. Client Terminal (Silicon Die & Substrate)
+const clientPod = lab.mesh(
+  GEO.chip({ w: 0.22, d: 0.22, h: 0.03 }),
+  MAT.silicon(),
+  { name: 'Client Terminal', pos: [-0.95, 0.1, 0], explode: [-0.4, 0, 0], label: 'Client' }
+)
+
+// B. Server Blade (Rackmount chassis)
+const serverPod = lab.mesh(
+  GEO.serverBlade({ w: 0.38, h: 0.06, d: 0.26, bays: 4 }),
+  MAT.steelDark ? MAT.steelDark() : MAT.steel(),
+  { name: 'Edge Gateway Server', pos: [0.95, 0.1, 0], explode: [0.4, 0, 0], label: 'Edge Server' }
+)
+
+// C. Optical Fiber Conduit
+const fiberPipe = lab.mesh(
+  GEO.pipe([[-0.95, 0.1, 0], [-0.4, 0.32, 0.15], [0.4, 0.32, -0.15], [0.95, 0.1, 0]], 0.016),
+  MAT.fiber({ color: [0.2, 0.7, 1.0] }),
+  { name: 'Fiber Conduit', pos: [0, 0, 0], label: 'Optical Path' }
+)
+
+// D. Moving Packet Blocks (Stream 1 & Stream 2)
+const packets = []
+for (let i = 0; i < 4; i++) {
+  const p = lab.mesh(
+    GEO.packetBlock({ w: 0.05, h: 0.025, d: 0.07 }),
+    i % 2 === 0 ? MAT.paint({ color: [0.1, 0.75, 0.4] }) : MAT.gold(),
+    { name: `Packet ${i + 1}`, pos: [0, 0.25, 0] }
+  )
+  packets.push({ mesh: p, progress: i * 0.25, stream: i % 2 })
+}
+
+// 3. Mathematical Numerical Solver & Hero Metric
+lab.hero({ label: 'Effective Goodput', unit: 'MB/s', max: 120, digits: 1 })
+const lossSlider = lab.slider({
+  id: 'loss',
+  label: 'Packet Loss Rate',
+  min: 0,
+  max: 12,
+  value: 1.5,
+  unit: '%',
+  ends: ['0% Clean Fiber', '12% Hostile Wireless']
+})
+
+let cwnd = 28, ssthresh = 64
+let lossTriggered = false
+
+lab.onTick((dt) => {
+  const lossPercent = lossSlider.value
+  const isLoss = Math.random() < (lossPercent / 100) * dt * 4 || lab.broken
+
+  // AIMD Congestion Control Update
+  const res = tcpAIMD(cwnd, ssthresh, isLoss)
+  cwnd = res.cwnd; ssthresh = res.ssthresh
+
+  // Move packet blocks along fiber
+  packets.forEach((p, idx) => {
+    p.progress = (p.progress + dt * 0.35 * (cwnd / 30)) % 1.0
+    const x = lerp(-0.95, 0.95, p.progress)
+    const y = 0.1 + Math.sin(p.progress * Math.PI) * 0.22
+    const z = Math.sin(p.progress * Math.PI * 2) * 0.15 * (p.stream === 0 ? 1 : -1)
+    p.mesh.position.set(x, y, z)
+  })
+
+  // Goodput calculation (Mathis / BDP)
+  const rttSec = 0.035 // 35ms RTT
+  const goodput = clamp((cwnd * 1460) / (rttSec * 1024 * 1024), 2, 115)
+  const isBad = lab.broken || isLoss || lossPercent > 5
+
+  lab.setHero(goodput, {
+    state: lab.broken ? 'SYN FLOOD ATTACK' : (isLoss ? 'packet drop (retransmit)' : 'steady congestion avoidance'),
+    sub: `cwnd ${fmt(cwnd)} pkts · ssthresh ${fmt(ssthresh)} · 0-RTT Active`,
+    bad: isBad
+  })
+})
+
+// 4. Synchronized 2D Companion: Ladder Sequence Diagram
+lab.companion2D({
+  type: 'svg',
+  legend: 'Green = Stream 1 · Amber = Stream 2 · Red = Dropped Packet (No Head-of-Line Blocking)',
+  render: (state, l) => {
+    const isBroken = l.broken
+    return `
+    <svg viewBox="0 0 400 320" class="lab-2d-svg">
+      <!-- Lifelines -->
+      <line x1="80" y1="40" x2="80" y2="290" stroke="#8c8b87" stroke-width="1.5" stroke-dasharray="4,4"/>
+      <line x1="320" y1="40" x2="320" y2="290" stroke="#8c8b87" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+      <!-- Node Headers -->
+      <rect x="30" y="15" width="100" height="32" rx="4" fill="#fff" stroke="#141414" stroke-width="1.2"/>
+      <text x="80" y="35" font-family="Instrument Serif" font-size="14" text-anchor="middle" fill="#141414">Client</text>
+
+      <rect x="270" y="15" width="100" height="32" rx="4" fill="#fff" stroke="#141414" stroke-width="1.2"/>
+      <text x="320" y="35" font-family="Instrument Serif" font-size="14" text-anchor="middle" fill="#141414">Edge Server</text>
+
+      <!-- Message Sequence Arrows -->
+      <!-- 0-RTT Initial -->
+      <line x1="80" y1="70" x2="320" y2="100" stroke="#10b981" stroke-width="1.5"/>
+      <text x="200" y="80" font-family="JetBrains Mono" font-size="9" text-anchor="middle" fill="#10b981">QUIC 0-RTT ClientHello + Stream 1</text>
+
+      <!-- Server ACK + Stream 2 -->
+      <line x1="320" y1="120" x2="80" y2="150" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="200" y="130" font-family="JetBrains Mono" font-size="9" text-anchor="middle" fill="#f59e0b">ServerHello + HandshakeDone</text>
+
+      <!-- Independent Stream Multiplexing -->
+      <line x1="80" y1="175" x2="320" y2="205" stroke="${isBroken ? '#ef4444' : '#10b981'}" stroke-width="1.5"/>
+      <text x="200" y="185" font-family="JetBrains Mono" font-size="9" text-anchor="middle" fill="${isBroken ? '#ef4444' : '#10b981'}">
+        ${isBroken ? 'PACKET LOST (Stream 1)' : 'Stream 1 Frame (offset 0..1024)'}
+      </text>
+
+      <line x1="80" y1="225" x2="320" y2="255" stroke="#f59e0b" stroke-width="1.5"/>
+      <text x="200" y="235" font-family="JetBrains Mono" font-size="9" text-anchor="middle" fill="#f59e0b">
+        Stream 2 Frame (PROCEEDS INDEPENDENTLY)
+      </text>
+    </svg>
+    `
+  }
+})
+
+// 5. Catastrophic Chaos Mode ("Break It")
+lab.breakIt({
+  label: 'Simulate SYN Flood',
+  run: (l) => {
+    // Loss surge
+  },
+  reset: (l) => {
+  }
+})
+
+// 6. Editorial Explanation & Mathematical Model
+lab.how(
+  'HTTP/3 runs atop QUIC and UDP, multiplexing byte streams into individual packet frames with independent flow control to prevent head-of-line blocking.',
+  [
+    'T \\le \\frac{1.22 \\cdot \\text{MSS}}{\\text{RTT} \\sqrt{p}} \\quad \\text{(Mathis Formula)}',
+    '\\text{cwnd}_{\\text{new}} = \\begin{cases} \\text{cwnd} + 1/\\text{cwnd} & \\text{on ACK} \\\\ \\text{cwnd} / 2 & \\text{on loss} \\end{cases}'
+  ]
+)
+
+lab.start()
+</script>
+</body>
+</html>

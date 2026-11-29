@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRANSFORMER ATTENTION & KV CACHE · That Explains It</title>
+<meta name="description" content="Interactive 3D Physical Tensor Projections & KV Cache Memory Saturation.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<!-- lab-kit:start -->
+<script type="module" src="../kit/system-kit.js"></script>
+<!-- lab-kit:end -->
+<script type="module">
+const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt, kvCacheMemory } = window.SystemKit || window.LabKit
+
+// 1. Initialize the Physical Lab
+const lab = new Lab({
+  command: '/ai',
+  prompt: 'Transformer Multi-Head Self-Attention with Scaled Dot-Product & KV Cache Saturation',
+  no: 2,
+  title: 'Transformer Attention & KV Cache',
+  sub: 'qkv projection matrices, causal attention weights & h100 vram saturation',
+  size: 2.4,
+  view: { az: 42, el: 26, dist: 3.4, target: [0, 0.45, 0] },
+  cut: { a: [0, 0, 1], b: [0, 1, 0] },
+  pills: ['Attention Heads', 'KV Cache VRAM', 'TFLOPS Roofline']
+})
+
+// 2. Physical 3D Tensor Blocks
+// A. Residual Stream Bus (Central baseline bar)
+const residualBus = lab.mesh(
+  GEO.rbox(1.8, 0.03, 0.25, 0.005),
+  MAT.gold ? MAT.gold({ finish: 'brushed' }) : MAT.steel(),
+  { name: 'Residual Stream', pos: [0, 0.06, 0], explode: [0, -0.25, 0], label: 'Residual Stream' }
+)
+
+// B. Projection Matrices: Query (Q), Key (K), Value (V)
+const qGrid = lab.mesh(
+  GEO.tensorGrid({ rows: 4, cols: 4, size: 0.06, gap: 0.012 }),
+  MAT.tensorHeat({ emissiveIntensity: 2.8 }),
+  { name: 'Query Matrix (Q)', pos: [-0.65, 0.55, 0], explode: [-0.35, 0.15, 0], label: 'Query (Q)' }
+)
+const kGrid = lab.mesh(
+  GEO.tensorGrid({ rows: 4, cols: 4, size: 0.06, gap: 0.012 }),
+  MAT.silicon(),
+  { name: 'Key Matrix (K)', pos: [0, 0.55, 0], explode: [0, 0.15, 0], label: 'Key (K)' }
+)
+const vGrid = lab.mesh(
+  GEO.tensorGrid({ rows: 4, cols: 4, size: 0.06, gap: 0.012 }),
+  MAT.steel({ finish: 'turned' }),
+  { name: 'Value Matrix (V)', pos: [0.65, 0.55, 0], explode: [0.35, 0.15, 0], label: 'Value (V)' }
+)
+
+// C. The KV Cache VRAM Tray (Physical memory blocks)
+const kvTray = lab.mesh(
+  GEO.rbox(1.2, 0.06, 0.45, 0.006),
+  MAT.serverDark ? MAT.serverDark() : MAT.steelDark(),
+  { name: 'KV Cache VRAM Tray', pos: [0, 0.2, 0], explode: [0, -0.1, 0], label: 'KV Cache Memory' }
+)
+
+// 3. Mathematical Numerical Solver & Hero Metric
+lab.hero({ label: 'KV Cache VRAM', unit: 'GB', max: 80, digits: 1 })
+const ctxSlider = lab.slider({
+  id: 'context',
+  label: 'Context Window Length',
+  min: 1024,
+  max: 131072,
+  value: 32768,
+  unit: 'tokens',
+  ends: ['1k', '128k']
+})
+
+lab.onTick((dt) => {
+  const ctx = ctxSlider.value
+  // Llama-3 70B: 80 layers, 64 heads (8 KV heads GQA), head_dim 128, fp16 (2 bytes)
+  // GQA factor: 8/64 = 0.125
+  const vramGB = kvCacheMemory(80, 8, 128, ctx, 1, 2)
+  const isOOM = lab.broken || vramGB > 75
+
+  // Pulse Q grid
+  qGrid.rotation.y = Math.sin(Date.now() * 0.001) * 0.08
+
+  lab.setHero(vramGB, {
+    state: isOOM ? 'VRAM OUT-OF-MEMORY' : (vramGB > 60 ? 'memory pressure' : 'bandwidth bound decode'),
+    sub: `Tokens ${fmt(ctx)} · TTFT ${fmt(12 + (ctx / 1000) * 1.8, 1)} ms · Gen Speed ${fmt(clamp(3350 / (65 + vramGB), 15, 120), 0)} tok/s`,
+    bad: isOOM
+  })
+})
+
+// 4. Synchronized 2D Companion: Interactive Attention Matrix Heatmap
+lab.companion2D({
+  type: 'svg',
+  legend: 'Heatmap = Attention Scores Softmax(Q K^T / sqrt(d)) · Lower Triangle = Causal Auto-regressive Mask',
+  render: (state, l) => {
+    const ctx = ctxSlider.value
+    const isOOM = l.broken
+    return `
+    <svg viewBox="0 0 400 320" class="lab-2d-svg">
+      <!-- Attention Matrix Header -->
+      <text x="200" y="24" font-family="Instrument Serif" font-size="16" text-anchor="middle" fill="#141414">Causal Self-Attention Matrix (Head 0)</text>
+      <text x="200" y="42" font-family="JetBrains Mono" font-size="10" text-anchor="middle" fill="#8c8b87">${fmt(ctx)} Active Context Tokens</text>
+
+      <!-- 6x6 Token Matrix Heatmap -->
+      <g transform="translate(100, 60)">
+        ${[0,1,2,3,4,5].map(r => [0,1,2,3,4,5].map(c => {
+          const isMasked = c > r
+          const val = isMasked ? 0 : Math.max(0.1, 1.0 - (r - c) * 0.22)
+          const fill = isMasked ? '#f3f2ee' : (isOOM ? '#fee2e2' : `rgba(228, 87, 46, ${val})`)
+          const stroke = isMasked ? '#e4e2dc' : (isOOM ? '#ef4444' : '#e4572e')
+          return `<rect x="${c * 32}" y="${r * 32}" width="28" height="28" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1"/>`
+        }).join('')).join('')}
+      </g>
+
+      <!-- Token Labels -->
+      <text x="75" y="80" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"The"</text>
+      <text x="75" y="112" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"model"</text>
+      <text x="75" y="144" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"computes"</text>
+      <text x="75" y="176" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"spatial"</text>
+      <text x="75" y="208" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"attention"</text>
+      <text x="75" y="240" font-family="JetBrains Mono" font-size="9" fill="#8c8b87">"weights"</text>
+
+      <!-- Memory Summary Footer -->
+      <g transform="translate(50, 275)">
+        <rect width="300" height="36" rx="4" fill="rgba(0,0,0,0.02)" stroke="#e4e2dc"/>
+        <text x="150" y="22" font-family="JetBrains Mono" font-size="10" text-anchor="middle" fill="${isOOM ? '#ef4444' : '#141414'}">
+          ${isOOM ? 'CRITICAL: GPU VRAM EXHAUSTED (>80GB)' : 'Status: GPU HBM2e Memory Bandwidth Bound'}
+        </text>
+      </g>
+    </svg>
+    `
+  }
+})
+
+// 5. Catastrophic Chaos Mode ("Break It")
+lab.breakIt({
+  label: 'Trigger VRAM OOM',
+  run: (l) => {
+    // Saturated memory sparks
+  },
+  reset: (l) => {
+  }
+})
+
+// 6. Editorial Explanation & Mathematical Model
+lab.how(
+  'Transformer self-attention computes scaled dot products between query and key vectors, caching key-value pairs to avoid recomputation during auto-regressive decoding.',
+  [
+    '\\text{Attention}(Q, K, V) = \\text{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V',
+    '\\text{Mem}_{\\text{KV}} = 2 \\times 2 \\times n_{\\text{layers}} \\times n_{\\text{kv\\_heads}} \\times d_{\\text{head}} \\times L_{\\text{ctx}} \\times b'
+  ]
+)
+
+lab.start()
+</script>
+</body>
+</html>
