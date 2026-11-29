@@ -841,19 +841,25 @@ export class Lab {
   /** mode buttons; the break-it handler comes from lab.breakIt() */
   _modes() {
     const m = this.$('.lab-modes')
-    const defs = [['run', 'Pause', 'Space'], ['explode', 'Explode', 'E'], ['cut', 'Cut away', 'C'], ['xray', 'X-ray', 'X'], ['slow', 'Slow', 'S'], ['labels', 'Labels', 'L'], ['diagram2d', '2D View', 'D']]
+    const defs = [['run', 'Pause', 'Space'], ['explode', 'Explode', 'E'], ['cut', 'Cut away', 'C'], ['xray', 'X-ray', 'X'], ['slow', 'Slow', 'S'], ['labels', 'Labels', 'L'], ['diagram2d', '2D View', 'D'], ['motion', this.motionOff ? 'Static' : 'Motion', 'M']]
     if (this._break) defs.push(['break', this._break.label ?? 'Break it', 'B'])
     m.innerHTML = defs.map(([k, t, key]) => `<button data-k="${k}" class="${k === 'break' ? 'brk' : ''}">${t}<kbd>${key}</kbd></button>`).join('')
     m.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.toggle(b.dataset.k) })
     addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' && e.key !== ' ') return
-      const k = { ' ': 'run', e: 'explode', c: 'cut', x: 'xray', s: 'slow', l: 'labels', b: 'break', d: 'diagram2d' }[e.key.toLowerCase()]
+      const k = { ' ': 'run', e: 'explode', c: 'cut', x: 'xray', s: 'slow', l: 'labels', b: 'break', d: 'diagram2d', m: 'motion' }[e.key.toLowerCase()]
       if (k) { e.preventDefault(); this.toggle(k) }
     })
   }
   toggle(k, on) {
     if (k === 'run') { this.paused = on ?? !this.paused; this._syncButtons(); return }
     if (k === 'break') { if (on ?? !this.broken) this.breakNow(); else this.resetBreak(); this._syncButtons(); return }
+    if (k === 'motion') {
+      this.motionOff = on ?? !this.motionOff
+      this.needsRender = true
+      this._syncButtons()
+      return
+    }
     if (k === 'diagram2d') {
       const p = this.$('.lab-2d-panel')
       if (p) {
@@ -871,13 +877,20 @@ export class Lab {
       const k = b.dataset.k
       b.classList.toggle('act', k === 'run' ? !!this.paused : k === 'break' ? this.broken : this.target[k] > 0.5)
       if (k === 'run') b.firstChild.textContent = this.paused ? 'Run' : 'Pause'
+      if (k === 'motion') {
+        b.firstChild.textContent = this.motionOff ? 'Static' : 'Motion'
+        b.classList.toggle('act', this.motionOff)
+      }
     }
   }
 
   /** lab.breakIt({ label:'Overspeed', run(lab){...}, reset(lab){...} }): the solver decides what fails */
   breakIt(o) { this._break = o }
   breakNow() { if (this.broken) return; this.broken = true; this.brokenAt = this.time; this._break?.run?.(this); this._flash = 1 }
-  resetBreak() { this.broken = false; this.brokenAt = -1; for (const d of this.debris) d.restore(); this.debris = []; this._break?.reset?.(this) }
+  resetBreak() { this.broken = false; this.brokenAt = -1
+    const prefersReduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.motionOff = prefersReduced || (o.motion === false)
+    this.needsRender = true; for (const d of this.debris) d.restore(); this.debris = []; this._break?.reset?.(this) }
 
   // ---------- GL
   _initGL() {
@@ -906,6 +919,7 @@ export class Lab {
     this.controlsOrbit.minDistance = 0.6; this.controlsOrbit.maxDistance = 30
     this.controlsOrbit.maxPolarAngle = Math.PI * 0.495
     this.controlsOrbit.addEventListener('start', () => { this._userAt = performance.now() })
+    this.controlsOrbit.addEventListener('change', () => { this.needsRender = true })
     this.setView(this.o.view ?? {})
     // post: MSAA HDR render, GTAO, bloom, tone map, grade
     const size = r.getDrawingBufferSize(new THREE.Vector2())
@@ -1223,8 +1237,16 @@ export class Lab {
     const t0 = performance.now(); let last = t0
     const loop = (now) => {
       const dt = clamp((now - last) / 1000, 0, 0.05); last = Math.max(last, now)
-      if (this._assembly > 0) this._assembly = Math.max(0, 1 - (now - t0 - 500) / 2600)
-      this.render(dt)
+      if (this._assembly > 0) {
+        this._assembly = Math.max(0, 1 - (now - t0 - 500) / 2600)
+        this.needsRender = true
+      }
+      if (!this.motionOff) {
+        this.render(dt)
+      } else if (this.needsRender) {
+        this.render(0)
+        this.needsRender = false
+      }
       requestAnimationFrame(loop)
     }
     requestAnimationFrame(loop)

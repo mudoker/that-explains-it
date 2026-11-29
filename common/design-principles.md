@@ -66,7 +66,7 @@ Every interactive artifact uses a unified, consistent viewport composition:
 1. **Top Left — Prompt Pill**:
    Shows the prompt command invocation (e.g. `<b>/system-design</b> Consistent Hashing Ring with 10k vnodes`).
 2. **Top Right — Capability Badges**:
-   Pill badges indicating capabilities: `3D Simulation`, `Discrete Solver`, `2D Companion Topology`.
+   Pill badges indicating capabilities: `3D Simulation`, `Discrete Solver`, `2D Topology`, `GPU Safe [M]`.
 3. **Right Middle — The Editorial Sidebar**:
    - Numbered index: `No. 01`
    - Hero serif title and italic description
@@ -80,13 +80,29 @@ Every interactive artifact uses a unified, consistent viewport composition:
    - `[S] Slow Motion`
    - `[L] Labels`
    - `[D] 2D View / Split View`
+   - `[M] Motion Off / On (GPU Throttle Protection & On-Demand Render)`
    - `[B] Break It (Chaos Monkey)`
 5. **Bottom Expandable Drawer — "How it is computed"**:
    Exact mathematical equations, queuing formulas, and architectural trade-offs powering the simulation.
 
 ---
 
-## 5. Dual 3D Physical + 2D Architectural Parity
+## 5. Living Motion vs. GPU Throttle Protection
+
+Every explanation must be an **active, running physical machine**, not a static museum diorama:
+- **Packet & Stream Conduits**: Fiber lines carry visible animated packet pulses whose speed and density reflect real throughput numbers.
+- **Physical Dynamics**: Consistent hash rings rotate gently, queue buffers oscillate with load, and memtables pulse with write frequency.
+- **Dynamic Thermal Glow**: Tensor cells and CPU dies pulse with heat glow (`MAT.tensorHeat`) proportional to compute FLOPs and context size.
+
+### GPU Throttle Protection & On-Demand Mode
+To guarantee zero GPU lag, thermal throttling, or battery drain on laptops:
+- **Motion Toggle (`[M]` hotkey)**: Allows the viewer to freeze all continuous animation loops at any time.
+- **On-Demand Rendering**: When motion is disabled, Three.js drops continuous frame loops and switches to on-demand rendering (rendering only when the viewer orbits, zooms, or adjusts a slider).
+- **Reduced Motion Support**: Automatically honors `prefers-reduced-motion: reduce` on system boot.
+
+---
+
+## 6. Dual 3D Physical + 2D Architectural Parity
 
 Every complex system explanation offers both:
 - **3D Spatial Physical Model**: For spatial depth, internal structure, pipeline stage inspection, physical disassembly, and data packet transit.
