@@ -2,38 +2,37 @@ import * as React from "react"
 import {
   Play,
   Pause,
-  RotateCcw,
   Scissors,
   Layers,
-  Sparkles,
   Eye,
-  Info,
-  Wrench,
-  AlertTriangle,
   Box,
-  Flame,
   ArrowLeft,
+  ChevronRight,
+  ChevronLeft,
+  AlertTriangle,
+  BookOpen,
+  Wrench,
+  Sliders,
 } from "lucide-react"
 import type { MachineDefinition, ViewMode } from "@/types/machine"
 import { MechanismCanvas } from "./MechanismCanvas"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Slider } from "@/components/ui/slider"
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { MACHINES } from "@/data/machines"
 import { toast } from "sonner"
 import { playMechanicalClick, playModeSwitch, playFailureWarning } from "@/lib/audio"
 
 interface MechanismStageProps {
   machine: MachineDefinition
   onNavigateHome?: () => void
+  onSelectMachine?: (machine: MachineDefinition) => void
 }
 
-export function MechanismStage({ machine, onNavigateHome }: MechanismStageProps) {
+export function MechanismStage({ machine, onNavigateHome, onSelectMachine }: MechanismStageProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("solid")
   const [isPaused, setIsPaused] = React.useState(false)
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
   const [isBroken, setIsBroken] = React.useState(false)
+  const [currentStep, setCurrentStep] = React.useState(1)
+  const [activeTab, setActiveTab] = React.useState<"folio" | "sandbox" | "specs">("folio")
 
   // Solver inputs state initialized from machine defaults
   const [inputs, setInputs] = React.useState<Record<string, number>>(() => {
@@ -44,7 +43,7 @@ export function MechanismStage({ machine, onNavigateHome }: MechanismStageProps)
     return initial
   })
 
-  // Compute live hero metric
+  // Compute live hero metric from mathematical solver
   const computedHero = machine.heroMetric.compute(inputs, isBroken)
 
   const handleInputChange = (id: string, val: number) => {
@@ -55,8 +54,8 @@ export function MechanismStage({ machine, onNavigateHome }: MechanismStageProps)
     if (isBroken) {
       playMechanicalClick()
       setIsBroken(false)
-      toast.success("Mechanism reset", {
-        description: "Operating state restored to normal nominal tolerances.",
+      toast.success("Mechanism Restored", {
+        description: "Operating state restored to nominal engineering tolerances.",
       })
     } else {
       playFailureWarning()
@@ -67,342 +66,584 @@ export function MechanismStage({ machine, onNavigateHome }: MechanismStageProps)
     }
   }
 
+  const totalSteps = 4
+
   return (
-    <div className="relative flex h-[calc(100vh-4rem)] w-full flex-col overflow-hidden bg-background">
-      {/* Stage Header Overlay */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-4 sm:p-6">
-        <div className="pointer-events-auto flex items-center gap-3 rounded-2xl border border-border/60 bg-background/70 p-3.5 apple-glass shadow-xs">
+    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#F7F3EA] text-[#1A202C]">
+      {/* =========================================================================
+          1. TOP FLOATING COMMAND BAR (Isometric Ligne Claire Blueprint 4.2)
+          ========================================================================= */}
+      <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-4 sm:px-6">
+        <div className="flex items-center gap-3">
           {onNavigateHome && (
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
               onClick={onNavigateHome}
-              className="size-8 shrink-0"
-              aria-label="Back to mechanism catalog"
+              className="btn-tactile !p-1.5 size-8"
+              title="Return to Catalog"
+              aria-label="Back"
             >
               <ArrowLeft className="size-4" />
-            </Button>
+            </button>
           )}
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="font-mono text-xs uppercase tracking-wider">
-                {machine.category}
-              </Badge>
-              <span className="text-xs text-muted-foreground">•</span>
-              <span className="font-mono text-xs text-muted-foreground">{machine.dimensions.scale}</span>
-            </div>
-            <h1 className="text-lg font-semibold tracking-tight sm:text-xl">{machine.name}</h1>
-            <p className="max-w-md text-xs text-muted-foreground line-clamp-1">{machine.tagline}</p>
-          </div>
-        </div>
 
-        {/* View Mode Toolbar */}
-        <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border/60 bg-background/70 p-1.5 apple-glass shadow-xs">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={viewMode === "solid" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  playModeSwitch()
-                  setViewMode("solid")
-                }}
-                className="gap-1.5 text-xs"
-              >
-                <Box className="size-3.5" />
-                <span className="hidden sm:inline">Solid</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Full PBR Surface with studio illumination</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={viewMode === "cutaway" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  playModeSwitch()
-                  setViewMode("cutaway")
-                }}
-                className="gap-1.5 text-xs"
-              >
-                <Scissors className="size-3.5" />
-                <span className="hidden sm:inline">Cutaway</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Section planes revealing core rotating elements</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={viewMode === "exploded" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  playModeSwitch()
-                  setViewMode("exploded")
-                }}
-                className="gap-1.5 text-xs"
-              >
-                <Layers className="size-3.5" />
-                <span className="hidden sm:inline">Exploded</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Disassemble parts along assembly axes</TooltipContent>
-          </Tooltip>
-
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant={viewMode === "xray" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => {
-                  playModeSwitch()
-                  setViewMode("xray")
-                }}
-                className="gap-1.5 text-xs"
-              >
-                <Eye className="size-3.5" />
-                <span className="hidden sm:inline">X-Ray</span>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>Translucent outer casings for internal visibility</TooltipContent>
-          </Tooltip>
-        </div>
-      </div>
-
-      {/* 3D WebGL Canvas Layer */}
-      <div className="relative flex-1">
-        <MechanismCanvas
-          machine={machine}
-          viewMode={viewMode}
-          inputs={inputs}
-          isBroken={isBroken}
-          isPaused={isPaused}
-          speedMultiplier={speedMultiplier}
-        />
-      </div>
-
-      {/* Left Hero Telemetry HUD */}
-      <div className="pointer-events-none absolute bottom-24 left-4 z-20 sm:bottom-8 sm:left-6">
-        <div className="pointer-events-auto flex flex-col gap-2 rounded-2xl border border-border/60 bg-background/70 p-4 apple-glass shadow-md sm:min-w-72">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs font-medium text-muted-foreground uppercase tracking-wider">
-              {machine.heroMetric.label}
+          <div className="flex items-center gap-2">
+            <span className="flex size-6 items-center justify-center rounded-xs border-[1.5px] border-[#1A202C] bg-[#DF6347] font-mono text-xs font-bold text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C]">
+              TE
             </span>
-            <Badge
-              variant={computedHero.isWarning ? "destructive" : "secondary"}
-              className="gap-1 font-mono text-[11px]"
-            >
-              {computedHero.isWarning ? <AlertTriangle className="size-3" /> : <Sparkles className="size-3" />}
-              {computedHero.state}
-            </Badge>
-          </div>
-
-          <div className="flex items-baseline gap-2">
-            <span className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
-              {computedHero.formatted}
-            </span>
-            <span className="font-serif text-lg italic text-muted-foreground sm:text-xl">
-              {machine.heroMetric.unit}
+            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#1A202C] hidden sm:inline">
+              THAT EXPLAINS IT · WORKBENCH
             </span>
           </div>
 
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
-            <div
-              className={`h-full transition-all duration-300 ${
-                computedHero.isWarning ? "bg-destructive" : "bg-primary"
-              }`}
-              style={{
-                width: `${Math.min(100, Math.max(0, (computedHero.value / machine.heroMetric.max) * 100))}%`,
+          <div className="h-4 w-px bg-[#C8BDA9] mx-1 hidden sm:block" />
+
+          {/* Machine Selector Dropdown */}
+          <div className="relative">
+            <select
+              value={machine.id}
+              onChange={(e) => {
+                const found = MACHINES.find((m) => m.id === e.target.value)
+                if (found && onSelectMachine) {
+                  playMechanicalClick()
+                  onSelectMachine(found)
+                }
               }}
+              className="btn-tactile !py-1 !px-2.5 font-mono text-xs cursor-pointer appearance-none pr-7 bg-[#FFFFFF]"
+            >
+              {MACHINES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.shortName}
+                </option>
+              ))}
+            </select>
+            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs">
+              ▾
+            </span>
+          </div>
+        </div>
+
+        {/* View Tabs */}
+        <div className="flex items-center gap-1.5">
+          <button
+            onClick={() => setActiveTab("folio")}
+            className={`btn-tactile !py-1 !px-3 text-xs ${
+              activeTab === "folio" ? "btn-tactile-primary" : ""
+            }`}
+          >
+            <BookOpen className="size-3.5" />
+            <span className="hidden md:inline">Educational Folio</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("sandbox")}
+            className={`btn-tactile !py-1 !px-3 text-xs ${
+              activeTab === "sandbox" ? "btn-tactile-primary" : ""
+            }`}
+          >
+            <Sliders className="size-3.5" />
+            <span className="hidden md:inline">Parameters & Math</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("specs")}
+            className={`btn-tactile !py-1 !px-3 text-xs ${
+              activeTab === "specs" ? "btn-tactile-primary" : ""
+            }`}
+          >
+            <Wrench className="size-3.5" />
+            <span className="hidden md:inline">BOM Specs</span>
+          </button>
+        </div>
+
+        {/* Live Cadence Status Pill */}
+        <div className="flex items-center gap-2">
+          <div className="pill-ligne-claire hidden lg:inline-flex">
+            <span className="size-2 rounded-full bg-[#10b981] animate-pulse" />
+            <span>FIRING CADENCE: 80° INTERVAL</span>
+          </div>
+        </div>
+      </header>
+
+      {/* =========================================================================
+          2. ASYMMETRIC MAIN WORKBENCH: LEFT NARRATIVE FOLIO (38%) + RIGHT STAGE (62%)
+          ========================================================================= */}
+      <div className="flex flex-1 overflow-hidden flex-col md:flex-row">
+        {/* -----------------------------------------------------------------------
+            LEFT NARRATIVE FOLIO: Educational Textbook Manual
+            ----------------------------------------------------------------------- */}
+        <aside className="w-full md:w-[38%] shrink-0 border-r-[1.5px] border-[#1A202C] bg-[#F7F3EA] overflow-y-auto flex flex-col">
+          <div className="p-6 sm:p-8 flex flex-col gap-6">
+            {/* Textbook Chapter Header */}
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#7C776B]">
+                  MODULE 01 · RADIAL ENGINE KINEMATICS
+                </span>
+                <span className="pill-ligne-claire !py-0.5 !px-2 text-[10px]">
+                  STEP {currentStep} / {totalSteps}
+                </span>
+              </div>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1A202C]">
+                {machine.name}
+              </h1>
+              <p className="text-sm text-[#4A5260] leading-relaxed">
+                {machine.tagline}
+              </p>
+            </div>
+
+            {/* Interactive Step Scrubber Rail */}
+            <div className="flex items-center justify-between rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-2.5 shadow-[1.5px_1.5px_0_#1A202C]">
+              <button
+                disabled={currentStep === 1}
+                onClick={() => {
+                  playMechanicalClick()
+                  setCurrentStep((p) => Math.max(1, p - 1))
+                }}
+                className="btn-tactile !py-1 !px-2 text-xs disabled:opacity-40"
+              >
+                <ChevronLeft className="size-3.5" />
+                <span>Prev</span>
+              </button>
+
+              <div className="flex items-center gap-2">
+                {[1, 2, 3, 4].map((step) => (
+                  <button
+                    key={step}
+                    onClick={() => {
+                      playMechanicalClick()
+                      setCurrentStep(step)
+                    }}
+                    className={`size-6 rounded-full border-[1.5px] border-[#1A202C] font-mono text-[10px] font-bold transition-all ${
+                      currentStep === step
+                        ? "bg-[#DF6347] text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C] scale-110"
+                        : "bg-[#FFFFFF] text-[#1A202C] hover:bg-[#F1ECE1]"
+                    }`}
+                  >
+                    {step}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                disabled={currentStep === totalSteps}
+                onClick={() => {
+                  playMechanicalClick()
+                  setCurrentStep((p) => Math.min(totalSteps, p + 1))
+                }}
+                className="btn-tactile !py-1 !px-2 text-xs disabled:opacity-40"
+              >
+                <span>Next</span>
+                <ChevronRight className="size-3.5" />
+              </button>
+            </div>
+
+            {/* ===================================================================
+                DYNAMIC TEXTBOOK LESSON CONTENT (Changes with Step)
+                =================================================================== */}
+            {currentStep === 1 && (
+              <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                  1. The Master & Articulated Rod Architecture
+                </h2>
+                <p>
+                  In a conventional inline engine, each connecting rod connects to its own dedicated crankshaft throw, creating an elongated, heavy crankshaft that suffers from torsional flexing. In contrast, the <strong>9-cylinder radial engine</strong> arranges all cylinders in a circular star around a <strong>single common crankpin journal</strong>.
+                </p>
+                <p>
+                  Because nine large bearing journals cannot physically fit onto one crankpin, engineers devised the <strong>master-and-articulated rod assembly</strong>:
+                </p>
+                <ul className="list-disc pl-5 space-y-1.5 text-xs text-[#1A202C]">
+                  <li>
+                    <strong>Cylinder #1 (Master Rod)</strong>: Houses the massive single-piece bearing that rides directly on the crankshaft throw.
+                  </li>
+                  <li>
+                    <strong>Cylinders #2 through #9 (Articulated Rods)</strong>: Fastened via precision-ground knuckle pins arranged around the circumference of the master rod's big-end flange.
+                  </li>
+                </ul>
+
+                {/* Key Insight Callout */}
+                <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#EBF5E8] p-3.5 shadow-[2px_2px_0_#1A202C]">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="flex size-5 items-center justify-center rounded-xs bg-[#B8DFB0] border border-[#1A202C] text-[10px] font-bold">
+                      ✓
+                    </span>
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#1A202C]">
+                      Kinematic Quirk: Elliptical Stroke
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#2A3442]">
+                    Because articulated knuckle pins orbit about the moving master rod rather than the crankshaft center, articulated pistons trace a slightly elliptical path. As a result, cylinders 2 through 9 have a stroke length up to 0.25 inches longer than cylinder 1!
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {currentStep === 2 && (
+              <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                  2. Why 9 Cylinders? The 80° Firing Cadence
+                </h2>
+                <p>
+                  A four-stroke internal combustion engine requires <strong>two full crankshaft revolutions (720°)</strong> to complete the intake, compression, power, and exhaust strokes for every cylinder.
+                </p>
+                <p>
+                  To produce smooth power and prevent destructive torsional vibrations, the firing pulses must be spaced at exactly equal angular intervals:
+                </p>
+                <div className="code-well-dark !py-2.5 !px-3 font-mono text-xs">
+                  Δθ = 720° / 9 cylinders = 80.0° Interval
+                </div>
+                <p>
+                  Because the single crankshaft throw passes all nine cylinders consecutively, the engine cannot fire them in sequence (1, 2, 3...) because every cylinder must skip one revolution. Instead, the engine fires <strong>every other cylinder</strong> across two revolutions:
+                </p>
+
+                {/* Firing Order Timeline */}
+                <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3 shadow-[2px_2px_0_#1A202C] flex flex-col gap-2">
+                  <div className="flex items-center justify-between font-mono text-xs font-bold">
+                    <span>REVOLUTION 1:</span>
+                    <span className="text-[#DF6347]">1 → 3 → 5 → 7 → 9</span>
+                  </div>
+                  <div className="flex items-center justify-between font-mono text-xs font-bold">
+                    <span>REVOLUTION 2:</span>
+                    <span className="text-[#2358C7]">2 → 4 → 6 → 8</span>
+                  </div>
+                  <div className="text-[11px] text-[#7C776B] font-mono border-t border-[#C8BDA9] pt-1.5 mt-1">
+                    Continuous 80° cadence: 1 - 3 - 5 - 7 - 9 - 2 - 4 - 6 - 8
+                  </div>
+                </div>
+
+                <p className="text-xs">
+                  If an even number of cylinders were used (e.g., 8 or 10), it would be mathematically impossible to achieve an even 80° interval without consecutive firings interfering.
+                </p>
+              </div>
+            )}
+
+            {currentStep === 3 && (
+              <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                  3. Four-Stroke Thermodynamic Cycle (Otto)
+                </h2>
+                <p>
+                  Each of the nine air-cooled cylinders operates on the classic Otto thermodynamic cycle, converting chemical energy from 100LL aviation fuel into mechanical torque:
+                </p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2">
+                    <span className="font-mono font-bold text-[#2358C7]">1. INTAKE</span>
+                    <p className="text-[11px] text-[#4A5260] mt-1">Supercharged manifold mixture enters at 38 inHg.</p>
+                  </div>
+                  <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2">
+                    <span className="font-mono font-bold text-[#F5C378]">2. COMPRESSION</span>
+                    <p className="text-[11px] text-[#4A5260] mt-1">6.7:1 ratio squeezes gas, heating to ~420°C.</p>
+                  </div>
+                  <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2">
+                    <span className="font-mono font-bold text-[#DF6347]">3. POWER</span>
+                    <p className="text-[11px] text-[#4A5260] mt-1">Dual magnetos fire at 25° BTDC. Peak pressure: 950 psi.</p>
+                  </div>
+                  <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2">
+                    <span className="font-mono font-bold text-[#7C776B]">4. EXHAUST</span>
+                    <p className="text-[11px] text-[#4A5260] mt-1">Sodium-cooled valves open to scavenge burnt gas.</p>
+                  </div>
+                </div>
+
+                {/* Make Something Go Wrong Button */}
+                <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FDECEC] p-3.5 shadow-[2px_2px_0_#1A202C]">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <AlertTriangle className="size-4 text-[#DF6347]" />
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#1A202C]">
+                      Make Something Go Wrong
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#2A3442] mb-3">
+                    Simulate catastrophic master rod knuckle pin seizure under peak takeoff manifold pressure.
+                  </p>
+                  <button
+                    onClick={handleTriggerBreak}
+                    className={`btn-tactile text-xs w-full ${
+                      isBroken ? "btn-tactile-primary" : "btn-tactile-danger"
+                    }`}
+                  >
+                    {isBroken ? "Reset Nominal Tolerances" : "Trigger Knuckle Pin Seizure"}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {currentStep === 4 && (
+              <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                  4. Mathematical Solver & Power Equations
+                </h2>
+                <p>
+                  The engine's brake power output is calculated in real time using the classic four-stroke indicated work formula:
+                </p>
+
+                {/* Dark-Slate Code / Math Well */}
+                <div className="code-well-dark">
+                  <div className="text-[#8c8b87] mb-1">// Four-Stroke Power Derivation</div>
+                  <div>
+                    <span className="text-[#F5C378]">BHP</span> = (<span className="text-[#A6C8F0]">BMEP</span> * L * A * N * k) / (33,000 * 2)
+                  </div>
+                  <div className="mt-2 text-[#8c8b87]">// Operating Point at Takeoff:</div>
+                  <div>
+                    Displacement: <span className="text-[#B8DFB0]">1,820 cu in (29.8 L)</span>
+                  </div>
+                  <div>
+                    Manifold: <span className="text-[#B8DFB0]">{inputs["manifold"] ?? 38} inHg</span> · RPM:{" "}
+                    <span className="text-[#B8DFB0]">{inputs["rpm"] ?? 2100}</span>
+                  </div>
+                  <div>
+                    Brake Horsepower: <span className="text-[#DF6347] font-bold">{computedHero.formatted} BHP</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3.5 shadow-[2px_2px_0_#1A202C]">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider">
+                    Drive Mechanical Parameters
+                  </span>
+
+                  {/* RPM Slider */}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-[#7C776B]">Crankshaft Speed</span>
+                      <span className="font-bold">{inputs["rpm"] ?? 2100} RPM</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1000}
+                      max={2400}
+                      step={50}
+                      value={inputs["rpm"] ?? 2100}
+                      onChange={(e) => handleInputChange("rpm", Number(e.target.value))}
+                      className="cursor-pointer accent-[#1A202C]"
+                    />
+                  </div>
+
+                  {/* Manifold Pressure Slider */}
+                  <div className="flex flex-col gap-1">
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-[#7C776B]">Manifold Pressure</span>
+                      <span className="font-bold">{inputs["manifold"] ?? 38} inHg</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={25}
+                      max={45}
+                      step={1}
+                      value={inputs["manifold"] ?? 38}
+                      onChange={(e) => handleInputChange("manifold", Number(e.target.value))}
+                      className="cursor-pointer accent-[#1A202C]"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Bill of Materials Table */}
+            <div className="flex flex-col gap-2 border-t-[1.5px] border-[#C8BDA9] pt-4">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#7C776B]">
+                Subsystem Bill of Materials
+              </span>
+              <div className="overflow-hidden rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] shadow-[1.5px_1.5px_0_#1A202C]">
+                <table className="w-full text-left font-mono text-xs">
+                  <thead className="border-b border-[#1A202C] bg-[#FAF7F0] text-[#7C776B]">
+                    <tr>
+                      <th className="p-2">Component</th>
+                      <th className="p-2">Alloy / Material</th>
+                      <th className="p-2 text-right">Count</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E2DACB]">
+                    {machine.parts.slice(0, 5).map((p) => (
+                      <tr key={p.id}>
+                        <td className="p-2 font-medium text-[#1A202C]">{p.name}</td>
+                        <td className="p-2 text-[#7C776B] text-[11px]">{p.material}</td>
+                        <td className="p-2 text-right text-[#1A202C]">x{p.count}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        {/* -----------------------------------------------------------------------
+            RIGHT STAGE: Full-Height Interactive Isometric Ligne Claire Workbench
+            ----------------------------------------------------------------------- */}
+        <main className="relative flex-1 overflow-hidden bg-[#FAF7F0] flex flex-col">
+          {/* Top Stage Telemetry HUD (Live KPI Chips) */}
+          <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex flex-wrap items-center justify-between px-6 gap-3">
+            {/* KPI Chips */}
+            <div className="pointer-events-auto flex items-center gap-3 flex-wrap">
+              {/* Primary Hero KPI Chip */}
+              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3.5 py-2 shadow-[2px_2px_0_#1A202C]">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
+                    {machine.heroMetric.label}
+                  </span>
+                  <span
+                    className={`size-2 rounded-full ${
+                      computedHero.isWarning ? "bg-[#DF6347]" : "bg-[#10b981]"
+                    }`}
+                  />
+                </div>
+                <div className="flex items-baseline gap-1 mt-0.5">
+                  <span className="font-display text-xl font-bold text-[#1A202C]">
+                    {computedHero.formatted}
+                  </span>
+                  <span className="font-mono text-xs text-[#7C776B]">
+                    {machine.heroMetric.unit}
+                  </span>
+                </div>
+              </div>
+
+              {/* Firing Cadence Chip */}
+              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[2px_2px_0_#1A202C] hidden sm:block">
+                <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
+                  Firing Cadence
+                </span>
+                <div className="font-mono text-xs font-bold text-[#1A202C] mt-0.5">
+                  1-3-5-7-9-2-4-6-8
+                </div>
+              </div>
+
+              {/* BMEP Chip */}
+              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[2px_2px_0_#1A202C] hidden lg:block">
+                <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
+                  BMEP Pressure
+                </span>
+                <div className="font-mono text-xs font-bold text-[#1A202C] mt-0.5">
+                  195 PSI
+                </div>
+              </div>
+            </div>
+
+            {/* Top-Right Stage Controls: Playback & View Modes */}
+            <div className="pointer-events-auto flex items-center gap-2">
+              {/* Play / Pause Toggle */}
+              <button
+                onClick={() => {
+                  playMechanicalClick()
+                  setIsPaused((p) => !p)
+                }}
+                className="btn-tactile !py-1.5 !px-3 text-xs"
+                title="Pause / Resume Rotation"
+              >
+                {isPaused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+                <span>{isPaused ? "Run" : "Pause"}</span>
+              </button>
+
+              {/* Speed Multipliers */}
+              <button
+                onClick={() => {
+                  playMechanicalClick()
+                  setSpeedMultiplier((m) => (m === 1.0 ? 0.5 : m === 0.5 ? 2.0 : 1.0))
+                }}
+                className="btn-tactile !py-1.5 !px-2.5 text-xs font-mono"
+                title="Cycle Speed (0.5x, 1x, 2x)"
+              >
+                {speedMultiplier}x
+              </button>
+
+              {/* View Mode Tactile Buttons */}
+              <div className="flex items-center gap-1 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
+                <button
+                  onClick={() => {
+                    playModeSwitch()
+                    setViewMode("solid")
+                  }}
+                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
+                    viewMode === "solid" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
+                  }`}
+                  title="Solid Cel-Shaded View"
+                >
+                  <Box className="size-3.5" />
+                  <span className="hidden xl:inline">Solid</span>
+                </button>
+                <button
+                  onClick={() => {
+                    playModeSwitch()
+                    setViewMode("cutaway")
+                  }}
+                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
+                    viewMode === "cutaway" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
+                  }`}
+                  title="Cutaway Section with Diagonal Hatching"
+                >
+                  <Scissors className="size-3.5" />
+                  <span className="hidden xl:inline">Cutaway</span>
+                </button>
+                <button
+                  onClick={() => {
+                    playModeSwitch()
+                    setViewMode("exploded")
+                  }}
+                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
+                    viewMode === "exploded" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
+                  }`}
+                  title="Exploded Drafting Assembly"
+                >
+                  <Layers className="size-3.5" />
+                  <span className="hidden xl:inline">Explode</span>
+                </button>
+                <button
+                  onClick={() => {
+                    playModeSwitch()
+                    setViewMode("xray")
+                  }}
+                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
+                    viewMode === "xray" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
+                  }`}
+                  title="X-Ray Blueprint Translucency"
+                >
+                  <Eye className="size-3.5" />
+                  <span className="hidden xl:inline">X-Ray</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* The Isometric Ligne Claire 3D Canvas */}
+          <div className="relative size-full flex-1">
+            <MechanismCanvas
+              machine={machine}
+              viewMode={viewMode}
+              inputs={inputs}
+              isBroken={isBroken}
+              isPaused={isPaused}
+              speedMultiplier={speedMultiplier}
+              activeCylinderIndex={currentStep}
             />
           </div>
 
-          <p className="font-mono text-xs text-muted-foreground">{computedHero.subText}</p>
-        </div>
-      </div>
+          {/* Bottom Interactive Step Dock */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-4 py-2 shadow-[2px_2px_0_#1A202C]">
+              <span className="font-mono text-xs font-bold text-[#1A202C]">
+                {currentStep === 1 && "Step 1: Master-and-Articulated Rod Kinematics"}
+                {currentStep === 2 && "Step 2: Odd-Cylinder 80° Firing Sequence"}
+                {currentStep === 3 && "Step 3: Four-Stroke Thermodynamic Conversion"}
+                {currentStep === 4 && "Step 4: Supercharging & Power Derivation"}
+              </span>
 
-      {/* Right Controls & Info Triggers */}
-      <div className="pointer-events-none absolute top-24 right-4 z-20 flex flex-col gap-2 sm:right-6">
-        {/* Parts & Bill of Materials Drawer */}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="pointer-events-auto gap-2 bg-background/85 backdrop-blur-md shadow-xs"
-            >
-              <Wrench className="size-4" />
-              <span className="hidden sm:inline">Parts & Assembly</span>
-              <Badge variant="secondary" className="size-5 rounded-full p-0 flex items-center justify-center text-[10px]">
-                {machine.parts.length}
-              </Badge>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
-            <SheetHeader>
-              <SheetTitle>{machine.name} Assembly</SheetTitle>
-              <SheetDescription>
-                Full bill of materials, alloys, and physical specifications.
-              </SheetDescription>
-            </SheetHeader>
-            <div className="mt-6 flex flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3 text-xs">
-                <div>
-                  <span className="text-muted-foreground">Length / Span:</span>{" "}
-                  <span className="font-mono font-medium">{machine.dimensions.length}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Dry Weight:</span>{" "}
-                  <span className="font-mono font-medium">{machine.dimensions.weight}</span>
-                </div>
-                {machine.dimensions.diameter && (
-                  <div>
-                    <span className="text-muted-foreground">Diameter:</span>{" "}
-                    <span className="font-mono font-medium">{machine.dimensions.diameter}</span>
-                  </div>
-                )}
-                <div>
-                  <span className="text-muted-foreground">Rated Point:</span>{" "}
-                  <span className="font-medium text-[11px]">{machine.operatingPoint}</span>
-                </div>
-              </div>
-
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mt-2">
-                Subsystems & Components
-              </h4>
-
-              <div className="flex flex-col gap-2">
-                {machine.parts.map((part) => (
-                  <div
-                    key={part.id}
-                    className="flex flex-col gap-1 rounded-md border bg-card p-2.5 text-xs shadow-2xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{part.name}</span>
-                      <Badge variant="outline" className="font-mono text-[10px]">
-                        x{part.count}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between text-muted-foreground">
-                      <span>{part.material}</span>
-                      {part.massKg !== undefined && (
-                        <span className="font-mono text-[11px]">{part.massKg} kg</span>
-                      )}
-                    </div>
-                    <span className="text-[11px] text-muted-foreground/80">{part.role}</span>
-                  </div>
-                ))}
+              <div className="flex items-center gap-1.5 border-l border-[#C8BDA9] pl-3">
+                <button
+                  disabled={currentStep === 1}
+                  onClick={() => setCurrentStep((p) => Math.max(1, p - 1))}
+                  className="btn-tactile !py-0.5 !px-1.5 text-xs disabled:opacity-40"
+                >
+                  ←
+                </button>
+                <span className="font-mono text-xs font-bold">
+                  {currentStep} / {totalSteps}
+                </span>
+                <button
+                  disabled={currentStep === totalSteps}
+                  onClick={() => setCurrentStep((p) => Math.min(totalSteps, p + 1))}
+                  className="btn-tactile !py-0.5 !px-1.5 text-xs disabled:opacity-40"
+                >
+                  →
+                </button>
               </div>
             </div>
-          </SheetContent>
-        </Sheet>
-
-        {/* Physics & Equations Drawer */}
-        <Sheet>
-          <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              className="pointer-events-auto gap-2 bg-background/85 backdrop-blur-md shadow-xs"
-            >
-              <Info className="size-4" />
-              <span className="hidden sm:inline">Equations & Solver</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
-            <SheetHeader>
-              <SheetTitle>Physics & Solver Equations</SheetTitle>
-              <SheetDescription>
-                Real governing mathematical relations evaluated on every tick.
-              </SheetDescription>
-            </SheetHeader>
-            <div className="mt-6 flex flex-col gap-4">
-              {machine.equations.map((eq, i) => (
-                <div key={i} className="flex flex-col gap-1.5 rounded-lg border bg-card p-3 shadow-2xs">
-                  <span className="font-medium text-xs">{eq.name}</span>
-                  <div className="rounded bg-muted/80 p-2 font-mono text-xs text-foreground overflow-x-auto">
-                    {eq.formula}
-                  </div>
-                  <p className="text-xs text-muted-foreground">{eq.description}</p>
-                </div>
-              ))}
-
-              <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-xs">
-                <h5 className="font-semibold text-amber-600 dark:text-amber-400">Failure Consequence Model</h5>
-                <p className="mt-1 text-muted-foreground">{machine.breakScenario.solverImpact}</p>
-              </div>
-            </div>
-          </SheetContent>
-        </Sheet>
-
-        {/* Break Test Button */}
-        <Button
-          variant={isBroken ? "destructive" : "outline"}
-          size="sm"
-          onClick={handleTriggerBreak}
-          className="pointer-events-auto gap-2 bg-background/85 backdrop-blur-md shadow-xs"
-        >
-          {isBroken ? <RotateCcw className="size-4" /> : <Flame className="size-4" />}
-          <span>{isBroken ? "Reset Failure" : "Simulate Break"}</span>
-        </Button>
-      </div>
-
-      {/* Bottom Interactive Solver Controls */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
-        <div className="pointer-events-auto flex flex-wrap items-center gap-4 rounded-2xl border border-border/60 bg-background/75 p-3 apple-glass shadow-lg sm:px-6">
-          {/* Pause / Play */}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsPaused(!isPaused)}
-            className="size-8"
-            aria-label={isPaused ? "Play mechanism simulation" : "Pause mechanism simulation"}
-          >
-            {isPaused ? <Play className="size-4" /> : <Pause className="size-4" />}
-          </Button>
-
-          {/* Speed Presets */}
-          <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-1">
-            {[0.5, 1.0, 2.0].map((spd) => (
-              <Button
-                key={spd}
-                variant={speedMultiplier === spd ? "default" : "ghost"}
-                size="sm"
-                onClick={() => setSpeedMultiplier(spd)}
-                className="h-6 px-2 text-[11px]"
-              >
-                {spd}x
-              </Button>
-            ))}
           </div>
-
-          <div className="hidden h-5 w-px bg-border sm:block" />
-
-          {/* Dynamic Slider Inputs from Machine Definition */}
-          {machine.inputs.map((inp) => (
-            <div key={inp.id} className="flex items-center gap-3 min-w-48 sm:min-w-56">
-              <span className="font-mono text-xs text-muted-foreground whitespace-nowrap">
-                {inp.label}:
-              </span>
-              <div className="flex-1">
-                <Slider
-                  min={inp.min}
-                  max={inp.max}
-                  step={inp.step}
-                  value={[inputs[inp.id] ?? inp.defaultVal]}
-                  onValueChange={(vals) => handleInputChange(inp.id, vals[0])}
-                  disabled={isBroken}
-                />
-              </div>
-              <span className="font-mono text-xs font-semibold w-12 text-right">
-                {inputs[inp.id] ?? inp.defaultVal} {inp.unit}
-              </span>
-            </div>
-          ))}
-        </div>
+        </main>
       </div>
     </div>
   )

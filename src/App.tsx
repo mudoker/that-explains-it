@@ -14,8 +14,10 @@ import { MACHINES } from "@/data/machines"
 import type { MachineDefinition } from "@/types/machine"
 
 export function App() {
-  const [currentView, setCurrentView] = React.useState<NavView>("landing")
-  const [activeMachine, setActiveMachine] = React.useState<MachineDefinition>(MACHINES[0])
+  const [currentView, setCurrentView] = React.useState<NavView>("mechanism")
+  const [activeMachine, setActiveMachine] = React.useState<MachineDefinition>(
+    MACHINES.find((m) => m.id === "radial-engine") || MACHINES[0]
+  )
   const [commandOpen, setCommandOpen] = React.useState(false)
 
   const handleSelectMachine = (machine: MachineDefinition) => {
@@ -24,11 +26,11 @@ export function App() {
   }
 
   return (
-    <ThemeProvider defaultTheme="system" storageKey="that-explains-it-theme">
+    <ThemeProvider defaultTheme="light" storageKey="that-explains-it-theme">
       <TooltipProvider delayDuration={150}>
         {currentView === "landing" ? (
-          /* True Standalone Landing Page (No App Sidebar or Chrome) */
-          <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
+          /* True Standalone Landing Page */
+          <div className="min-h-screen w-full bg-[#F7F3EA] text-[#1A202C] flex flex-col">
             <LandingPage
               onExploreMechanisms={() => setCurrentView("home")}
               onSelectMachine={handleSelectMachine}
@@ -36,11 +38,21 @@ export function App() {
               onOpenCommand={() => setCommandOpen(true)}
             />
           </div>
+        ) : currentView === "mechanism" ? (
+          /* =========================================================================
+             ASYMMETRIC EDITORIAL WORKBENCH (Blueprint 4.2: Left Folio 38% / Right Stage 62%)
+             No permanent 3-column tree; top command bar + full breathing room
+             ========================================================================= */
+          <MechanismStage
+            key={activeMachine.id}
+            machine={activeMachine}
+            onNavigateHome={() => setCurrentView("home")}
+            onSelectMachine={handleSelectMachine}
+          />
         ) : (
-          /* Interactive Engineering Workbench Shell with Sidebar & App Header */
+          /* Catalog / Settings view */
           <SidebarProvider defaultOpen={true}>
-            <div className="flex min-h-screen w-full bg-background text-foreground">
-              {/* Vertical Navigation Sidebar */}
+            <div className="flex min-h-screen w-full bg-[#F7F3EA] text-[#1A202C]">
               <AppSidebar
                 currentView={currentView}
                 onNavigate={setCurrentView}
@@ -48,8 +60,7 @@ export function App() {
                 onSelectMachine={handleSelectMachine}
               />
 
-              {/* Main Application Inset */}
-              <SidebarInset className="flex flex-col flex-1 min-w-0 overflow-x-hidden">
+              <SidebarInset className="flex flex-col flex-1 min-w-0 overflow-x-hidden bg-[#F7F3EA]">
                 <AppHeader
                   currentView={currentView}
                   onNavigate={setCurrentView}
@@ -58,19 +69,11 @@ export function App() {
                   onOpenCommand={() => setCommandOpen(true)}
                 />
 
-                <main className="flex-1 w-full overflow-y-auto">
+                <main className="flex-1 w-full overflow-y-auto bg-[#F7F3EA]">
                   {currentView === "home" && (
                     <HomePage
                       onSelectMachine={handleSelectMachine}
                       activeMachineId={activeMachine.id}
-                    />
-                  )}
-
-                  {currentView === "mechanism" && (
-                    <MechanismStage
-                      key={activeMachine.id}
-                      machine={activeMachine}
-                      onNavigateHome={() => setCurrentView("home")}
                     />
                   )}
 
