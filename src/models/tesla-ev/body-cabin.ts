@@ -238,22 +238,22 @@ export function buildTeslaBodyAndCabin(
   // Lower sculpted crimson body with a rounded Purosangue rear tail, flared fenders and rounded front nose
   const lowerStations: BodyStation[] = [
     // Smooth, multi-station rounded rear tail (negative xSweep curves outer corners forward!)
-    { x: -2.36, yBot: -0.24, yMid: -0.02, yBelt: 0.19, yRoof: 0.22, wBot: 0.42, wMid: 0.50, wBelt: 0.46, wRoof: 0.34, xSweep: -0.06 },
-    { x: -2.28, yBot: -0.28, yMid: 0.02, yBelt: 0.24, yRoof: 0.26, wBot: 0.68, wMid: 0.78, wBelt: 0.74, wRoof: 0.58, xSweep: -0.10 },
-    { x: -2.02, yBot: -0.34, yMid: 0.04, yBelt: 0.30, yRoof: 0.32, wBot: 0.84, wMid: 0.94, wBelt: 0.89, wRoof: 0.72, xSweep: -0.05 },
+    { x: -2.36, yBot: -0.31, yMid: -0.02, yBelt: 0.19, yRoof: 0.22, wBot: 0.42, wMid: 0.50, wBelt: 0.46, wRoof: 0.34, xSweep: -0.06 },
+    { x: -2.28, yBot: -0.34, yMid: 0.02, yBelt: 0.24, yRoof: 0.26, wBot: 0.68, wMid: 0.78, wBelt: 0.74, wRoof: 0.58, xSweep: -0.10 },
+    { x: -2.02, yBot: -0.36, yMid: 0.04, yBelt: 0.30, yRoof: 0.32, wBot: 0.84, wMid: 0.94, wBelt: 0.89, wRoof: 0.72, xSweep: -0.05 },
     // Pull the lower body inward over each wheel center to leave a clean arch
     // clearance instead of intersecting the tire sidewalls.
-    { x: -1.42, yBot: -0.36, yMid: 0.05, yBelt: 0.33, yRoof: 0.34, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.76 },
+    { x: -1.42, yBot: -0.38, yMid: 0.05, yBelt: 0.33, yRoof: 0.34, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.76 },
     { x: -0.65, yBot: -0.38, yMid: 0.02, yBelt: 0.29, yRoof: 0.30, wBot: 0.86, wMid: 0.92, wBelt: 0.88, wRoof: 0.74 },
     { x: 0.28, yBot: -0.38, yMid: 0.02, yBelt: 0.27, yRoof: 0.28, wBot: 0.86, wMid: 0.92, wBelt: 0.88, wRoof: 0.74 },
-    { x: 0.86, yBot: -0.37, yMid: 0.04, yBelt: 0.26, yRoof: 0.28, wBot: 0.88, wMid: 0.95, wBelt: 0.90, wRoof: 0.72 },
-    { x: 1.40, yBot: -0.36, yMid: 0.05, yBelt: 0.25, yRoof: 0.27, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.68 },
+    { x: 0.86, yBot: -0.38, yMid: 0.04, yBelt: 0.26, yRoof: 0.28, wBot: 0.88, wMid: 0.95, wBelt: 0.90, wRoof: 0.72 },
+    { x: 1.40, yBot: -0.37, yMid: 0.05, yBelt: 0.25, yRoof: 0.27, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.68 },
     // Smooth, multi-station rounded clamshell hood and sculpted Purosangue front nose
-    { x: 1.76, yBot: -0.35, yMid: 0.02, yBelt: 0.21, yRoof: 0.24, wBot: 0.84, wMid: 0.90, wBelt: 0.85, wRoof: 0.64, xSweep: 0.04 },
-    { x: 2.04, yBot: -0.34, yMid: -0.03, yBelt: 0.13, yRoof: 0.17, wBot: 0.80, wMid: 0.86, wBelt: 0.79, wRoof: 0.56, xSweep: 0.09 },
-    { x: 2.24, yBot: -0.33, yMid: -0.08, yBelt: 0.05, yRoof: 0.09, wBot: 0.70, wMid: 0.76, wBelt: 0.68, wRoof: 0.44, xSweep: 0.13 },
-    { x: 2.35, yBot: -0.32, yMid: -0.12, yBelt: -0.01, yRoof: 0.02, wBot: 0.52, wMid: 0.58, wBelt: 0.50, wRoof: 0.28, xSweep: 0.11 },
-    { x: 2.385, yBot: -0.30, yMid: -0.14, yBelt: -0.04, yRoof: -0.02, wBot: 0.28, wMid: 0.34, wBelt: 0.28, wRoof: 0.14, xSweep: 0.05 },
+    { x: 1.76, yBot: -0.36, yMid: 0.02, yBelt: 0.21, yRoof: 0.24, wBot: 0.84, wMid: 0.90, wBelt: 0.85, wRoof: 0.64, xSweep: 0.04 },
+    { x: 2.04, yBot: -0.35, yMid: -0.03, yBelt: 0.13, yRoof: 0.17, wBot: 0.80, wMid: 0.86, wBelt: 0.79, wRoof: 0.56, xSweep: 0.09 },
+    { x: 2.24, yBot: -0.345, yMid: -0.08, yBelt: 0.05, yRoof: 0.09, wBot: 0.70, wMid: 0.76, wBelt: 0.68, wRoof: 0.44, xSweep: 0.13 },
+    { x: 2.35, yBot: -0.34, yMid: -0.12, yBelt: -0.01, yRoof: 0.02, wBot: 0.52, wMid: 0.58, wBelt: 0.50, wRoof: 0.28, xSweep: 0.11 },
+    { x: 2.385, yBot: -0.335, yMid: -0.14, yBelt: -0.04, yRoof: -0.02, wBot: 0.28, wMid: 0.34, wBelt: 0.28, wRoof: 0.14, xSweep: 0.05 },
   ]
   const lowerBody = new THREE.Mesh(buildLoftedShell(lowerStations, true), rossoPaint)
   attachInkOutline(lowerBody, 34)
@@ -282,8 +282,8 @@ export function buildTeslaBodyAndCabin(
 
   // Gloss-black wheel-arch flares (seated flush against fenders) and lower rocker skirts
   for (const signZ of [-1, 1]) {
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.10, 0.08), carbonMat)
-    skirt.position.set(-0.01, -0.37, signZ * 0.88)
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.09, 0.10), carbonMat)
+    skirt.position.set(-0.01, -0.355, signZ * 0.865)
     bodyGroup.add(skirt)
 
     for (const [ax, rArch] of [[1.40, 0.415], [-1.42, 0.435]]) {
@@ -346,14 +346,14 @@ export function buildTeslaBodyAndCabin(
     )
     bodyGroup.add(lowerDrl)
 
-    // Upper eyebrow DRL accent framing the top of the outer fender air-curtain slot
-    const zUpStart = signZ > 0 ? 0.44 : -0.74
-    const zUpEnd = signZ > 0 ? 0.74 : -0.44
+    // Upper eyebrow DRL accent framing the top of the outer fender air-curtain slot (tucked flush into brow)
+    const zUpStart = signZ > 0 ? 0.44 : -0.73
+    const zUpEnd = signZ > 0 ? 0.73 : -0.44
     const upperDrl = new THREE.Mesh(
       buildCurvedRibbon(
         (z) => noseX(z) + 0.024,
-        (z) => 0.012 + 0.152 * z * z,
-        (z) => 0.023 + 0.162 * z * z,
+        (z) => 0.002 + 0.132 * z * z,
+        (z) => 0.012 + 0.140 * z * z,
         zUpStart,
         zUpEnd,
         0.024,
@@ -468,15 +468,15 @@ export function buildTeslaBodyAndCabin(
     bodyGroup.add(cheekScoop)
   }
 
-  // 7. Curved Carbon-Fiber Front Chin Splitter Lip wrapping cleanly around the lower nose
+  // 7. Curved Carbon-Fiber Front Chin Splitter Lip wrapping cleanly under the lower nose to meet the belly pan
   const frontSplitter = new THREE.Mesh(
     buildCurvedRibbon(
       (z) => noseX(z) + 0.034,
-      () => -0.344,
+      () => -0.372,
       () => -0.312,
       -0.74,
       0.74,
-      0.088,
+      0.28,
       24
     ),
     carbonMat
@@ -560,15 +560,15 @@ export function buildTeslaBodyAndCabin(
   )
   bodyGroup.add(rearPlate)
 
-  // 5. Wrap-Around Carbon-Fiber Rear Venturi Diffuser + Central F1 Red LED Rain Light
+  // 5. Wrap-Around Carbon-Fiber Rear Venturi Diffuser + Central F1 Red LED Rain Light (seals cleanly to rear undertray)
   const rearDiffuser = new THREE.Mesh(
     buildCurvedRibbon(
       (z) => tailX(z) - 0.020,
-      () => -0.355,
+      () => -0.382,
       (z) => -0.185 - 0.04 * z * z,
       -0.72,
       0.72,
-      -0.14,
+      -0.32,
       22
     ),
     carbonMat
@@ -577,13 +577,13 @@ export function buildTeslaBodyAndCabin(
 
   // Central vertical F1-style rear fog / rain light in the diffuser center
   const f1RainLight = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.072, 0.026), tailLampMat)
-  f1RainLight.position.set(tailX(0) - 0.028, -0.275, 0)
+  f1RainLight.position.set(tailX(0) - 0.028, -0.285, 0)
   bodyGroup.add(f1RainLight)
 
-  // Six vertical carbon diffuser aero strakes
+  // Six vertical carbon diffuser aero strakes seated flush inside the diffuser height
   for (const zFin of [-0.36, -0.22, -0.09, 0.09, 0.22, 0.36]) {
-    const strake = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.018), pal.slate)
-    strake.position.set(tailX(zFin) + 0.04, -0.31, zFin)
+    const strake = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.018), pal.slate)
+    strake.position.set(tailX(zFin) + 0.08, -0.318, zFin)
     bodyGroup.add(strake)
   }
 
