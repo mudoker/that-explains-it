@@ -235,10 +235,12 @@ export function buildTeslaBodyAndCabin(
   })
   parts.materials.push(rossoPaint, carbonMat, glassMat)
 
-  // Lower sculpted crimson body with a long hood, flared fenders and rounded Purosangue nose
+  // Lower sculpted crimson body with a rounded Purosangue rear tail, flared fenders and rounded front nose
   const lowerStations: BodyStation[] = [
-    { x: -2.32, yBot: -0.24, yMid: 0.04, yBelt: 0.25, yRoof: 0.26, wBot: 0.68, wMid: 0.80, wBelt: 0.76, wRoof: 0.62, xSweep: 0.06 },
-    { x: -1.96, yBot: -0.34, yMid: 0.04, yBelt: 0.31, yRoof: 0.32, wBot: 0.86, wMid: 0.95, wBelt: 0.90, wRoof: 0.74 },
+    // Smooth, multi-station rounded rear tail (negative xSweep curves outer corners forward!)
+    { x: -2.36, yBot: -0.24, yMid: -0.02, yBelt: 0.19, yRoof: 0.22, wBot: 0.42, wMid: 0.50, wBelt: 0.46, wRoof: 0.34, xSweep: -0.06 },
+    { x: -2.28, yBot: -0.28, yMid: 0.02, yBelt: 0.24, yRoof: 0.26, wBot: 0.68, wMid: 0.78, wBelt: 0.74, wRoof: 0.58, xSweep: -0.10 },
+    { x: -2.02, yBot: -0.34, yMid: 0.04, yBelt: 0.30, yRoof: 0.32, wBot: 0.84, wMid: 0.94, wBelt: 0.89, wRoof: 0.72, xSweep: -0.05 },
     // Pull the lower body inward over each wheel center to leave a clean arch
     // clearance instead of intersecting the tire sidewalls.
     { x: -1.42, yBot: -0.36, yMid: 0.05, yBelt: 0.33, yRoof: 0.34, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.76 },
@@ -481,27 +483,191 @@ export function buildTeslaBodyAndCabin(
   )
   bodyGroup.add(frontSplitter)
 
-  // Rear Carbon Aero Diffuser, Integrated Roof Lip Spoiler, Twin Red LED Taillights & Quad Exhausts
-  const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 1.34), carbonMat)
-  rearDiffuser.position.set(-2.25, -0.28, 0)
-  attachInkOutline(rearDiffuser, 18)
+  // Sculpted Purosangue Rear Tail: Carbon Roof Spoiler, Ducktail, Quad-Slit LED Taillights, License Pocket & Wrap-Around Diffuser
+  const tailX = (z: number) => -2.365 + 0.28 * z * z
+  const exhaustBoreMat = new THREE.MeshBasicMaterial({ color: 0x080a0e })
+  const plateWhiteMat = new THREE.MeshStandardMaterial({ color: 0xebeef2, roughness: 0.45, metalness: 0.05 })
+  parts.materials.push(exhaustBoreMat, plateWhiteMat)
+
+  // 1. Sleek Carbon-Fiber Rear Roof Wing Spoiler extending off the fastback roofline
+  const roofSpoiler = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 1.06), carbonMat)
+  roofSpoiler.position.set(-1.54, 0.615, 0)
+  roofSpoiler.rotation.z = 0.16
+  attachInkOutline(roofSpoiler, 18)
+  bodyGroup.add(roofSpoiler)
+
+  // 2. Sculpted Crimson Integrated Ducktail Lip cresting above the taillight channel
+  const ducktailLip = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => tailX(z) - 0.022,
+      (z) => 0.195 + 0.035 * z * z,
+      (z) => 0.228 + 0.045 * z * z,
+      -0.68,
+      0.68,
+      -0.065,
+      20
+    ),
+    rossoPaint
+  )
+  bodyGroup.add(ducktailLip)
+
+  // 3. Full-Width Recessed Gloss-Black Taillight Channel (signature Purosangue horizontal rear band)
+  const tailChannel = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => tailX(z) - 0.014,
+      (z) => 0.115 + 0.03 * z * z,
+      (z) => 0.198 + 0.035 * z * z,
+      -0.71,
+      0.71,
+      -0.06,
+      22
+    ),
+    lampHousingMat
+  )
+  bodyGroup.add(tailChannel)
+
+  // Bright Silver Rear Center Emblem centered on the gloss-black taillight bridge
+  const rearEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.048, 0.034), pal.silver)
+  rearEmblem.position.set(tailX(0) - 0.022, 0.156, 0)
+  bodyGroup.add(rearEmblem)
+
+  // 4. Recessed Rear License Plate Pocket + Crisp Euro License Plate
+  const platePocket = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => tailX(z) - 0.010,
+      () => -0.145,
+      () => -0.015,
+      -0.27,
+      0.27,
+      -0.05,
+      10
+    ),
+    lampHousingMat
+  )
+  bodyGroup.add(platePocket)
+
+  const rearPlate = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => tailX(z) - 0.018,
+      () => -0.115,
+      () => -0.042,
+      -0.20,
+      0.20,
+      -0.012,
+      8
+    ),
+    plateWhiteMat
+  )
+  bodyGroup.add(rearPlate)
+
+  // 5. Wrap-Around Carbon-Fiber Rear Venturi Diffuser + Central F1 Red LED Rain Light
+  const rearDiffuser = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => tailX(z) - 0.020,
+      () => -0.355,
+      (z) => -0.185 - 0.04 * z * z,
+      -0.72,
+      0.72,
+      -0.14,
+      22
+    ),
+    carbonMat
+  )
   bodyGroup.add(rearDiffuser)
 
-  for (const signZ of [-1, 1]) {
-    // Rear-facing tapered red lamp bar, mounted just beyond the tail cap.
-    const tailHousing = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.105, 0.34), lampHousingMat)
-    tailHousing.position.set(-2.32, 0.105, signZ * 0.47)
-    bodyGroup.add(tailHousing)
-    const tailLed = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.058, 0.285), tailLampMat)
-    tailLed.position.set(-2.329, 0.11, signZ * 0.47)
-    bodyGroup.add(tailLed)
+  // Central vertical F1-style rear fog / rain light in the diffuser center
+  const f1RainLight = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.072, 0.026), tailLampMat)
+  f1RainLight.position.set(tailX(0) - 0.028, -0.275, 0)
+  bodyGroup.add(f1RainLight)
 
-    for (const zTip of [0.44, 0.58]) {
-      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.14, 14), pal.silver)
+  // Six vertical carbon diffuser aero strakes
+  for (const zFin of [-0.36, -0.22, -0.09, 0.09, 0.22, 0.36]) {
+    const strake = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.018), pal.slate)
+    strake.position.set(tailX(zFin) + 0.04, -0.31, zFin)
+    bodyGroup.add(strake)
+  }
+
+  for (const signZ of [-1, 1]) {
+    // Twin Purosangue / 296-style glowing red horizontal LED taillight blades per side
+    const zOuterMin = signZ > 0 ? 0.47 : -0.70
+    const zOuterMax = signZ > 0 ? 0.70 : -0.47
+    const outerTailLed = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => tailX(z) - 0.024,
+        (z) => 0.142 + 0.03 * z * z,
+        (z) => 0.178 + 0.035 * z * z,
+        zOuterMin,
+        zOuterMax,
+        -0.022,
+        10
+      ),
+      tailLampMat
+    )
+    bodyGroup.add(outerTailLed)
+
+    const zInnerMin = signZ > 0 ? 0.24 : -0.43
+    const zInnerMax = signZ > 0 ? 0.43 : -0.24
+    const innerTailLed = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => tailX(z) - 0.024,
+        (z) => 0.142 + 0.03 * z * z,
+        (z) => 0.174 + 0.035 * z * z,
+        zInnerMin,
+        zInnerMax,
+        -0.022,
+        8
+      ),
+      tailLampMat
+    )
+    bodyGroup.add(innerTailLed)
+
+    // Lower slim horizontal red reflector strip framing the rear bumper
+    const zRefMin = signZ > 0 ? 0.44 : -0.68
+    const zRefMax = signZ > 0 ? 0.68 : -0.44
+    const rearReflector = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => tailX(z) - 0.022,
+        () => -0.155,
+        () => -0.136,
+        zRefMin,
+        zRefMax,
+        -0.016,
+        8
+      ),
+      tailLampMat
+    )
+    bodyGroup.add(rearReflector)
+
+    // Vertical dark rear-corner bumper air-curtain extractor vents
+    const zVentMin = signZ > 0 ? 0.64 : -0.71
+    const zVentMax = signZ > 0 ? 0.71 : -0.64
+    const cornerVent = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => tailX(z) - 0.016,
+        () => -0.12,
+        () => 0.06,
+        zVentMin,
+        zVentMax,
+        -0.03,
+        4
+      ),
+      lampHousingMat
+    )
+    bodyGroup.add(cornerVent)
+
+    // Quad hollow-bore brushed-steel exhaust tips (outer titanium barrel + recessed black exhaust bore)
+    for (const zTip of [0.46, 0.59]) {
+      const xTip = tailX(zTip) - 0.03
+      const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.14, 16), pal.silver)
       tip.rotation.z = Math.PI / 2
-      tip.position.set(-2.34, -0.28, signZ * zTip)
-      attachInkOutline(tip, 16)
+      tip.position.set(xTip, -0.275, signZ * zTip)
+      attachInkOutline(tip, 18)
       bodyGroup.add(tip)
+
+      const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.02, 14), exhaustBoreMat)
+      bore.rotation.z = Math.PI / 2
+      bore.position.set(xTip - 0.063, -0.275, signZ * zTip)
+      bodyGroup.add(bore)
     }
   }
 
