@@ -13,6 +13,8 @@ interface BodyStation {
   wMid: number
   wBelt: number
   wRoof: number
+  /** Optional parabolic plan-view sweepback toward the outer edges (rounds nose/tail in X-Z) */
+  xSweep?: number
 }
 
 /**
@@ -25,6 +27,8 @@ function buildLoftedShell(stations: BodyStation[], openUnderbody = false): THREE
   const indices: number[] = []
 
   for (const s of stations) {
+    const maxW = Math.max(s.wBot, s.wMid, s.wBelt, s.wRoof, 0.01)
+    const sweep = s.xSweep ?? 0
     const loop: [number, number][] = [
       [s.yBot, 0],
       [s.yBot, s.wBot],
@@ -38,7 +42,8 @@ function buildLoftedShell(stations: BodyStation[], openUnderbody = false): THREE
       [s.yBot, 0],
     ]
     for (const [y, z] of loop) {
-      positions.push(s.x, y, z)
+      const vx = s.x - sweep * Math.pow(z / maxW, 2)
+      positions.push(vx, y, z)
     }
   }
 
@@ -75,27 +80,53 @@ function buildLoftedShell(stations: BodyStation[], openUnderbody = false): THREE
   return geo
 }
 
-function buildCurvedStrip(
-  xApex: number,
-  sweep: number,
-  yBot: number,
-  yTop: number,
+/**
+ * Builds a solid 3D curved fascia ribbon following a custom X(z) nose profile
+ * and variable top/bottom Y(z) curves, with real extrusion depth so it never
+ * clips or looks paper-thin from oblique camera angles.
+ */
+function buildCurvedRibbon(
+  xFn: (z: number) => number,
+  yBotFn: (z: number) => number,
+  yTopFn: (z: number) => number,
   zMin: number,
   zMax: number,
-  segs = 14
+  depth = 0.025,
+  segs = 18
 ): THREE.BufferGeometry {
   const pos: number[] = []
   const idx: number[] = []
-  const maxAbs = Math.max(Math.abs(zMin), Math.abs(zMax), 0.01)
+  // 4 vertices per slice: [0: frontBot, 1: frontTop, 2: backTop, 3: backBot]
   for (let i = 0; i <= segs; i++) {
     const z = zMin + (i / segs) * (zMax - zMin)
-    const x = xApex - sweep * Math.pow(z / maxAbs, 2)
-    pos.push(x, yBot, z, x, yTop, z)
+    const xf = xFn(z)
+    const xb = xf - depth
+    const yb = yBotFn(z)
+    const yt = yTopFn(z)
+    pos.push(
+      xf, yb, z,
+      xf, yt, z,
+      xb, yt, z,
+      xb, yb, z
+    )
     if (i < segs) {
-      const a = i * 2
-      idx.push(a, a + 1, a + 3, a, a + 3, a + 2)
+      const a = i * 4
+      const b = (i + 1) * 4
+      // Front face
+      idx.push(a + 0, a + 1, b + 1, a + 0, b + 1, b + 0)
+      // Top face
+      idx.push(a + 1, a + 2, b + 2, a + 1, b + 2, b + 1)
+      // Back face
+      idx.push(a + 2, a + 3, b + 3, a + 2, b + 3, b + 2)
+      // Bottom face
+      idx.push(a + 3, a + 0, b + 0, a + 3, b + 0, b + 3)
     }
   }
+  // End caps
+  const last = segs * 4
+  idx.push(0, 3, 2, 0, 2, 1)
+  idx.push(last + 0, last + 1, last + 2, last + 0, last + 2, last + 3)
+
   const geo = new THREE.BufferGeometry()
   geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
   geo.setIndex(idx)
@@ -204,23 +235,26 @@ export function buildTeslaBodyAndCabin(
   })
   parts.materials.push(rossoPaint, carbonMat, glassMat)
 
-  // Lower sculpted crimson body with a long hood and flared fenders
+  // Lower sculpted crimson body with a long hood, flared fenders and rounded Purosangue nose
   const lowerStations: BodyStation[] = [
-    { x: -2.32, yBot: -0.24, yMid: 0.04, yBelt: 0.25, yRoof: 0.26, wBot: 0.68, wMid: 0.80, wBelt: 0.76, wRoof: 0.62 },
+    { x: -2.32, yBot: -0.24, yMid: 0.04, yBelt: 0.25, yRoof: 0.26, wBot: 0.68, wMid: 0.80, wBelt: 0.76, wRoof: 0.62, xSweep: 0.06 },
     { x: -1.96, yBot: -0.34, yMid: 0.04, yBelt: 0.31, yRoof: 0.32, wBot: 0.86, wMid: 0.95, wBelt: 0.90, wRoof: 0.74 },
     // Pull the lower body inward over each wheel center to leave a clean arch
     // clearance instead of intersecting the tire sidewalls.
-    { x: -1.42, yBot: -0.36, yMid: 0.05, yBelt: 0.33, yRoof: 0.34, wBot: 0.74, wMid: 0.76, wBelt: 0.84, wRoof: 0.76 },
+    { x: -1.42, yBot: -0.36, yMid: 0.05, yBelt: 0.33, yRoof: 0.34, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.76 },
     { x: -0.65, yBot: -0.38, yMid: 0.02, yBelt: 0.29, yRoof: 0.30, wBot: 0.86, wMid: 0.92, wBelt: 0.88, wRoof: 0.74 },
     { x: 0.28, yBot: -0.38, yMid: 0.02, yBelt: 0.27, yRoof: 0.28, wBot: 0.86, wMid: 0.92, wBelt: 0.88, wRoof: 0.74 },
     { x: 0.86, yBot: -0.37, yMid: 0.04, yBelt: 0.26, yRoof: 0.28, wBot: 0.88, wMid: 0.95, wBelt: 0.90, wRoof: 0.72 },
-    { x: 1.40, yBot: -0.36, yMid: 0.05, yBelt: 0.25, yRoof: 0.27, wBot: 0.74, wMid: 0.76, wBelt: 0.83, wRoof: 0.68 },
-    { x: 1.96, yBot: -0.34, yMid: -0.02, yBelt: 0.16, yRoof: 0.18, wBot: 0.84, wMid: 0.90, wBelt: 0.82, wRoof: 0.58 },
-    { x: 2.24, yBot: -0.33, yMid: -0.10, yBelt: 0.06, yRoof: 0.08, wBot: 0.74, wMid: 0.80, wBelt: 0.72, wRoof: 0.48 },
-    { x: 2.34, yBot: -0.32, yMid: -0.15, yBelt: -0.02, yRoof: 0.00, wBot: 0.60, wMid: 0.66, wBelt: 0.58, wRoof: 0.34 },
+    { x: 1.40, yBot: -0.36, yMid: 0.05, yBelt: 0.25, yRoof: 0.27, wBot: 0.74, wMid: 0.78, wBelt: 0.85, wRoof: 0.68 },
+    // Smooth, multi-station rounded clamshell hood and sculpted Purosangue front nose
+    { x: 1.76, yBot: -0.35, yMid: 0.02, yBelt: 0.21, yRoof: 0.24, wBot: 0.84, wMid: 0.90, wBelt: 0.85, wRoof: 0.64, xSweep: 0.04 },
+    { x: 2.04, yBot: -0.34, yMid: -0.03, yBelt: 0.13, yRoof: 0.17, wBot: 0.80, wMid: 0.86, wBelt: 0.79, wRoof: 0.56, xSweep: 0.09 },
+    { x: 2.24, yBot: -0.33, yMid: -0.08, yBelt: 0.05, yRoof: 0.09, wBot: 0.70, wMid: 0.76, wBelt: 0.68, wRoof: 0.44, xSweep: 0.13 },
+    { x: 2.35, yBot: -0.32, yMid: -0.12, yBelt: -0.01, yRoof: 0.02, wBot: 0.52, wMid: 0.58, wBelt: 0.50, wRoof: 0.28, xSweep: 0.11 },
+    { x: 2.385, yBot: -0.30, yMid: -0.14, yBelt: -0.04, yRoof: -0.02, wBot: 0.28, wMid: 0.34, wBelt: 0.28, wRoof: 0.14, xSweep: 0.05 },
   ]
   const lowerBody = new THREE.Mesh(buildLoftedShell(lowerStations, true), rossoPaint)
-  attachInkOutline(lowerBody, 28)
+  attachInkOutline(lowerBody, 34)
   bodyGroup.add(lowerBody)
 
   // Tapered Fastback Greenhouse (Flush Dark Tinted Glass + Sleek Carbon-Fiber Roof Cap!)
@@ -244,70 +278,208 @@ export function buildTeslaBodyAndCabin(
   const carbonRoof = new THREE.Mesh(buildLoftedShell(roofStations), carbonMat)
   bodyGroup.add(carbonRoof)
 
-  // Gloss-black wheel-arch flares and lower rocker skirts
+  // Gloss-black wheel-arch flares (seated flush against fenders) and lower rocker skirts
   for (const signZ of [-1, 1]) {
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.10, 0.08), carbonMat)
-    skirt.position.set(-0.01, -0.37, signZ * 0.90)
+    skirt.position.set(-0.01, -0.37, signZ * 0.88)
     bodyGroup.add(skirt)
 
-    for (const [ax, rArch] of [[1.40, 0.42], [-1.42, 0.44]]) {
-      const arch = new THREE.Mesh(new THREE.TorusGeometry(rArch, 0.048, 8, 22, Math.PI), carbonMat)
-      arch.position.set(ax, -0.34, signZ * 0.96)
+    for (const [ax, rArch] of [[1.40, 0.415], [-1.42, 0.435]]) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(rArch, 0.046, 10, 26, Math.PI), carbonMat)
+      arch.position.set(ax, -0.34, signZ * 0.895)
       bodyGroup.add(arch)
     }
 
     // Sculpted wing mirrors on the front doors.
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.14), carbonMat)
-    mirror.position.set(0.54, 0.31, signZ * 0.92)
+    mirror.position.set(0.54, 0.31, signZ * 0.90)
     attachInkOutline(mirror, 16)
     bodyGroup.add(mirror)
-
   }
 
-  // Curved nose, slim DRLs, split headlights and lower cooling intake
+  // Sculpted Purosangue Front Fascia: Hammerhead Brow, Boomerang DRLs, Split Lower Projectors & Wide Mesh Grille
   const tailLampMat = new THREE.MeshBasicMaterial({ color: 0xe51d35, side: THREE.DoubleSide, toneMapped: false })
-  const lampHousingMat = new THREE.MeshStandardMaterial({ color: 0x111821, metalness: 0.35, roughness: 0.3, side: THREE.DoubleSide })
-  parts.materials.push(tailLampMat, lampHousingMat)
+  const drlMat = new THREE.MeshBasicMaterial({ color: 0xf4f8ff, side: THREE.DoubleSide, toneMapped: false })
+  const projectorMat = new THREE.MeshBasicMaterial({ color: 0xdff2ff, side: THREE.DoubleSide, toneMapped: false })
+  const badgeGoldMat = new THREE.MeshStandardMaterial({ color: 0xf4c41c, metalness: 0.45, roughness: 0.25 })
+  const lampHousingMat = new THREE.MeshStandardMaterial({ color: 0x0f141c, metalness: 0.35, roughness: 0.28, side: THREE.DoubleSide })
+  const grilleMeshMat = new THREE.MeshStandardMaterial({ color: 0x141820, metalness: 0.4, roughness: 0.45, side: THREE.DoubleSide })
+  parts.materials.push(tailLampMat, drlMat, projectorMat, badgeGoldMat, lampHousingMat, grilleMeshMat)
 
-  // 1. Curved Recessed Black Hammerhead Brow Channel wrapping seamlessly across the nose
-  bodyGroup.add(new THREE.Mesh(buildCurvedStrip(2.335, 0.12, -0.030, 0.006, -0.54, 0.54), carbonMat))
+  // Shared parabolic nose curve matching the lofted front body surface across z in [-0.74, +0.74]
+  const noseX = (z: number) => 2.390 - 0.47 * z * z
 
-  // Swept LED running-light blades and recessed projector headlights
+  // 1. Full-Width Recessed Gloss-Black Hammerhead Brow Channel (sweeps up into outer fender aero pockets)
+  const browChannel = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => noseX(z) + 0.018,
+      (z) => -0.028 + 0.085 * z * z,
+      (z) => 0.004 + 0.145 * z * z,
+      -0.73,
+      0.73,
+      0.06,
+      24
+    ),
+    lampHousingMat
+  )
+  bodyGroup.add(browChannel)
+
+  // 2. Signature Swept Boomerang / Claw LED DRLs + Upper Fender Air-Curtain Pockets (left & right)
   for (const signZ of [-1, 1]) {
-    // Swept-back black headlight housing pocket + crisp glowing white DRL strip rising into fender
-    // Flush, swept headlamp pockets follow the hood loft. The lens sits only a
-    // few millimetres above the paint instead of floating beyond the nose.
-    const hoodYAt = (x: number) => {
-      const station = lowerStations.findIndex((entry, index) => index < lowerStations.length - 1 && x >= entry.x && x <= lowerStations[index + 1].x)
-      const left = lowerStations[Math.max(0, station)]
-      const right = lowerStations[Math.min(lowerStations.length - 1, Math.max(0, station) + 1)]
-      const t = THREE.MathUtils.clamp((x - left.x) / Math.max(0.001, right.x - left.x), 0, 1)
-      return THREE.MathUtils.lerp(left.yRoof, right.yRoof, t)
-    }
-    const addFlushHoodQuad = (corners: [number, number][], offset: number, material: THREE.Material) => {
-      const geometry = new THREE.BufferGeometry()
-      const points = corners.map(([x, z]) => [x, hoodYAt(x) + offset, signZ * z])
-      geometry.setAttribute("position", new THREE.Float32BufferAttribute(points.flat(), 3))
-      geometry.setIndex([0, 1, 2, 0, 2, 3])
-      geometry.computeVertexNormals()
-      bodyGroup.add(new THREE.Mesh(geometry, material))
-    }
+    const zStart = signZ > 0 ? 0.30 : -0.73
+    const zEnd = signZ > 0 ? 0.73 : -0.30
 
-    // Keep only the subtle inset pocket; the bright hood streaks are omitted.
-    addFlushHoodQuad([[2.25, 0.245], [2.20, 0.292], [1.91, 0.558], [1.95, 0.493]], 0.002, lampHousingMat)
+    // Crisp lower LED DRL blade sweeping out of the brow channel and flicking up along the fender
+    const lowerDrl = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => noseX(z) + 0.028,
+        (z) => -0.018 + 0.102 * z * z,
+        (z) => -0.004 + 0.114 * z * z,
+        zStart,
+        zEnd,
+        0.026,
+        14
+      ),
+      drlMat
+    )
+    bodyGroup.add(lowerDrl)
+
+    // Upper eyebrow DRL accent framing the top of the outer fender air-curtain slot
+    const zUpStart = signZ > 0 ? 0.44 : -0.74
+    const zUpEnd = signZ > 0 ? 0.74 : -0.44
+    const upperDrl = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => noseX(z) + 0.024,
+        (z) => 0.012 + 0.152 * z * z,
+        (z) => 0.023 + 0.162 * z * z,
+        zUpStart,
+        zUpEnd,
+        0.024,
+        12
+      ),
+      drlMat
+    )
+    bodyGroup.add(upperDrl)
   }
 
-  // Curved mid-bumper bridge separates the DRL slot from the lower grille
-  bodyGroup.add(new THREE.Mesh(buildCurvedStrip(2.368, 0.15, -0.115, -0.024, -0.70, 0.70), rossoPaint))
+  // 3. Yellow/Gold Nose Emblem centered on the overhanging hood tip above the brow slit
+  const noseBadge = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.012, 0.036), badgeGoldMat)
+  noseBadge.position.set(2.315, 0.048, 0)
+  noseBadge.rotation.z = -0.46
+  attachInkOutline(noseBadge, 20)
+  bodyGroup.add(noseBadge)
 
-  // 4. Curved wide gloss-black lower air dam and horizontal cooling slats
-  bodyGroup.add(new THREE.Mesh(buildCurvedStrip(2.352, 0.14, -0.305, -0.118, -0.66, 0.66), carbonMat))
-  for (let slat = 0; slat < 3; slat++) {
-    const ys = -0.275 + slat * 0.055
-    bodyGroup.add(new THREE.Mesh(buildCurvedStrip(2.362, 0.14, ys, ys + 0.012, -0.58, 0.58), pal.slate))
+  // 4. Sculpted Crimson Mid-Bumper Nose Bridge separating the upper brow/DRL layer from the wide lower grille
+  const midBridge = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => noseX(z) + 0.026,
+      (z) => -0.104 + 0.045 * z * z,
+      (z) => -0.026 + 0.085 * z * z,
+      -0.73,
+      0.73,
+      0.065,
+      24
+    ),
+    rossoPaint
+  )
+  bodyGroup.add(midBridge)
+
+  // 5. Wide Aggressive Gloss-Black Lower Trapezoidal Grille & Flanking Side Air Intakes
+  const lowerGrilleBg = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => noseX(z) + 0.018,
+      () => -0.312,
+      (z) => -0.102 + 0.042 * z * z,
+      -0.72,
+      0.72,
+      0.06,
+      24
+    ),
+    grilleMeshMat
+  )
+  bodyGroup.add(lowerGrilleBg)
+
+  // Subtle dark-graphite horizontal radiator mesh bars across the wide center opening
+  for (let row = 0; row < 4; row++) {
+    const ys = -0.285 + row * 0.046
+    const slat = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => noseX(z) + 0.023,
+        () => ys,
+        () => ys + 0.008,
+        -0.42,
+        0.42,
+        0.014,
+        16
+      ),
+      pal.slate
+    )
+    bodyGroup.add(slat)
   }
-  // 5. Curved carbon lower front splitter lip
-  bodyGroup.add(new THREE.Mesh(buildCurvedStrip(2.375, 0.16, -0.335, -0.305, -0.74, 0.74), carbonMat))
+
+  // Bright silver center grille emblem
+  const grilleEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.052, 0.034), pal.silver)
+  grilleEmblem.position.set(noseX(0) + 0.027, -0.195, 0)
+  bodyGroup.add(grilleEmblem)
+
+  // 6. Side Air Intake Details: Split Lower Dual-Projector LED Headlights & Sculpted Crimson Cheek Blades
+  for (const signZ of [-1, 1]) {
+    // Vertical intake divider strake separating the center radiator grille from each side intake
+    const zDiv = signZ * 0.42
+    const divider = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.21, 0.024), carbonMat)
+    divider.position.set(noseX(zDiv) + 0.021, -0.205, zDiv)
+    divider.rotation.y = -signZ * 0.36
+    bodyGroup.add(divider)
+
+    // Recessed lower dual-projector main LED headlamp module inside upper outer corner of side intake
+    const zProjMin = signZ > 0 ? 0.46 : -0.66
+    const zProjMax = signZ > 0 ? 0.66 : -0.46
+    const lowerHeadlamp = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => noseX(z) + 0.025,
+        () => -0.145,
+        () => -0.112,
+        zProjMin,
+        zProjMax,
+        0.02,
+        8
+      ),
+      projectorMat
+    )
+    bodyGroup.add(lowerHeadlamp)
+
+    // Sculpted crimson lower cheek aero scoop framing the bottom of each side intake
+    const zCheekMin = signZ > 0 ? 0.42 : -0.73
+    const zCheekMax = signZ > 0 ? 0.73 : -0.42
+    const cheekScoop = new THREE.Mesh(
+      buildCurvedRibbon(
+        (z) => noseX(z) + 0.031,
+        () => -0.312,
+        (z) => -0.268 + 0.025 * Math.pow(Math.abs(z) - 0.42, 2),
+        zCheekMin,
+        zCheekMax,
+        0.045,
+        10
+      ),
+      rossoPaint
+    )
+    bodyGroup.add(cheekScoop)
+  }
+
+  // 7. Curved Carbon-Fiber Front Chin Splitter Lip wrapping cleanly around the lower nose
+  const frontSplitter = new THREE.Mesh(
+    buildCurvedRibbon(
+      (z) => noseX(z) + 0.034,
+      () => -0.344,
+      () => -0.312,
+      -0.74,
+      0.74,
+      0.088,
+      24
+    ),
+    carbonMat
+  )
+  bodyGroup.add(frontSplitter)
 
   // Rear Carbon Aero Diffuser, Integrated Roof Lip Spoiler, Twin Red LED Taillights & Quad Exhausts
   const rearDiffuser = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 1.34), carbonMat)
