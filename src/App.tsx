@@ -26,65 +26,71 @@ export function App() {
   return (
     <ThemeProvider defaultTheme="system" storageKey="that-explains-it-theme">
       <TooltipProvider delayDuration={150}>
-        <SidebarProvider defaultOpen={true}>
-          <div className="flex min-h-screen w-full bg-background text-foreground">
-            {/* Vertical Navigation Sidebar */}
-            <AppSidebar
-              currentView={currentView}
-              onNavigate={setCurrentView}
-              activeMachine={activeMachine}
+        {currentView === "landing" ? (
+          /* True Standalone Landing Page (No App Sidebar or Chrome) */
+          <div className="min-h-screen w-full bg-background text-foreground flex flex-col">
+            <LandingPage
+              onExploreMechanisms={() => setCurrentView("home")}
               onSelectMachine={handleSelectMachine}
+              onNavigate={setCurrentView}
+              onOpenCommand={() => setCommandOpen(true)}
             />
-
-            {/* Main Application Inset */}
-            <SidebarInset className="flex flex-col flex-1 min-w-0 overflow-x-hidden">
-              <AppHeader
+          </div>
+        ) : (
+          /* Interactive Engineering Workbench Shell with Sidebar & App Header */
+          <SidebarProvider defaultOpen={true}>
+            <div className="flex min-h-screen w-full bg-background text-foreground">
+              {/* Vertical Navigation Sidebar */}
+              <AppSidebar
                 currentView={currentView}
                 onNavigate={setCurrentView}
                 activeMachine={activeMachine}
                 onSelectMachine={handleSelectMachine}
-                onOpenCommand={() => setCommandOpen(true)}
               />
 
-              <main className="flex-1 w-full overflow-y-auto">
-                {currentView === "landing" && (
-                  <LandingPage
-                    onExploreMechanisms={() => setCurrentView("home")}
-                    onSelectMachine={handleSelectMachine}
-                  />
-                )}
+              {/* Main Application Inset */}
+              <SidebarInset className="flex flex-col flex-1 min-w-0 overflow-x-hidden">
+                <AppHeader
+                  currentView={currentView}
+                  onNavigate={setCurrentView}
+                  activeMachine={activeMachine}
+                  onSelectMachine={handleSelectMachine}
+                  onOpenCommand={() => setCommandOpen(true)}
+                />
 
-                {currentView === "home" && (
-                  <HomePage
-                    onSelectMachine={handleSelectMachine}
-                    activeMachineId={activeMachine.id}
-                  />
-                )}
+                <main className="flex-1 w-full overflow-y-auto">
+                  {currentView === "home" && (
+                    <HomePage
+                      onSelectMachine={handleSelectMachine}
+                      activeMachineId={activeMachine.id}
+                    />
+                  )}
 
-                {currentView === "mechanism" && (
-                  <MechanismStage
-                    key={activeMachine.id}
-                    machine={activeMachine}
-                    onNavigateHome={() => setCurrentView("home")}
-                  />
-                )}
+                  {currentView === "mechanism" && (
+                    <MechanismStage
+                      key={activeMachine.id}
+                      machine={activeMachine}
+                      onNavigateHome={() => setCurrentView("home")}
+                    />
+                  )}
 
-                {currentView === "settings" && <SettingsPage />}
-              </main>
-            </SidebarInset>
-          </div>
+                  {currentView === "settings" && <SettingsPage />}
+                </main>
+              </SidebarInset>
+            </div>
+          </SidebarProvider>
+        )}
 
-          {/* Quick Command Palette */}
-          <CommandPalette
-            open={commandOpen}
-            onOpenChange={setCommandOpen}
-            onNavigate={setCurrentView}
-            onSelectMachine={handleSelectMachine}
-          />
+        {/* Global Quick Command Palette (accessible everywhere via ⌘K) */}
+        <CommandPalette
+          open={commandOpen}
+          onOpenChange={setCommandOpen}
+          onNavigate={setCurrentView}
+          onSelectMachine={handleSelectMachine}
+        />
 
-          {/* Sonner Toast Notifications */}
-          <Toaster position="bottom-right" />
-        </SidebarProvider>
+        {/* Sonner Toast Notifications */}
+        <Toaster position="bottom-right" />
       </TooltipProvider>
     </ThemeProvider>
   )
