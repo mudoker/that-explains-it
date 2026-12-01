@@ -186,6 +186,7 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     ],
     parts: [
       { id: "vesa-stand", name: "Articulated VESA 100×100 Stand", material: "Cast Aluminum / Steel Spring", count: 1, role: "Ergonomic Height, Tilt & Counterbalance", massKg: 1.9 },
+      { id: "rear-chassis", name: "Rear Thermal Chassis & OSD Joystick", material: "Matte ABS / Louvered Vents / Steel Frame", count: 1, role: "Rear Structural Enclosure, Exhaust Vents & 5-Way OSD Control", massKg: 0.9 },
       { id: "tcon-psu", name: "PSU Power Board & 4K T-CON Scaler PCB", material: "FR-4 PCB / Copper Toroid / FPC", count: 2, role: "Power Conversion & 4K Timing Control", massKg: 0.7 },
       { id: "led-backlight", name: "24-Emitter Edge-Lit LED Backlight Array", material: "InGaN Blue LEDs + Phosphor", count: 24, role: "Uniform White Illumination Source", massKg: 0.5 },
       { id: "lgp-diffuser", name: "PMMA Light Guide Plate & BEF Prism", material: "Optical Acrylic / Micro-Prism Film", count: 2, role: "Edge-to-Plane Light Spreading", massKg: 0.9 },

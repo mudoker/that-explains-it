@@ -110,6 +110,7 @@ export function buildMonitorStandAndElectronics(
   attachInkOutline(osdStick, 16)
   rearShellGroup.add(osdStick)
 
+  tagPart(parts, "rear-chassis", rearShellGroup)
   parts.cutawayShells.push(rearShellGroup)
   parts.explodables.push({
     mesh: rearShellGroup,
