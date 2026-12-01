@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ChevronLeft, ChevronRight, Atom, Sigma } from "lucide-react"
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Atom, Sigma } from "lucide-react"
 import type { MachineDefinition } from "@/types/machine"
 import { playMechanicalClick } from "@/lib/audio"
 import { MathFormula } from "@/components/ui/math-formula"
@@ -32,6 +32,7 @@ function StepConnectorArrow() {
 
 export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: HowItWorksStepsProps) {
   const [pageState, setPageState] = React.useState({ machineId: machine.id, page: 0 })
+  const [isCollapsed, setIsCollapsed] = React.useState(false)
   const page = pageState.machineId === machine.id ? pageState.page : 0
   const setPage = (next: number | ((prev: number) => number)) =>
     setPageState((p) => ({
@@ -60,18 +61,52 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
   return (
     <section id="sec-how-it-works" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            playMechanicalClick()
+            setIsCollapsed((c) => !c)
+          }}
+          className="flex items-center gap-2 text-left cursor-pointer group"
+          aria-expanded={!isCollapsed}
+        >
           <span className="rounded-sm border border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
             § 1.2
           </span>
-          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
+          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)] group-hover:text-[var(--iso-claude-orange-hover)] transition-colors">
             Step-by-Step: How It Works
           </h2>
-        </div>
-        <span className="font-mono text-[10px] text-[var(--ink-muted)]">Hover or click to highlight in 3D</span>
+          <span className="rounded-xs border border-[var(--border-medium)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--ink-secondary)]">
+            {steps.length} steps · {totalPages}p
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            playMechanicalClick()
+            setIsCollapsed((c) => !c)
+          }}
+          className="btn-tactile py-0.5 px-2 font-mono text-[10px] font-bold shrink-0"
+          aria-label={isCollapsed ? "Expand How It Works steps" : "Collapse How It Works steps"}
+        >
+          {isCollapsed ? (
+            <>
+              <span>Expand</span>
+              <ChevronDown className="size-3.5" />
+            </>
+          ) : (
+            <>
+              <span>Collapse</span>
+              <ChevronUp className="size-3.5" />
+            </>
+          )}
+        </button>
       </div>
 
-      <div className="flex flex-col">
+      {!isCollapsed && (
+        <>
+          <div className="flex flex-col">
         {visibleSteps.map((s, idx) => {
           const active = highlightedPartId === s.partId
           return (
@@ -200,6 +235,8 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
             <ChevronRight className="size-3.5" />
           </button>
         </div>
+      )}
+        </>
       )}
     </section>
   )
