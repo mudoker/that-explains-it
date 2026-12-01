@@ -1,5 +1,5 @@
 import * as React from "react"
-import { BookOpen, Layers, HelpCircle, SlidersHorizontal, Wrench } from "lucide-react"
+import { BookOpen, HelpCircle } from "lucide-react"
 import type { AssemblyMode, MachineDefinition, ViewMode } from "@/types/machine"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { MechanismCanvas } from "./MechanismCanvas"
@@ -23,7 +23,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
   const [isPaused, setIsPaused] = React.useState(false)
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
   const [activeFailureId, setActiveFailureId] = React.useState<string | null>(null)
-  const [activeTab, setActiveTab] = React.useState<"folio" | "plates" | "quiz" | "sandbox" | "specs">("folio")
+  const [activeTab, setActiveTab] = React.useState<"folio" | "quiz">("folio")
 
   const [cameraPreset, setCameraPreset] = React.useState<CameraPresetId | null>("iso")
   const [autoRotate, setAutoRotate] = React.useState(false)
@@ -105,10 +105,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
         <div className="flex items-center gap-1.5 overflow-x-auto py-1 shrink-0">
           {[
             { id: "folio" as const, label: "Manual", icon: BookOpen },
-            { id: "plates" as const, label: "Fig Plates", icon: Layers },
             { id: "quiz" as const, label: `Quiz (${activeQuiz.length})`, icon: HelpCircle },
-            { id: "sandbox" as const, label: "Sandbox", icon: SlidersHorizontal },
-            { id: "specs" as const, label: "BOM", icon: Wrench },
           ].map((tab) => {
             const Icon = tab.icon
             return (
@@ -202,17 +199,12 @@ export function MechanismStage({ machine }: MechanismStageProps) {
                 inputs={inputs}
                 isBroken={isBroken}
                 activeFailureId={activeFailureId}
-                cycleDegree={cycleDegree}
                 highlightedPartId={highlightedPartId}
                 metricResult={metricResult}
                 onInputChange={(id, val) => setInputs((p) => ({ ...p, [id]: val }))}
                 onSelectPart={setHighlightedPartId}
-                onSeekAngle={(deg) => {
-                  setIsPaused(true)
-                  setScrubAngle(deg)
-                }}
                 onSelectFailure={handleSelectFailure}
-                onOpenTab={(tab) => setActiveTab(tab)}
+                onOpenQuiz={() => setActiveTab("quiz")}
               />
             ) : (
               <TextbookTabs

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, HelpCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2 } from "lucide-react"
 import type { MachineDefinition } from "@/types/machine"
 import { playFailureWarning, playModeSwitch } from "@/lib/audio"
 
@@ -7,7 +7,6 @@ interface FailureModeCardProps {
   isBroken: boolean
   activeFailureId: string | null
   onSelectFailure: (failureId: string | null) => void
-  onOpenQuiz: () => void
 }
 
 export function FailureModeCard({
@@ -15,7 +14,6 @@ export function FailureModeCard({
   isBroken,
   activeFailureId,
   onSelectFailure,
-  onOpenQuiz,
 }: FailureModeCardProps) {
   const modes = machine.failureModes ?? []
   const activeFm = modes.find((f) => f.id === activeFailureId)
@@ -97,16 +95,6 @@ export function FailureModeCard({
           <span className="font-mono text-[11px] text-[var(--ink-secondary)]">
             {activeFm ? activeFm.solverImpact : machine.breakScenario.solverImpact}
           </span>
-          <button
-            onClick={() => {
-              playModeSwitch()
-              onOpenQuiz()
-            }}
-            className="btn-tactile btn-tactile-primary py-1 px-2.5 text-xs font-bold shrink-0 ml-2"
-          >
-            <HelpCircle className="size-3.5" />
-            <span>Quiz →</span>
-          </button>
         </div>
       </div>
     </section>
