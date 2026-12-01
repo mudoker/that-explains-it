@@ -85,7 +85,6 @@ export function TextbookManual({
             { id: "sec-principle", label: "§1.1 Principle" },
             { id: "sec-how-it-works", label: "§1.2 How It Works" },
             { id: "sec-equations", label: "§1.4 Live Equations" },
-            { id: "sec-minilab", label: "§1.5 Live Lab" },
             { id: "sec-failure", label: "§1.6 Fault Modes" },
             { id: "sec-quiz", label: "§1.7 Quiz" },
           ].map((s) => (
@@ -218,6 +217,11 @@ export function TextbookManual({
                     onChange={(e) => onInputChange(inp.id, Number(e.target.value))}
                     className="w-full cursor-pointer accent-[var(--iso-claude-orange)]"
                   />
+                  <div className="flex justify-between font-mono text-[9px] text-[var(--ink-muted)]">
+                    <span>Min {inp.min}{inp.unit}</span>
+                    <span>Nom {inp.defaultVal}{inp.unit}</span>
+                    <span>Max {inp.max}{inp.unit}</span>
+                  </div>
                 </div>
               )
             })}
@@ -298,49 +302,6 @@ export function TextbookManual({
               </div>
             )
           })}
-        </div>
-      </section>
-
-      {/* §1.5 INLINE PARAMETRIC MINI-LAB */}
-      <section id="sec-minilab" className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span className="rounded-sm border border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
-            § 1.5
-          </span>
-          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Interactive Parameter Lab</h2>
-        </div>
-
-        <div className="flex flex-col gap-3.5 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
-          {machine.inputs.map((inp) => (
-            <div key={inp.id} className="flex flex-col gap-1">
-              <div className="flex justify-between font-mono text-xs">
-                <span className="font-bold text-[var(--ink-primary)]">{inp.label}</span>
-                <span className="rounded-xs bg-[var(--tint-sand-orange)] border border-[var(--ink-primary)] px-1.5 py-0.5 font-bold text-[var(--ink-primary)]">
-                  {inputs[inp.id] ?? inp.defaultVal} {inp.unit}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={inp.min}
-                max={inp.max}
-                step={inp.step}
-                value={inputs[inp.id] ?? inp.defaultVal}
-                onChange={(e) => onInputChange(inp.id, Number(e.target.value))}
-                className="w-full cursor-pointer accent-[var(--iso-claude-orange)]"
-              />
-              <div className="flex justify-between font-mono text-[10px] text-[var(--ink-muted)]">
-                <span>Min: {inp.min}{inp.unit}</span>
-                <span>Nominal: {inp.defaultVal}{inp.unit}</span>
-                <span>Max: {inp.max}{inp.unit}</span>
-              </div>
-            </div>
-          ))}
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--border-hairline)] font-mono text-xs">
-            <span className="text-[var(--ink-muted)]">Solved {machine.heroMetric.label}:</span>
-            <span className="font-bold text-sm text-[var(--iso-claude-orange-hover)]">
-              {metricResult.formatted} {machine.heroMetric.unit} ({metricResult.state})
-            </span>
-          </div>
         </div>
       </section>
 
