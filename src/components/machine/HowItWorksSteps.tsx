@@ -1,7 +1,8 @@
 import * as React from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Atom, Sigma } from "lucide-react"
 import type { MachineDefinition } from "@/types/machine"
 import { playMechanicalClick } from "@/lib/audio"
+import { MathFormula } from "@/components/ui/math-formula"
 import { MACHINE_WALKTHROUGHS, type MechanismStep } from "./how-it-works-data"
 import { SMART_HOME_WALKTHROUGHS } from "./how-it-works-smart-home"
 import { FEATURED_WALKTHROUGHS } from "./how-it-works-featured"
@@ -100,10 +101,30 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
                     {s.stateBadge}
                   </span>
                 </div>
-                <div className="mt-2 grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
-                  <div>
+                <div className="mt-2 grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+                  <div className="flex flex-col gap-2">
                     <p className="text-xs font-semibold text-[var(--ink-primary)]">{s.plainSummary}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">{s.whatHappens}</p>
+                    <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">{s.whatHappens}</p>
+
+                    {s.formula && (
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-sm border border-[var(--ink-primary)]/35 bg-[var(--bg-stage)] px-2.5 py-1.5">
+                        <span className="inline-flex items-center gap-1 font-mono text-[9px] font-bold uppercase tracking-wider text-[var(--iso-claude-orange-hover)]">
+                          <Sigma className="size-3 shrink-0" />
+                          {s.formulaLabel ?? "Governing Law"}
+                        </span>
+                        <MathFormula
+                          latex={s.formula}
+                          className="text-xs font-semibold text-[var(--ink-primary)]"
+                        />
+                      </div>
+                    )}
+
+                    {s.physicsNote && (
+                      <div className="flex items-start gap-1.5 rounded-sm border-l-2 border-[var(--iso-claude-orange)] bg-[var(--bg-stage)]/65 px-2.5 py-1.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                        <Atom className="mt-0.5 size-3 shrink-0 text-[var(--iso-claude-orange-hover)]" />
+                        <span>{s.physicsNote}</span>
+                      </div>
+                    )}
                   </div>
                   <StepTechnicalSketch kind={getSketchKind(machine.id, s.partId, s.title)} step={s.step} label={s.partId.replaceAll("-", " ")} active={active}/>
                 </div>
