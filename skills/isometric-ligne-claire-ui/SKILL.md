@@ -7,15 +7,15 @@ description: Design and engineer complete interactive websites and web apps in t
 
 ## 1. Visual DNA & Design Philosophy
 
-This system blends Franco-Belgian Ligne Claire illustration (crisp, uniform dark-ink borders + flat, lively color fills) with tactile neo-editorial engineering manuals and interactive animated diagrams.
+This system blends Franco-Belgian Ligne Claire illustration (crisp, uniform dark-ink borders + flat, lively color fills) with tactile neo-editorial engineering manuals, interactive animated diagrams, and authentic physical textbooks.
 
 ### Core Visual Pillars
 
 - **Warm Drafting Paper, Never Sterile White or Blender Black**: Every canvas uses warm cream or ivory parchment (`#F7F3EA` / `#FAF7F0`) with subtle structural hairline borders—never clinical `#FFFFFF` or dark-mode glassmorphism.
-- **Uniform Ink Outlines (1.5px–2px)**: Every isometric object, floating pill badge, active button, and diagram connector is outlined in deep charcoal-navy ink (`#1A202C`). This is what creates the "inky, lively" punch.
+- **Uniform Ink Outlines (1.5px–2px)**: Every isometric object, floating pill badge, active button, and diagram connector is outlined in deep charcoal-navy ink (`#1A202C`). This creates the signature "inky, lively" technical manual punch.
 - **Flat Fills + Tactile Diagonal Hatching**: Instead of photorealistic gradients or blurry shadows, surfaces use 3-tone flat shading (lit top, midtone side, deep charcoal or hatched shadow face) plus 45° diagonal hatch stripes on technical cross-sections, growth blocks, and highlighted faces.
 - **Hard-Offset Tactile Shadows (2px 2px 0)**: Interactive pills, primary buttons, and floating diagram callouts use crisp, zero-blur ink offset shadows—making the UI feel like physical index cards, stamped labels, and mechanical switches.
-- **Kinetic Clarity (Mandatory Animation)**: Static diagrams are forbidden for core concepts. Every interactive stage must feature live, purposeful motion—traveling data packets, pulsing current dashes, isometric Z-axis assembly reveals, rising heat waves, or live load-meter surges—paired with explicit Play / Pause / Replay controls.
+- **Kinetic Clarity (Mandatory Animation)**: Static diagrams are forbidden for core concepts. Every interactive stage must feature live, purposeful motion—traveling data packets, reciprocating linkages, pulsing current dashes, isometric Z-axis assembly reveals, or live indicator sweeps—paired with explicit Play / Pause / Scrubber controls.
 
 ---
 
@@ -83,45 +83,67 @@ This system blends Franco-Belgian Ligne Claire illustration (crisp, uniform dark
 
 ---
 
-## 3. Original Layout Architecture (Left-Folio / Right-Stage)
+## 3. Minute Structural Details of Generated Models (The Anti-Generic Directive)
 
-To ensure your website feels distinct and educational rather than like a 3D modeling viewport:
+A model is **unacceptable** if it renders generic smooth blobs, blank boxes, or primitive cylinders. Every generated model must look like an authentic technical manual plate, packed with functional mechanical and structural micro-details:
 
-1. **No Permanent Left Sidebar Tree**: Navigation lives in a sleek Top Command Bar with a Slide-Over Curriculum / Index Sheet (`[≡ Index]` trigger).
-2. **Reversed Reading Flow (Left Folio $\rightarrow$ Right Full-Height Stage)**: Users read left-to-right. Place the Narrative, Controls & Code Folio on the **LEFT (37–40%)** and the Full-Bleed Interactive Isometric Stage on the **RIGHT (60–63%)**.
-3. **Vertical Step Rail Inside the Left Folio**: Stepper scrubber with tactile buttons (`[← Prev]`, dots, `[Next Step →]`) that update both the explanatory prose and the 3D/SVG stage.
+### 3.1 Mechanical & Structural Details
+- **Fasteners & Hardware**: Flange bolt circles with hex heads, perimeter stud patterns, locking cotter pins, retaining snap rings, knuckle pin bronze bushing caps.
+- **Linkages & Kinematics**: Master rods with contoured H-beam or I-beam cross sections; articulated rods with knuckle pin eyes; counterweights with precision-milled chamfers and balancing lead/tungsten plugs.
+- **Valvetrain & Actuation**: Dual overhead rocker boxes; dogleg rocker levers with tappet adjuster screws; dual concentric coiled valve springs that dynamically compress; pushrod tubes with spherical ball-socket ends.
+- **Fluid & Aspiration Paths**: Curved induction manifold runners; fuel injector lines; stepped air-cooling fin arrays with sharp edges and varying thermal depths; oil scavenger return pipes.
+- **Ignition & Electrical**: Dual aviation spark plugs with ribbed ceramic insulators, brass hex drive collars, high-tension shielded braided leads, and visible electrical discharge spark arcs.
 
-```
-+------------------------------------------------------------------------------+
-| [HEX] BRAND LAB   [≡ Index ▾]   [ Learn ] [ Sandbox ] [ Specs ]    [⌘K] [●ON]|
-+--------------------------------+---------------------------------------------+
-|  LEFT NARRATIVE FOLIO (37%)    |  RIGHT FULL-HEIGHT ISOMETRIC STAGE (63%)    |
-|  ────────────────────────────  |  ┌─────────┐ ┌──────────────┐  ┌─────────┐  |
-|  MODULE 03 · STEP 3 / 8        |  │ KPI 1   │ │ KPI 2 (LIVE) │  │ ↺  ⏸  │  |
-|  [■ HOT SPOT]                  |  └─────────┘ └──────────────┘  └─────────┘  |
-|                                |                                             |
-|  Ranges create hot spots       |          . . . Isometric Grid . . .         |
-|  Clear, concise explanation    |                                             |
-|  prose with bold key terms...  |              ┌──────────┐                   |
-|                                |             /  [NODE A]  \───●──► (CYL)     |
-|  ┌──────────────────────────┐  |            │  route_key   │                 |
-|  │ [!] CALLOUT / EXPERIMENT │  |             \____________/                  |
-|  │ Tactile action buttons   │  |                   │  ⚡ animated flow        |
-|  └──────────────────────────┘  |                   ▼                         |
-|                                |          [ Dark Leader Callout •── ]        |
-|  ┌──────────────────────────┐  |                                             |
-|  │ Dark-Slate Code / Math   │  |  Legend: ● Request  ● Fault  ● Response     |
-|  │ or Live 2D SVG Schematic │  |  ┌───────────────────────────────────────┐  |
-|  └──────────────────────────┘  |  │ [←]  ●──●──◉──○──○──○  Step 3/8  [→]  │  |
-|  [← Prev]   [ Next Step → ]    |  └───────────────────────────────────────┘  |
-+--------------------------------+---------------------------------------------+
-```
+### 3.2 Digital, Network & Computing Details
+- **Silicon & Interconnects**: Solder bumps, copper trace heat spreaders, via arrays, ribbon cable strain relief brackets, micro-capacitors on substrate perimeters.
+- **Topology & Nodes**: Ingress/egress ports with calibrated bandwidth rings, ring buffer slots with read/write pointer flags, packet serialization headers.
 
 ---
 
-## 4. Signature UI Components
+## 4. Kinematic Precision & Kinetic Micro-Animations
 
-### 4.1 Tactile Hard-Shadow Buttons
+Static models fail to teach how systems work. Models must feature mathematically coupled kinematic motions:
+
+### 4.1 Kinematic Coupling
+- **Reciprocating Piston Kinematics**: Harmonic displacement with angular offsets ($x(\theta) = r \cos\theta + \sqrt{l^2 - r^2 \sin^2\theta}$).
+- **Elliptical Knuckle Pin Trajectories**: Articulated rods orbit an eccentric moving axis, creating distinct stroke variations for each slave cylinder.
+- **Planetary Cam Gear Reductions**: Coaxial cam rings rotating in reverse at exact gear ratios ($N_{\text{cam}} = -N_{\text{crank}} / [2 \times L_{\text{lobes}}]$), actuating pushrods once per 720° cycle.
+- **Synchronous Valvetrain Micro-Motion**: Rocker arms pivot dynamically as cam lobes engage; valve springs compress visibly when valves open.
+
+### 4.2 Sensory & Micro-Effects
+- **Electrical Spark Discharge**: Brilliant spark arc flash mesh at Top Dead Center on the compression-to-power transition ($0^\circ \pm 12^\circ$).
+- **Combustion Kernel & Flame-Front**: Expanding incandescent flame core inside the active cylinder during the power stroke ($0^\circ \to 140^\circ$ ATDC).
+- **Interactive Crankshaft Degree Scrubber**: Precision $0^\circ \to 720^\circ$ circular wheel/slider allowing the student to scrub motion frame-by-frame or jump to key events (Spark Advance, TDC, Valve Overlap, BDC).
+
+---
+
+## 5. Pedagogical Technical Textbook Standard
+
+Every educational explainer must be architected as a visual, interactive engineering manual:
+
+### 5.1 Two-Column Asymmetric Workbench Layout
+- **Left Stage (58–60%)**: Interactive 3D/2D Isometric Workbench with cel-shading, dark ink outlines, floating leader callout lines, KPI chips, and view modes (Solid, Section Cutaway, Exploded Assembly, X-Ray).
+- **Right Manual Folio (40–42%)**: Scrollable editorial narrative with article stamps (`§ 2.1.1`), figure titles (`FIG. 1.1`, `PLATE 2-A`), derivation wells, and interactive inspection tabs.
+
+### 5.2 Mandatory Textbook Features
+1. **Interactive Thermodynamic & State Diagrams**:
+   - Authentic SVG $P-V$ (Pressure-Volume) indicator loops with isentropic compression, constant-volume spark spike, isentropic expansion, and exhaust blowdown.
+   - Synchronized live tracking bead that travels the curve in real time with the 3D model.
+2. **Interactive Figure Plates & Part Highlighting**:
+   - Numbered callout badges (① Master Rod, ② Knuckle Pins, ③ Cam Ring, ④ Counterweights, ⑤ Rocker Arms).
+   - Clicking any plate badge highlights that exact part in the 3D scene and opens a detailed metallurgy, tolerance, and formula specification.
+3. **Mathematical Derivation Wells**:
+   - Dark charcoal code wells (`#1F242D`) displaying step-by-step physical equations ($BHP = [P_{\text{bmep}} \cdot L \cdot A \cdot N \cdot n] / [33,000 \times 2]$), parameter values, and live solved outputs.
+4. **Interactive Comprehension Quizzes**:
+   - 4-question technical examination testing kinematics, gear ratios, and failure modes with instant grading, scoring badges, and engineering explanations.
+5. **"Make Something Go Wrong" Stress & Failure Sandboxes**:
+   - Realistic failure mode injection (e.g. knuckle pin seizure, valve float at overspeed, detonation from bad octane) with physical vibration shake and solver recalculation.
+
+---
+
+## 6. Signature UI Components
+
+### 6.1 Tactile Hard-Shadow Buttons
 ```css
 .btn-tactile {
   font-family: var(--font-mono);
@@ -147,16 +169,21 @@ To ensure your website feels distinct and educational rather than like a 3D mode
   transform: translate(1.5px, 1.5px);
   box-shadow: 0 0 0 var(--ink-primary);
 }
-.btn-tactile--primary {
+.btn-tactile-primary {
   background: var(--iso-sage);
+}
+.btn-tactile-coral {
+  background: var(--iso-coral);
+  color: #1A202C;
 }
 ```
 
-### 4.2 Floating Diagram Pills & Dark Leader Callouts
+### 6.2 Floating Diagram Pills & Dark Leader Callouts
 - **Light Ink-Outlined Pill**: `background: #FFFFFF`, `border: 1.5px solid #1A202C`, `box-shadow: 1.5px 1.5px 0 #1A202C`, `border-radius: 9999px`.
 - **Dark Ink Leader Callout**: `background: #1A202C`, `color: #FAF7F0`, `padding: 4px 10px`, `font-family: var(--font-mono)`.
+- **Leader Trace Lines**: SVG lines (`stroke="#1A202C" stroke-width="1.5"`) with start and end anchor circles (`r="2.5"`).
 
-### 4.3 Cel-Shading & Edges
-- Mesh materials: 3-tone cel shading using light pastel fills (`--iso-sky`, `--iso-copper`, `--iso-amber`).
-- Outlines: `EdgesGeometry` with dark charcoal ink line (`#1A202C`) for mechanical comic/textbook clarity.
+### 6.3 Cel-Shading & Edges
+- Mesh materials: 3-tone cel shading using light pastel fills (`--iso-sky`, `--iso-copper`, `--iso-amber`, `--iso-lavender`).
+- Outlines: `EdgesGeometry` with dark charcoal ink line (`#1A202C`) for textbook clarity.
 - Ground shadow: Soft flat taupe shadow on warm paper (`rgba(92, 82, 66, 0.18)`), eliminating dark Blender grids.
