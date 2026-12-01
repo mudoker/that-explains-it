@@ -1,6 +1,5 @@
 import * as React from "react"
 import {
-  Compass,
   Play,
   Pause,
   Scissors,
@@ -14,9 +13,12 @@ import {
   BookOpen,
   Wrench,
   HelpCircle,
-  Activity,
   CheckCircle2,
   RotateCcw,
+  Gauge,
+  SlidersHorizontal,
+  Flame,
+  Zap,
 } from "lucide-react"
 import type { MachineDefinition, ViewMode } from "@/types/machine"
 import { MechanismCanvas } from "./MechanismCanvas"
@@ -31,7 +33,7 @@ interface MechanismStageProps {
   onSelectMachine?: (machine: MachineDefinition) => void
 }
 
-// 9-Cylinder firing order sequence for radial four-stroke
+// 9-Cylinder firing sequence for radial four-stroke engine
 const CYLINDER_ORDER = [1, 3, 5, 7, 9, 2, 4, 6, 8]
 
 interface QuizQuestion {
@@ -97,6 +99,98 @@ const RADIAL_QUIZ: QuizQuestion[] = [
   },
 ]
 
+// Part Catalog with metallurgical specs and formulas for interactive callouts
+interface PartDetail {
+  id: string
+  number: string
+  name: string
+  category: string
+  material: string
+  tolerance: string
+  equation?: string
+  description: string
+}
+
+const PART_CATALOG: PartDetail[] = [
+  {
+    id: "master-rod",
+    number: "01",
+    name: "Master Connecting Rod",
+    category: "Reciprocating Kinematics",
+    material: "AMS 6415 (SAE 4340) Nickel-Chromium-Moly Forging",
+    tolerance: "Bearing journal roundness ±0.0002 in (0.005 mm)",
+    equation: "F_{\\text{inertia}} = m_{\\text{recip}} \\cdot r \\cdot \\omega^2 (\\cos\\theta + \\frac{r}{l}\\cos 2\\theta)",
+    description:
+      "The primary structural backbone of the radial power assembly. Encircles the single crankshaft crankpin journal. Its large big-end flange houses 8 precision-reamed bronze bushings to receive knuckle pins.",
+  },
+  {
+    id: "knuckle-pins",
+    number: "02",
+    name: "Hardened Knuckle Pins",
+    category: "Articulating Hinges",
+    material: "Carburized Nitralloy 135 Modified Steel (64 HRC)",
+    tolerance: "Interference press fit +0.0008 in into master rod flange",
+    equation: "a_{\\text{slave}}(\\theta) = r\\omega^2 [\\cos(\\theta - \\alpha) + \\lambda_k \\cos 2(\\theta - \\alpha)]",
+    description:
+      "Precision ground steel hinge pins locking the 8 slave connecting rods to the master rod. Because they orbit the eccentric master rod axis rather than the crank center, slave pistons trace an elliptical path with distinct stroke lengths.",
+  },
+  {
+    id: "cam-ring",
+    number: "03",
+    name: "Planetary 4-Lobe Cam Ring",
+    category: "Valve Train Actuation",
+    material: "Case-Hardened Forged Alloy Steel with Internal Spur Gear",
+    tolerance: "Lobe profile grind tolerance ±0.0003 in",
+    equation: "N_{\\text{cam}} = -\\frac{N_{\\text{crank}}}{2 \\times L} = -\\frac{N_{\\text{crank}}}{8}",
+    description:
+      "Replaces the conventional camshaft. Features two tracks with 4 intake and 4 exhaust lobes. Driven in reverse by a planetary reduction gear at exactly 1/8 engine speed, actuating 18 valve pushrods in perfect 80° cadence.",
+  },
+  {
+    id: "counterweight",
+    number: "04",
+    name: "Crankshaft Counterweights",
+    category: "Rotational Balancing",
+    material: "Forged High-Density Steel Alloy with Tungsten Inserts",
+    tolerance: "Dynamic balance within 0.15 oz-in",
+    equation: "M_{\\text{cw}} \\cdot r_{\\text{cw}} = (m_{\\text{rot}} + \\frac{1}{2}m_{\\text{recip}}) \\cdot r_{\\text{crank}}",
+    description:
+      "Massive sector-shaped balance weights clamped opposite the crankpin throw. Neutralizes the rotating mass of 9 rod assemblies plus reciprocating primary inertia couples.",
+  },
+  {
+    id: "rocker-arms",
+    number: "05",
+    name: "Dual Rocker Arms & Springs",
+    category: "Overhead Valvetrain",
+    material: "Forged 8620 Alloy Steel + Shot-Peened Chrome-Vanadium Springs",
+    tolerance: "Valve clearance 0.010 in cold gap",
+    equation: "F_{\\text{spring}} = k \\cdot (x_{\\text{preload}} + x_{\\text{lift}})",
+    description:
+      "Articulated dogleg levers enclosed within aluminum rocker boxes atop each cylinder head. Transfer linear pushrod motion into vertical valve depression against dual concentric coil springs.",
+  },
+  {
+    id: "spark-plugs",
+    number: "06",
+    name: "Dual Aviation Spark Plugs",
+    category: "High-Tension Ignition",
+    material: "Alumina Ceramic Insulator + Platinum Fine-Wire Electrodes",
+    tolerance: "Spark gap 0.016 in (0.40 mm)",
+    equation: "V_{\\text{breakdown}} = B \\cdot P \\cdot d / [\\ln(A \\cdot P \\cdot d) - \\ln(\\ln(1 + 1/\\gamma))]",
+    description:
+      "Two shielded 18mm spark plugs per cylinder, powered by independent left and right magnetos. Dual redundant sparks improve flame front propagation velocity and ensure ignition if one magneto fails in flight.",
+  },
+  {
+    id: "intake-manifold",
+    number: "07",
+    name: "Supercharger Induction Runners",
+    category: "Aspiration & Boost",
+    material: "Hydroformed 6061-T6 Aluminum Alloy Tubing",
+    tolerance: "Smooth interior radius for uniform air/fuel charge distribution",
+    equation: "P_{\\text{boost}} = P_{\\text{ambient}} \\times (1 + \\frac{\\gamma - 1}{2} M_{\\text{tip}}^2)^{\\frac{\\gamma}{\\gamma-1}}",
+    description:
+      "Curved aluminum intake tubes delivering pressurized fuel/air mixture from the rear centrifugal supercharger diffuser ring into each individual cylinder intake port.",
+  },
+]
+
 export function MechanismStage({
   machine,
   onNavigateHome,
@@ -108,341 +202,317 @@ export function MechanismStage({
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
   const [isBroken, setIsBroken] = React.useState(false)
   const [currentStep, setCurrentStep] = React.useState(1)
-  const [activeTab, setActiveTab] = React.useState<"folio" | "quiz" | "matrix" | "specs">("folio")
+  const [activeTab, setActiveTab] = React.useState<"folio" | "plates" | "timing" | "quiz" | "sandbox" | "specs">("folio")
 
-  // Selected cylinder for inspection in matrix
-  const [selectedCylinder, setSelectedCylinder] = React.useState<number>(1)
+  const defaultInputs = React.useMemo(() => {
+    const map: Record<string, number> = {}
+    machine.inputs.forEach((inp) => {
+      map[inp.id] = inp.defaultVal
+    })
+    return map
+  }, [machine.inputs])
+
+  const [inputs, setInputs] = React.useState<Record<string, number>>(defaultInputs)
+  const [activeCylinder, setActiveCylinder] = React.useState(0)
+  const [highlightedPartId, setHighlightedPartId] = React.useState<string | null>("master-rod")
+  const [scrubAngle, setScrubAngle] = React.useState<number | null>(null)
+  const [liveCrankAngle, setLiveCrankAngle] = React.useState(0)
 
   // Quiz state
-  const [quizAnswers, setQuizAnswers] = React.useState<Record<number, number | null>>({
-    1: null,
-    2: null,
-    3: null,
-    4: null,
-  })
+  const [quizAnswers, setQuizAnswers] = React.useState<Record<number, number>>({})
   const [quizSubmitted, setQuizSubmitted] = React.useState(false)
 
-  // Solver inputs state initialized from machine defaults
-  const [inputs, setInputs] = React.useState<Record<string, number>>(() => {
-    const initial: Record<string, number> = {}
-    machine.inputs.forEach((inp) => {
-      initial[inp.id] = inp.defaultVal
-    })
-    return initial
-  })
-
-  // Compute live hero metric from mathematical solver
-  const computedHero = machine.heroMetric.compute(inputs, isBroken)
-
-  const handleInputChange = (id: string, val: number) => {
-    setInputs((prev) => ({ ...prev, [id]: val }))
+  const handleInputChange = (id: string, value: number) => {
+    setInputs((prev) => ({ ...prev, [id]: value }))
   }
 
-  const handleTriggerBreak = () => {
-    if (isBroken) {
-      playMechanicalClick()
-      setIsBroken(false)
-      toast.success("Nominal Tolerances Restored", {
-        description: "Connecting rod bearing lubrication and manifold pressure normalized.",
+  // Calculate live engineering metrics
+  const rpm = inputs["rpm"] ?? 2100
+  const manifold = inputs["manifold"] ?? 38
+  const metricResult = machine.heroMetric.compute(inputs, isBroken)
+  const calculatedBHP = Math.round(metricResult.value)
+  const calculatedBMEP = Math.round(135 + (manifold - 29.92) * 5.8)
+
+  // Current stroke phase in 720 deg cycle
+  const currentDegree = scrubAngle !== null ? scrubAngle : liveCrankAngle
+  const cycleDegree = (currentDegree % 720 + 720) % 720
+
+  let currentStrokeName: string
+  let strokeColor: string
+  if (cycleDegree >= 0 && cycleDegree < 180) {
+    currentStrokeName = "Power Stroke (Expansion)"
+    strokeColor = "#DF6347"
+  } else if (cycleDegree >= 180 && cycleDegree < 360) {
+    currentStrokeName = "Exhaust Stroke (Scavenging)"
+    strokeColor = "#B8DFB0"
+  } else if (cycleDegree >= 360 && cycleDegree < 540) {
+    currentStrokeName = "Intake Stroke (Induction)"
+    strokeColor = "#A6C8F0"
+  } else {
+    currentStrokeName = "Compression Stroke (Polytropic)"
+    strokeColor = "#F5C378"
+  }
+
+  const handleQuizSelect = (questionId: number, optionIdx: number) => {
+    if (quizSubmitted) return
+    playMechanicalClick()
+    setQuizAnswers((prev) => ({ ...prev, [questionId]: optionIdx }))
+  }
+
+  const handleQuizSubmit = () => {
+    playModeSwitch()
+    setQuizSubmitted(true)
+    const score = RADIAL_QUIZ.reduce(
+      (acc, q) => (quizAnswers[q.id] === q.correctIndex ? acc + 1 : acc),
+      0
+    )
+    if (score === RADIAL_QUIZ.length) {
+      toast.success(`Flawless Score: ${score}/${RADIAL_QUIZ.length}!`, {
+        description: "You have mastered radial engine kinematics and kinematics derivations.",
       })
     } else {
-      playFailureWarning()
-      setIsBroken(true)
-      toast.error(machine.breakScenario.title, {
-        description: machine.breakScenario.consequence,
+      toast.info(`Score: ${score}/${RADIAL_QUIZ.length}`, {
+        description: "Review the textbook derivations to reinforce incorrect answers.",
       })
     }
   }
 
-  const handleQuizSelect = (qId: number, optionIdx: number) => {
-    if (quizSubmitted) return
+  const handleQuizReset = () => {
     playMechanicalClick()
-    setQuizAnswers((prev) => ({ ...prev, [qId]: optionIdx }))
+    setQuizAnswers({})
+    setQuizSubmitted(false)
   }
 
-  const score = Object.entries(quizAnswers).reduce((acc, [qId, ans]) => {
-    const q = RADIAL_QUIZ.find((x) => x.id === Number(qId))
-    return acc + (q && ans === q.correctIndex ? 1 : 0)
-  }, 0)
-
-  const totalSteps = 5
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#F7F3EA] text-[#1A202C]">
-      {/* =========================================================================
-          1. TOP FLOATING COMMAND BAR
-          ========================================================================= */}
-      <header className="z-30 flex h-14 shrink-0 items-center justify-between border-b-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-4 sm:px-6">
+    <div className="flex h-screen w-full flex-col bg-[#F7F3EA] text-[#1A202C] overflow-hidden select-none">
+      {/* =====================================================================
+          TOP COMMAND BAR — LIGNE CLAIRE EDITORIAL HEADER
+          ===================================================================== */}
+      <header className="flex h-14 w-full shrink-0 items-center justify-between border-b-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-4 shadow-[0_2px_0_#1A202C]">
+        {/* Brand / Return / Machine Title */}
         <div className="flex items-center gap-3">
-          {onNavigateHome && (
-            <button
-              onClick={onNavigateHome}
-              className="btn-tactile !p-1.5 size-8"
-              title="Return to Catalog"
-              aria-label="Back to Catalog"
-            >
-              <ArrowLeft className="size-4" />
-            </button>
-          )}
-
-          <div
-            onClick={onNavigateLanding}
-            className="flex items-center gap-2 cursor-pointer group"
+          <button
+            onClick={() => {
+              playMechanicalClick()
+              if (onNavigateLanding) onNavigateLanding()
+              else if (onNavigateHome) onNavigateHome()
+            }}
+            className="btn-tactile py-1 px-2.5 text-xs font-bold"
             title="Return to Landing Page"
           >
-            <span className="flex size-6 items-center justify-center rounded-xs border-[1.5px] border-[#1A202C] bg-[#DF6347] font-mono text-xs font-bold text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C] group-hover:scale-105 transition-transform">
-              TE
-            </span>
-            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#1A202C] hidden sm:inline group-hover:underline">
-              THAT EXPLAINS IT · WORKBENCH
-            </span>
-          </div>
+            <ArrowLeft className="size-3.5" />
+            <span className="hidden sm:inline font-mono">INDEX</span>
+          </button>
 
-          <div className="h-4 w-px bg-[#C8BDA9] mx-1 hidden sm:block" />
+          <div className="h-4 w-px bg-[#C8BDA9]" />
 
-          {/* Machine Selector Dropdown */}
-          <div className="relative">
-            <select
-              value={machine.id}
-              onChange={(e) => {
-                const found = MACHINES.find((m) => m.id === e.target.value)
-                if (found && onSelectMachine) {
-                  playMechanicalClick()
-                  onSelectMachine(found)
-                }
-              }}
-              className="btn-tactile !py-1 !px-2.5 font-mono text-xs cursor-pointer appearance-none pr-7 bg-[#FFFFFF]"
-            >
-              {MACHINES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.shortName}
-                </option>
-              ))}
-            </select>
-            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs">
-              ▾
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#DF6347]">
+              VOL. 04 · § 2.1
+            </span>
+            <span className="font-display text-sm font-bold tracking-tight text-[#1A202C]">
+              {machine.name}
+            </span>
+            <span className="hidden md:inline rounded-full border border-[#1A202C] bg-[#EBF5E8] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1A202C]">
+              TEXTBOOK MANUAL
             </span>
           </div>
         </div>
 
-        {/* View Tabs */}
-        <div className="flex items-center gap-1.5">
-          {onNavigateLanding && (
-            <button
-              onClick={() => {
-                playMechanicalClick()
-                onNavigateLanding()
-              }}
-              className="btn-tactile !py-1 !px-2.5 text-xs text-[#1A202C] bg-[#FFFFFF] hover:bg-[#FAF7F0]"
-              title="Return to Landing Page"
-            >
-              <Compass className="size-3.5 text-[#DF6347]" />
-              <span className="hidden xl:inline">Landing</span>
-            </button>
-          )}
-
+        {/* Center / Navigation Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1">
           <button
-            onClick={() => setActiveTab("folio")}
-            className={`btn-tactile !py-1 !px-3 text-xs ${
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("folio")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
               activeTab === "folio" ? "btn-tactile-primary" : ""
             }`}
           >
             <BookOpen className="size-3.5" />
-            <span className="hidden md:inline">Textbook Folio</span>
+            <span>Manual</span>
           </button>
 
           <button
-            onClick={() => setActiveTab("matrix")}
-            className={`btn-tactile !py-1 !px-3 text-xs ${
-              activeTab === "matrix" ? "btn-tactile-primary" : ""
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("plates")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
+              activeTab === "plates" ? "btn-tactile-primary" : ""
             }`}
           >
-            <Activity className="size-3.5" />
-            <span className="hidden md:inline">Firing Matrix</span>
+            <Layers className="size-3.5" />
+            <span>Fig Plates</span>
           </button>
 
           <button
-            onClick={() => setActiveTab("quiz")}
-            className={`btn-tactile !py-1 !px-3 text-xs ${
-              activeTab === "quiz" ? "btn-tactile-amber" : ""
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("timing")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
+              activeTab === "timing" ? "btn-tactile-primary" : ""
+            }`}
+          >
+            <Gauge className="size-3.5" />
+            <span>P-V & 720°</span>
+          </button>
+
+          <button
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("quiz")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
+              activeTab === "quiz" ? "btn-tactile-primary" : ""
             }`}
           >
             <HelpCircle className="size-3.5" />
-            <span className="hidden md:inline">Quiz</span>
+            <span>Quiz (4)</span>
           </button>
 
           <button
-            onClick={() => setActiveTab("specs")}
-            className={`btn-tactile !py-1 !px-3 text-xs ${
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("sandbox")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
+              activeTab === "sandbox" ? "btn-tactile-primary" : ""
+            }`}
+          >
+            <SlidersHorizontal className="size-3.5" />
+            <span>Sandbox</span>
+          </button>
+
+          <button
+            onClick={() => {
+              playModeSwitch()
+              setActiveTab("specs")
+            }}
+            className={`btn-tactile px-3 py-1 text-xs font-mono font-bold ${
               activeTab === "specs" ? "btn-tactile-primary" : ""
             }`}
           >
             <Wrench className="size-3.5" />
-            <span className="hidden md:inline">BOM</span>
+            <span>BOM</span>
           </button>
         </div>
 
-        {/* Cadence Status Pill */}
+        {/* Right Machine Selector Dropdown */}
         <div className="flex items-center gap-2">
-          <div className="pill-ligne-claire hidden lg:inline-flex">
-            <span className="size-2 rounded-full bg-[#10b981] animate-pulse" />
-            <span>CADENCE: 80° INTERVAL</span>
-          </div>
+          {onSelectMachine && (
+            <select
+              value={machine.id}
+              onChange={(e) => {
+                const target = MACHINES.find((m) => m.id === e.target.value)
+                if (target) {
+                  playMechanicalClick()
+                  onSelectMachine(target)
+                }
+              }}
+              className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-2 py-1 font-mono text-xs font-bold text-[#1A202C] shadow-[1.5px_1.5px_0_#1A202C] focus:outline-hidden"
+            >
+              {MACHINES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </header>
 
-      {/* =========================================================================
-          2. TWO-COLUMN SPLIT:
-             LEFT: 3D ISOMETRIC STAGE (60%)
-             RIGHT: NARRATIVE FOLIO TEXTBOOK (40%)
-          ========================================================================= */}
-      <div className="flex flex-1 overflow-hidden flex-col md:flex-row">
-        {/* -----------------------------------------------------------------------
-            LEFT: Full-Height Interactive 3D Isometric Ligne Claire Stage (60%)
-            ----------------------------------------------------------------------- */}
-        <main className="relative flex-1 min-w-0 overflow-hidden bg-[#FAF7F0] flex flex-col border-b md:border-b-0 md:border-r-[1.5px] border-[#1A202C]">
-          {/* Top Stage Telemetry HUD */}
-          <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex flex-wrap items-center justify-between px-6 gap-3">
-            {/* Live KPI Chips */}
-            <div className="pointer-events-auto flex items-center gap-3 flex-wrap">
-              {/* Primary Brake Horsepower Chip */}
-              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3.5 py-2 shadow-[2px_2px_0_#1A202C]">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
-                    {machine.heroMetric.label}
-                  </span>
-                  <span
-                    className={`size-2 rounded-full ${
-                      computedHero.isWarning ? "bg-[#DF6347]" : "bg-[#10b981]"
-                    }`}
-                  />
-                </div>
-                <div className="flex items-baseline gap-1 mt-0.5">
-                  <span className="font-display text-2xl font-bold text-[#1A202C]">
-                    {computedHero.formatted}
-                  </span>
-                  <span className="font-mono text-xs text-[#7C776B]">
-                    {machine.heroMetric.unit}
-                  </span>
-                </div>
+      {/* =====================================================================
+          MAIN TWO-COLUMN WORKBENCH: 3D STAGE (LEFT 58%) + TEXTBOOK (RIGHT 42%)
+          ===================================================================== */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* ===================================================================
+            COLUMN 1: 3D ISOMETRIC STAGE (LEFT 58%)
+            =================================================================== */}
+        <main className="relative flex flex-1 flex-col overflow-hidden border-r-[1.5px] border-[#1A202C] bg-[#FAF7F0]">
+          {/* Top Stage KPI Chips Bar */}
+          <div className="absolute top-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
+              <div className="flex items-center gap-2 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-1 shadow-[2px_2px_0_#1A202C]">
+                <span className="font-mono text-[10px] uppercase text-[#7C776B]">Power</span>
+                <span className="font-mono text-xs font-bold text-[#1A202C]">{calculatedBHP} BHP</span>
               </div>
 
-              {/* Crankshaft Speed */}
-              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[2px_2px_0_#1A202C] hidden sm:block">
-                <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
-                  Engine Speed
-                </span>
-                <div className="font-mono text-xs font-bold text-[#1A202C] mt-0.5">
-                  {inputs["rpm"] ?? 2100} RPM
-                </div>
+              <div className="flex items-center gap-2 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-1 shadow-[2px_2px_0_#1A202C]">
+                <span className="font-mono text-[10px] uppercase text-[#7C776B]">Speed</span>
+                <span className="font-mono text-xs font-bold text-[#1A202C]">{rpm} RPM</span>
               </div>
 
-              {/* Active Firing Sequence */}
-              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[2px_2px_0_#1A202C] hidden xl:block">
-                <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
-                  Firing Cadence
-                </span>
-                <div className="font-mono text-xs font-bold text-[#DF6347] mt-0.5">
-                  1-3-5-7-9-2-4-6-8
-                </div>
+              <div className="flex items-center gap-2 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-1 shadow-[2px_2px_0_#1A202C]">
+                <span className="font-mono text-[10px] uppercase text-[#7C776B]">BMEP</span>
+                <span className="font-mono text-xs font-bold text-[#1A202C]">{calculatedBMEP} psi</span>
               </div>
 
-              {/* BMEP Pressure */}
-              <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[2px_2px_0_#1A202C] hidden 2xl:block">
-                <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase tracking-wider">
-                  BMEP
+              <div className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-1 shadow-[2px_2px_0_#1A202C]">
+                <span className="size-2 rounded-full" style={{ backgroundColor: strokeColor }} />
+                <span className="font-mono text-[11px] font-bold text-[#1A202C]">
+                  {cycleDegree}° · {currentStrokeName}
                 </span>
-                <div className="font-mono text-xs font-bold text-[#1A202C] mt-0.5">
-                  195 PSI
-                </div>
               </div>
             </div>
 
-            {/* Playback & View Mode Controls */}
-            <div className="pointer-events-auto flex items-center gap-2">
+            {/* View Mode Switches: Solid, Cutaway, Exploded, X-Ray */}
+            <div className="flex items-center gap-1 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
               <button
                 onClick={() => {
                   playMechanicalClick()
-                  setIsPaused((p) => !p)
+                  setViewMode("solid")
                 }}
-                className="btn-tactile !py-1.5 !px-3 text-xs"
-                title="Pause / Resume Rotation"
+                className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === "solid" ? "btn-tactile-primary" : ""}`}
+                title="Solid External Castings"
               >
-                {isPaused ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
-                <span>{isPaused ? "Run" : "Pause"}</span>
+                <Box className="size-3" />
+                <span className="font-mono text-[11px]">Solid</span>
               </button>
 
               <button
                 onClick={() => {
                   playMechanicalClick()
-                  setSpeedMultiplier((m) => (m === 1.0 ? 0.5 : m === 0.5 ? 2.0 : 1.0))
+                  setViewMode("cutaway")
                 }}
-                className="btn-tactile !py-1.5 !px-2.5 text-xs font-mono"
-                title="Cycle Speed (0.5x, 1x, 2x)"
+                className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === "cutaway" ? "btn-tactile-primary" : ""}`}
+                title="Cross-Section Cutaway View"
               >
-                {speedMultiplier}x
+                <Scissors className="size-3" />
+                <span className="font-mono text-[11px]">Section</span>
               </button>
 
-              {/* View Modes */}
-              <div className="flex items-center gap-1 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
-                <button
-                  onClick={() => {
-                    playModeSwitch()
-                    setViewMode("solid")
-                  }}
-                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
-                    viewMode === "solid" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
-                  }`}
-                  title="Cel-Shaded Solid"
-                >
-                  <Box className="size-3.5" />
-                  <span className="hidden xl:inline">Solid</span>
-                </button>
-                <button
-                  onClick={() => {
-                    playModeSwitch()
-                    setViewMode("cutaway")
-                  }}
-                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
-                    viewMode === "cutaway" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
-                  }`}
-                  title="Cutaway Section"
-                >
-                  <Scissors className="size-3.5" />
-                  <span className="hidden xl:inline">Cutaway</span>
-                </button>
-                <button
-                  onClick={() => {
-                    playModeSwitch()
-                    setViewMode("exploded")
-                  }}
-                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
-                    viewMode === "exploded" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
-                  }`}
-                  title="Exploded Assembly"
-                >
-                  <Layers className="size-3.5" />
-                  <span className="hidden xl:inline">Explode</span>
-                </button>
-                <button
-                  onClick={() => {
-                    playModeSwitch()
-                    setViewMode("xray")
-                  }}
-                  className={`btn-tactile !border-0 !shadow-none !py-1 !px-2 text-xs ${
-                    viewMode === "xray" ? "bg-[#1A202C] !text-[#FAF7F0]" : ""
-                  }`}
-                  title="X-Ray Blueprint"
-                >
-                  <Eye className="size-3.5" />
-                  <span className="hidden xl:inline">X-Ray</span>
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  playMechanicalClick()
+                  setViewMode("exploded")
+                }}
+                className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === "exploded" ? "btn-tactile-primary" : ""}`}
+                title="Exploded Radial Assemblies"
+              >
+                <Layers className="size-3" />
+                <span className="font-mono text-[11px]">Exploded</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  playMechanicalClick()
+                  setViewMode("xray")
+                }}
+                className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === "xray" ? "btn-tactile-primary" : ""}`}
+                title="Translucent X-Ray Inspection"
+              >
+                <Eye className="size-3" />
+                <span className="font-mono text-[11px]">X-Ray</span>
+              </button>
             </div>
           </div>
 
-          {/* 3D WebGL Canvas */}
-          <div className="relative size-full flex-1">
+          {/* 3D Three.js Interactive Viewport */}
+          <div className="relative flex-1">
             <MechanismCanvas
               machine={machine}
               viewMode={viewMode}
@@ -450,247 +520,687 @@ export function MechanismStage({
               isBroken={isBroken}
               isPaused={isPaused}
               speedMultiplier={speedMultiplier}
-              activeCylinderIndex={selectedCylinder}
+              activeCylinderIndex={activeCylinder}
+              highlightedPartId={highlightedPartId}
+              scrubAngle={scrubAngle}
+              onAngleChange={(angle) => setLiveCrankAngle(angle)}
             />
           </div>
 
-          {/* Bottom Interactive Step Dock */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
-            <div className="pointer-events-auto flex items-center gap-3 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-4 py-2 shadow-[2px_2px_0_#1A202C]">
-              <span className="font-mono text-xs font-bold text-[#1A202C]">
-                {currentStep === 1 && "Module 1: Master & Articulated Kinematic Linkage"}
-                {currentStep === 2 && "Module 2: The Odd-Cylinder 80° Firing Cadence"}
-                {currentStep === 3 && "Module 3: Four-Stroke Thermodynamic Cycle (Otto)"}
-                {currentStep === 4 && "Module 4: Supercharging & Mathematical Power Derivations"}
-                {currentStep === 5 && "Module 5: Interactive Knowledge Check & Mechanical Quiz"}
-              </span>
-
-              <div className="flex items-center gap-1.5 border-l border-[#C8BDA9] pl-3">
-                <button
-                  disabled={currentStep === 1}
-                  onClick={() => {
-                    playMechanicalClick()
-                    setCurrentStep((p) => Math.max(1, p - 1))
-                  }}
-                  className="btn-tactile !py-0.5 !px-1.5 text-xs disabled:opacity-40"
-                >
-                  ←
-                </button>
-                <span className="font-mono text-xs font-bold">
-                  {currentStep} / {totalSteps}
-                </span>
-                <button
-                  disabled={currentStep === totalSteps}
-                  onClick={() => {
-                    playMechanicalClick()
-                    setCurrentStep((p) => Math.min(totalSteps, p + 1))
-                  }}
-                  className="btn-tactile !py-0.5 !px-1.5 text-xs disabled:opacity-40"
-                >
-                  →
-                </button>
-              </div>
-            </div>
-          </div>
-        </main>
-
-        {/* -----------------------------------------------------------------------
-            RIGHT: Extensive Educational Narrative Folio (40%, Scrollable Textbook)
-            ----------------------------------------------------------------------- */}
-        <aside className="w-full md:w-[42%] lg:w-[40%] xl:w-[38%] shrink-0 bg-[#F7F3EA] overflow-y-auto flex flex-col">
-          <div className="p-6 sm:p-8 flex flex-col gap-6">
-            {/* Textbook Chapter Header */}
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-[#7C776B]">
-                  AEROSPACE ENGINEERING · MANUAL VOL. 09
-                </span>
-                <span className="pill-ligne-claire !py-0.5 !px-2 text-[10px]">
-                  STEP {currentStep} OF {totalSteps}
-                </span>
-              </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#1A202C]">
-                {machine.name}
-              </h1>
-              <p className="text-sm text-[#4A5260] leading-relaxed">
-                {machine.tagline}
-              </p>
-            </div>
-
-            {/* Stepper Scrubber with Direct Chapter Buttons */}
-            <div className="flex items-center justify-between rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-2.5 shadow-[1.5px_1.5px_0_#1A202C]">
+          {/* Bottom Floating Playback & Speed Controls */}
+          <div className="absolute bottom-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
+            <div className="flex items-center gap-2 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1.5 shadow-[2px_2px_0_#1A202C]">
               <button
-                disabled={currentStep === 1}
                 onClick={() => {
                   playMechanicalClick()
-                  setCurrentStep((p) => Math.max(1, p - 1))
+                  setIsPaused(!isPaused)
+                  if (scrubAngle !== null) setScrubAngle(null)
                 }}
-                className="btn-tactile !py-1 !px-2 text-xs disabled:opacity-40"
+                className="btn-tactile py-1 px-3 text-xs"
               >
-                <ChevronLeft className="size-3.5" />
-                <span>Prev</span>
+                {isPaused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
+                <span className="font-mono font-bold">{isPaused ? "RESUME" : "PAUSE"}</span>
               </button>
 
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((step) => (
+              <div className="h-4 w-px bg-[#C8BDA9]" />
+
+              <div className="flex items-center gap-1">
+                {[0.5, 1.0, 2.0].map((s) => (
                   <button
-                    key={step}
+                    key={s}
                     onClick={() => {
                       playMechanicalClick()
-                      setCurrentStep(step)
-                      if (step === 5) setActiveTab("quiz")
-                      else setActiveTab("folio")
+                      setSpeedMultiplier(s)
                     }}
-                    className={`size-6 rounded-full border-[1.5px] border-[#1A202C] font-mono text-[10px] font-bold transition-all ${
-                      currentStep === step
-                        ? "bg-[#DF6347] text-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C] scale-110"
-                        : "bg-[#FFFFFF] text-[#1A202C] hover:bg-[#F1ECE1]"
+                    className={`btn-tactile px-2 py-0.5 text-xs font-mono ${
+                      speedMultiplier === s ? "btn-tactile-primary" : ""
                     }`}
                   >
-                    {step}
+                    {s}x
                   </button>
                 ))}
               </div>
 
-              <button
-                disabled={currentStep === totalSteps}
-                onClick={() => {
-                  playMechanicalClick()
-                  setCurrentStep((p) => Math.min(totalSteps, p + 1))
-                }}
-                className="btn-tactile !py-1 !px-2 text-xs disabled:opacity-40"
-              >
-                <span>Next</span>
-                <ChevronRight className="size-3.5" />
-              </button>
+              {scrubAngle !== null && (
+                <button
+                  onClick={() => {
+                    playMechanicalClick()
+                    setScrubAngle(null)
+                  }}
+                  className="btn-tactile btn-tactile-accent px-2 py-0.5 text-xs font-mono"
+                  title="Unlock manual angle and resume motion"
+                >
+                  <RotateCcw className="size-3" />
+                  <span>LIVE</span>
+                </button>
+              )}
             </div>
 
-            {/* ===================================================================
-                TAB: FIRING ORDER MATRIX (Interactive Visual Cadence)
-                =================================================================== */}
-            {activeTab === "matrix" && (
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                    Interactive Firing Cadence Dial
-                  </h2>
-                  <span className="font-mono text-xs text-[#7C776B]">Click Cylinder to Inspect</span>
-                </div>
-                <p className="text-xs text-[#4A5260] leading-relaxed">
-                  The 9 cylinders are arranged spatially at 40° intervals around the crankcase, but they fire at equal 80° intervals across 2 full crankshaft rotations.
-                </p>
+            {/* Failure Mode Toggle Switch */}
+            <div className="pointer-events-auto">
+              <button
+                onClick={() => {
+                  playFailureWarning()
+                  setIsBroken(!isBroken)
+                  toast.warning(isBroken ? "Kinematic Clearance Restored" : "Stress Anomaly: Knuckle Pin Seizure Injected", {
+                    description: isBroken
+                      ? "Pistons reciprocating within normal hydrodynamic tolerances."
+                      : "Knuckle pin 4 seized in master rod bronze flange. Extreme vibration couples induced.",
+                  })
+                }}
+                className={`btn-tactile py-1.5 px-3 text-xs font-mono font-bold ${
+                  isBroken ? "btn-tactile-coral animate-pulse" : ""
+                }`}
+              >
+                <AlertTriangle className="size-3.5" />
+                <span>{isBroken ? "FAILURE ACTIVE" : "INJECT STRESS"}</span>
+              </button>
+            </div>
+          </div>
+        </main>
 
-                <div className="grid grid-cols-3 gap-2">
-                  {CYLINDER_ORDER.map((cylNum, idx) => {
-                    const isSelected = selectedCylinder === cylNum
-                    const isMaster = cylNum === 1
-                    return (
+        {/* ===================================================================
+            COLUMN 2: NARRATIVE TEXTBOOK MANUAL FOLIO (RIGHT 42%)
+            =================================================================== */}
+        <aside className="flex w-full md:w-[42%] flex-col overflow-y-auto bg-[#F7F3EA] p-6 text-[#1A202C]">
+          <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full pb-16">
+            {/* ===============================================================
+                TAB 1: CORE TEXTBOOK MANUAL & DERIVATIONS
+                =============================================================== */}
+            {activeTab === "folio" && (
+              <>
+                {/* Textbook Chapter Header */}
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                      CHAPTER 2 · RECIPROCATING AERO-ENGINES
+                    </span>
+                    <span className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] px-2 py-0.5 font-mono text-[10px] font-bold">
+                      PLATE 2-A
+                    </span>
+                  </div>
+                  <h1 className="font-display text-2xl font-bold tracking-tight text-[#1A202C]">
+                    9-Cylinder Single-Throw Radial Architecture
+                  </h1>
+                  <p className="text-xs font-mono text-[#7C776B]">
+                    Kinematic synthesis of the master/articulated link assembly, planetary cam reduction, and 4-stroke cadence.
+                  </p>
+                </div>
+
+                {/* Section Navigation Rail */}
+                <div className="flex items-center justify-between rounded-md border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-2 shadow-[2px_2px_0_#1A202C]">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold">SECTION {currentStep} OF 4</span>
+                    <span className="text-xs text-[#7C776B]">·</span>
+                    <span className="font-mono text-xs text-[#7C776B]">
+                      {currentStep === 1 && "The Master Rod Solution"}
+                      {currentStep === 2 && "The 720° Odd-Cylinder Law"}
+                      {currentStep === 3 && "Planetary Cam Kinematics"}
+                      {currentStep === 4 && "Thermodynamic Otto Cycle"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      disabled={currentStep === 1}
+                      onClick={() => {
+                        playMechanicalClick()
+                        setCurrentStep((s) => Math.max(1, s - 1))
+                      }}
+                      className="btn-tactile p-1 text-xs disabled:opacity-40"
+                    >
+                      <ChevronLeft className="size-3.5" />
+                    </button>
+                    <button
+                      disabled={currentStep === 4}
+                      onClick={() => {
+                        playMechanicalClick()
+                        setCurrentStep((s) => Math.min(4, s + 1))
+                      }}
+                      className="btn-tactile p-1 text-xs disabled:opacity-40"
+                    >
+                      <ChevronRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* STEP 1: The Master Rod Principle */}
+                {currentStep === 1 && (
+                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+                        § 2.1.1
+                      </span>
+                      <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                        The Master Rod and Knuckle Pin Kinematics
+                      </h2>
+                    </div>
+
+                    <p>
+                      In an aircraft engine, structural mass is the ultimate enemy. A multi-cylinder inline engine requires a long, heavy multi-throw crankshaft supported by numerous main bearing journals. The <strong>single-row radial engine</strong> eliminates this mass penalty by collapsing all cylinders into a single planar star surrounding a <strong>single crankpin journal</strong>.
+                    </p>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3.5 shadow-[2px_2px_0_#1A202C] flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-[#1A202C]">
+                          FIG. 1.1 — MASTER & ARTICULATED CLUSTER
+                        </span>
+                        <button
+                          onClick={() => {
+                            playMechanicalClick()
+                            setHighlightedPartId("master-rod")
+                          }}
+                          className="font-mono text-[10px] text-[#DF6347] font-bold hover:underline"
+                        >
+                          [Highlight in 3D →]
+                        </button>
+                      </div>
+                      <p className="text-xs text-[#7C776B]">
+                        Nine full-size connecting rod bearings cannot physically share a single 2.5-inch crankpin. The engineering solution is the <strong>Master and Articulated Rod assembly</strong>:
+                      </p>
+                      <ul className="text-xs space-y-1 list-disc list-inside text-[#1A202C]">
+                        <li>
+                          <strong>Cylinder #1</strong> carries the single rigid <strong>Master Rod</strong> whose big-end completely encircles the crankpin.
+                        </li>
+                        <li>
+                          Around the perimeter of this big-end flange are drilled eight precision reamed holes housing bronze bushings.
+                        </li>
+                        <li>
+                          Eight <strong>articulated slave rods</strong> attach to these holes via case-hardened steel <strong>knuckle pins</strong>.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#EBF5E8] p-3.5 shadow-[1.5px_1.5px_0_#1A202C]">
+                      <span className="font-mono text-xs font-bold text-[#1A202C] uppercase tracking-wide">
+                        The Elliptical Kinematic Anomaly
+                      </span>
+                      <p className="text-xs text-[#4A5260] mt-1">
+                        Because the knuckle pins are mounted at an offset radius r_k from the crankpin on the moving body of the Master Rod, they do not travel in a circle around the crankshaft axis. Instead, they trace an <strong>eccentric ellipse</strong>. Consequently, each articulated piston travels a slightly different stroke length (L_slave ≠ L_master), requiring calibrated combustion chamber volumes to balance cylinder compression ratios.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 2: The 720° Odd-Cylinder Law */}
+                {currentStep === 2 && (
+                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+                        § 2.1.2
+                      </span>
+                      <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                        The 720° Four-Stroke Odd-Cylinder Law
+                      </h2>
+                    </div>
+
+                    <p>
+                      A fundamental law of radial aero-engines is that <strong>a single-row four-stroke radial engine MUST have an odd number of cylinders (3, 5, 7, or 9)</strong>. An even number of cylinders cannot fire at equal angular intervals.
+                    </p>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#1F242D] p-3.5 text-[#FAF7F0] shadow-[2px_2px_0_#1A202C] font-mono text-xs">
+                      <span className="text-[#A6C8F0]">// Firing Interval Derivation</span>
+                      <div className="mt-1 text-sm text-[#F5C378]">
+                        {"θ_fire = 720° / N_cyl = 720° / 9 = 80.00°"}
+                      </div>
+                      <div className="text-[11px] text-[#A6C8F0] mt-2">
+                        {"Physical angular pitch between cylinders: α = 360° / 9 = 40.00°"}
+                        <br />
+                        {"Firing cadence: Every second cylinder (2 × 40° = 80°) across 2 turns."}
+                      </div>
+                    </div>
+
+                    {/* Interactive Firing Order Matrix */}
+                    <div className="flex flex-col gap-2 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3.5 shadow-[2px_2px_0_#1A202C]">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold uppercase text-[#1A202C]">
+                          Firing Sequence Matrix (720° Cycle)
+                        </span>
+                        <span className="font-mono text-[10px] text-[#DF6347]">Click to Inspect Cylinder</span>
+                      </div>
+                      <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-1">
+                        {CYLINDER_ORDER.map((cyl, idx) => (
+                          <button
+                            key={cyl}
+                            onClick={() => {
+                              playMechanicalClick()
+                              setActiveCylinder(cyl - 1)
+                              setScrubAngle(idx * 80)
+                            }}
+                            className={`flex flex-col items-center justify-center p-2 rounded-sm border-[1.5px] border-[#1A202C] transition-transform ${
+                              activeCylinder === cyl - 1
+                                ? "bg-[#DF6347] text-[#FAF7F0] shadow-[2px_2px_0_#1A202C] scale-105"
+                                : "bg-[#FFFFFF] text-[#1A202C] shadow-[1.5px_1.5px_0_#1A202C] hover:bg-[#F1ECE1]"
+                            }`}
+                          >
+                            <span className="font-mono text-[9px] uppercase opacity-75">#{idx + 1}</span>
+                            <span className="font-display text-sm font-bold">CYL {cyl}</span>
+                            <span className="font-mono text-[9px]">{idx * 80}°</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 3: Planetary Cam Kinematics */}
+                {currentStep === 3 && (
+                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+                        § 2.1.3
+                      </span>
+                      <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                        Planetary 4-Lobe Cam Ring Reduction
+                      </h2>
+                    </div>
+
+                    <p>
+                      Because the cylinders radiate in a circle, a standard inline camshaft cannot be used. Instead, radial engines utilize a compact <strong>coaxial cam ring</strong> geared to the crankshaft.
+                    </p>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#1F242D] p-3.5 text-[#FAF7F0] shadow-[2px_2px_0_#1A202C] font-mono text-xs">
+                      <span className="text-[#A6C8F0]">// Reverse Cam Speed Equation</span>
+                      <div className="mt-1 text-sm text-[#B8DFB0]">
+                        {"N_cam = -N_crank / (2 × L_lobes) = -N_crank / 8"}
+                      </div>
+                      <div className="text-[11px] text-[#A6C8F0] mt-2">
+                        At 2,400 Crankshaft RPM: Cam Ring turns in REVERSE at exactly 300 RPM.
+                      </div>
+                    </div>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3.5 shadow-[2px_2px_0_#1A202C] flex flex-col gap-2">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono text-xs font-bold text-[#1A202C]">
+                          HOW A 4-LOBE RING FIRES 9 CYLINDERS
+                        </span>
+                        <button
+                          onClick={() => {
+                            playMechanicalClick()
+                            setHighlightedPartId("cam-ring")
+                          }}
+                          className="font-mono text-[10px] text-[#DF6347] font-bold hover:underline"
+                        >
+                          [Inspect Cam in 3D →]
+                        </button>
+                      </div>
+                      <p className="text-xs text-[#7C776B]">
+                        With 4 cam lobes rotating in the opposite direction at 1/8 speed, the relative velocity between the cam ring and the cylinder pushrod lifters is 1 + 1/8 = 9/8. Over one crankshaft revolution (360°), 4 × (9/8) = 4.5 lobe encounters occur. Over the complete two-revolution cycle (720°), exactly 2 × 4.5 = 9 valve activations occur, actuating each cylinder once per cycle with zero missed strokes.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 4: Thermodynamic Otto Cycle */}
+                {currentStep === 4 && (
+                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+                        § 2.1.4
+                      </span>
+                      <h2 className="font-display text-lg font-bold text-[#1A202C]">
+                        Thermodynamic Otto Cycle & BHP Solver
+                      </h2>
+                    </div>
+
+                    <p>
+                      Each cylinder operates on the four-stroke internal combustion Otto cycle. The total brake horsepower (BHP) delivered to the propeller shaft is derived from brake mean effective pressure (BMEP), bore area, stroke, and rotational speed.
+                    </p>
+
+                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#1F242D] p-3.5 text-[#FAF7F0] shadow-[2px_2px_0_#1A202C] font-mono text-xs">
+                      <span className="text-[#A6C8F0]">// Four-Stroke BHP Formula [ (BMEP × L × A × N × n) / 66,000 ]</span>
+                      <div className="mt-1 text-sm text-[#F5C378]">
+                        {"BHP = (BMEP · L · A · N · n) / (33,000 × 2)"}
+                      </div>
+                      <div className="text-[11px] text-[#A6C8F0] mt-2">
+                        P: {calculatedBMEP} psi · L: 0.50 ft · A: 24.85 in² · N: {rpm} RPM · n: 9 cyl
+                        <br />
+                        <span className="text-[#FAF7F0] font-bold">Solved Output: {calculatedBHP} BHP</span>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3 shadow-[1.5px_1.5px_0_#1A202C]">
+                      <span className="font-mono text-xs font-bold">Want to inspect the P-V Indicator Loop?</span>
                       <button
-                        key={cylNum}
+                        onClick={() => {
+                          playModeSwitch()
+                          setActiveTab("timing")
+                        }}
+                        className="btn-tactile btn-tactile-primary py-1 px-3 text-xs"
+                      >
+                        View P-V Diagram →
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            {/* ===============================================================
+                TAB 2: FIGURE PLATES & ANATOMICAL EXPLORER
+                =============================================================== */}
+            {activeTab === "plates" && (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
+                  <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                    PLATE CATALOG · STRUCTURAL BREAKDOWN
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#1A202C]">
+                    Anatomical Components & Engineering Tolerances
+                  </h2>
+                  <p className="text-xs text-[#7C776B]">
+                    Click any numbered plate tag below to highlight its geometry in the 3D model on the left.
+                  </p>
+                </div>
+
+                {/* Part Selection Grid */}
+                <div className="grid grid-cols-1 gap-2.5">
+                  {PART_CATALOG.map((part) => {
+                    const isSelected = highlightedPartId === part.id
+                    return (
+                      <div
+                        key={part.id}
                         onClick={() => {
                           playMechanicalClick()
-                          setSelectedCylinder(cylNum)
+                          setHighlightedPartId(part.id)
                         }}
-                        className={`rounded-sm border-[1.5px] border-[#1A202C] p-2.5 text-left transition-all ${
+                        className={`cursor-pointer rounded-md border-[1.5px] border-[#1A202C] p-3.5 transition-all ${
                           isSelected
-                            ? "bg-[#DF6347] text-[#FAF7F0] shadow-[2px_2px_0_#1A202C] scale-102"
-                            : "bg-[#FFFFFF] text-[#1A202C] hover:bg-[#FAF7F0]"
+                            ? "bg-[#FFFFFF] shadow-[3px_3px_0_#1A202C] ring-2 ring-[#0F827D]"
+                            : "bg-[#FAF7F0] shadow-[1.5px_1.5px_0_#1A202C] hover:bg-[#FFFFFF]"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-xs font-bold">Cyl #{cylNum}</span>
-                          <span className="font-mono text-[9px] opacity-80">#{idx + 1} in order</span>
+                          <div className="flex items-center gap-2.5">
+                            <span className="flex size-6 items-center justify-center rounded-sm bg-[#1A202C] font-mono text-xs font-bold text-[#FAF7F0]">
+                              {part.number}
+                            </span>
+                            <span className="font-display text-sm font-bold text-[#1A202C]">{part.name}</span>
+                          </div>
+                          <span className="font-mono text-[10px] text-[#7C776B] uppercase">{part.category}</span>
                         </div>
-                        <div className="text-[11px] font-mono mt-1 font-semibold">
-                          {isMaster ? "MASTER ROD" : "Articulated"}
-                        </div>
-                        <div className="text-[10px] opacity-75 font-mono">
-                          Angle: {((cylNum - 1) * 40)}°
-                        </div>
-                      </button>
+
+                        {isSelected && (
+                          <div className="mt-3 flex flex-col gap-2 pt-2 border-t border-[#E2DACB] text-xs">
+                            <p className="text-[#4A5260] leading-relaxed">{part.description}</p>
+                            <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+                              <div className="rounded-sm bg-[#F1ECE1] p-2">
+                                <span className="text-[#7C776B] block text-[9px] uppercase">Alloy Spec</span>
+                                <span className="font-bold text-[#1A202C]">{part.material}</span>
+                              </div>
+                              <div className="rounded-sm bg-[#F1ECE1] p-2">
+                                <span className="text-[#7C776B] block text-[9px] uppercase">Tolerance</span>
+                                <span className="font-bold text-[#1A202C]">{part.tolerance}</span>
+                              </div>
+                            </div>
+                            {part.equation && (
+                              <div className="rounded-sm bg-[#1F242D] p-2 text-[#A6C8F0] font-mono text-[11px]">
+                                <span className="text-[#7C776B] block text-[9px] uppercase">Governing Equation</span>
+                                <span className="text-[#F5C378] font-bold">{part.equation}</span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     )
                   })}
-                </div>
-
-                <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#EBF5E8] p-3 shadow-[1.5px_1.5px_0_#1A202C]">
-                  <span className="font-mono text-xs font-bold text-[#1A202C]">
-                    Inspecting Cylinder #{selectedCylinder}:
-                  </span>
-                  <p className="text-xs text-[#4A5260] mt-1">
-                    {selectedCylinder === 1
-                      ? "Cylinder #1 houses the Master Connecting Rod. It bears the entire direct gas pressure load of the crankpin journal and supports all 8 articulated slave rods."
-                      : `Cylinder #${selectedCylinder} is an articulated slave cylinder. Its connecting rod connects via a precision knuckle pin to the master rod big-end flange.`}
-                  </p>
                 </div>
               </div>
             )}
 
-            {/* ===================================================================
-                TAB: QUIZ (Interactive Knowledge Check)
-                =================================================================== */}
-            {activeTab === "quiz" && (
-              <div className="flex flex-col gap-6">
-                <div className="flex items-center justify-between border-b border-[#C8BDA9] pb-3">
-                  <div>
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      Mechanical Comprehension Quiz
-                    </h2>
-                    <p className="text-xs text-[#7C776B]">Test your knowledge of radial engine kinematics</p>
-                  </div>
-                  {quizSubmitted && (
-                    <div className="pill-ligne-claire !py-1 !px-3 font-mono text-xs bg-[#B8DFB0]">
-                      Score: {score} / {RADIAL_QUIZ.length}
-                    </div>
-                  )}
+            {/* ===============================================================
+                TAB 3: THERMODYNAMIC P-V DIAGRAM & 720° TIMING WHEEL
+                =============================================================== */}
+            {activeTab === "timing" && (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
+                  <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                    THERMODYNAMICS & KINEMATIC TIMING
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#1A202C]">
+                    Pressure-Volume (P-V) Indicator & 720° Scrubber
+                  </h2>
+                  <p className="text-xs text-[#7C776B]">
+                    Drag the degree slider or step through key events to observe the mechanical and thermodynamic state in real-time.
+                  </p>
                 </div>
 
-                <div className="flex flex-col gap-5">
+                {/* Interactive SVG P-V Indicator Diagram */}
+                <div className="flex flex-col gap-2 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-[#1A202C]">
+                      P-V INDICATOR DIAGRAM (OTTO CYCLE)
+                    </span>
+                    <span className="font-mono text-[10px] text-[#DF6347] font-bold">
+                      {currentStrokeName}
+                    </span>
+                  </div>
+
+                  {/* SVG Canvas for P-V curve */}
+                  <div className="relative w-full h-48 bg-[#FFFFFF] rounded-sm border border-[#1A202C] overflow-hidden">
+                    <svg viewBox="0 0 320 180" className="w-full h-full">
+                      {/* Grid Lines */}
+                      <line x1="30" y1="20" x2="30" y2="155" stroke="#E2DACB" strokeWidth="1" />
+                      <line x1="30" y1="155" x2="305" y2="155" stroke="#E2DACB" strokeWidth="1" />
+                      <line x1="30" y1="90" x2="305" y2="90" stroke="#E2DACB" strokeWidth="1" strokeDasharray="3 3" />
+                      <line x1="160" y1="20" x2="160" y2="155" stroke="#E2DACB" strokeWidth="1" strokeDasharray="3 3" />
+
+                      {/* Axis Labels */}
+                      <text x="15" y="25" fill="#7C776B" fontSize="9" fontFamily="JetBrains Mono" fontWeight="bold">P (psi)</text>
+                      <text x="260" y="170" fill="#7C776B" fontSize="9" fontFamily="JetBrains Mono" fontWeight="bold">V (cu in)</text>
+                      <text x="50" y="168" fill="#7C776B" fontSize="8" fontFamily="JetBrains Mono">TDC (Vc)</text>
+                      <text x="260" y="148" fill="#7C776B" fontSize="8" fontFamily="JetBrains Mono">BDC (Vd)</text>
+
+                      {/* Closed Otto Cycle Path */}
+                      {/* 1: Intake BDC (270, 150) -> Compression to TDC (60, 95) -> Spark peak (60, 30) -> Expansion (270, 120) -> Blowdown */}
+                      <path
+                        d="M 60 150 L 270 150 C 240 145 140 130 60 95 L 60 30 C 120 40 220 80 270 120 L 270 150"
+                        fill="rgba(166, 200, 240, 0.25)"
+                        stroke="#1A202C"
+                        strokeWidth="2"
+                      />
+
+                      {/* Key State Points */}
+                      <circle cx="270" cy="150" r="3.5" fill="#A6C8F0" stroke="#1A202C" strokeWidth="1.5" />
+                      <text x="278" y="153" fill="#1A202C" fontSize="8" fontFamily="JetBrains Mono">① 14.7 psi</text>
+
+                      <circle cx="60" cy="95" r="3.5" fill="#F5C378" stroke="#1A202C" strokeWidth="1.5" />
+                      <text x="15" y="98" fill="#1A202C" fontSize="8" fontFamily="JetBrains Mono">② 190 psi</text>
+
+                      <circle cx="60" cy="30" r="4" fill="#DF6347" stroke="#1A202C" strokeWidth="1.5" />
+                      <text x="15" y="32" fill="#DF6347" fontSize="8" fontFamily="JetBrains Mono" fontWeight="bold">③ 680 psi (SPARK)</text>
+
+                      <circle cx="270" cy="120" r="3.5" fill="#B8DFB0" stroke="#1A202C" strokeWidth="1.5" />
+                      <text x="278" y="122" fill="#1A202C" fontSize="8" fontFamily="JetBrains Mono">④ 65 psi</text>
+
+                      {/* Live Synchronized Indicator Bead */}
+                      {(() => {
+                        // Approximate X, Y based on cycle degree
+                        let beadX: number
+                        let beadY: number
+                        if (cycleDegree >= 0 && cycleDegree < 180) {
+                          // Power expansion
+                          const p = cycleDegree / 180
+                          beadX = 60 + p * 210
+                          beadY = 30 + Math.pow(p, 0.6) * 90
+                        } else if (cycleDegree >= 180 && cycleDegree < 360) {
+                          // Exhaust scavenging
+                          const p = (cycleDegree - 180) / 180
+                          beadX = 270 - p * 210
+                          beadY = 150
+                        } else if (cycleDegree >= 360 && cycleDegree < 540) {
+                          // Intake induction
+                          const p = (cycleDegree - 360) / 180
+                          beadX = 60 + p * 210
+                          beadY = 150
+                        } else {
+                          // Compression stroke
+                          const p = (cycleDegree - 540) / 180
+                          beadX = 270 - p * 210
+                          beadY = 150 - Math.pow(p, 1.4) * 55
+                        }
+                        return (
+                          <g>
+                            <circle cx={beadX} cy={beadY} r="7" fill={strokeColor} fillOpacity="0.4" className="animate-ping" />
+                            <circle cx={beadX} cy={beadY} r="5" fill={strokeColor} stroke="#1A202C" strokeWidth="2" />
+                          </g>
+                        )
+                      })()}
+                    </svg>
+                  </div>
+                </div>
+
+                {/* 720° Crankshaft Timing Wheel Scrubber */}
+                <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-[#1A202C]">
+                      CRANKSHAFT DEGREE SCRUBBER (0° - 720°)
+                    </span>
+                    <span className="font-mono text-xs font-bold text-[#DF6347]">
+                      {cycleDegree}° / 720°
+                    </span>
+                  </div>
+
+                  <input
+                    type="range"
+                    min={0}
+                    max={720}
+                    step={1}
+                    value={cycleDegree}
+                    onChange={(e) => {
+                      setIsPaused(true)
+                      setScrubAngle(Number(e.target.value))
+                    }}
+                    className="w-full cursor-pointer accent-[#1A202C]"
+                  />
+
+                  {/* Preset Instant Event Jump Buttons */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
+                    <button
+                      onClick={() => {
+                        playMechanicalClick()
+                        setIsPaused(true)
+                        setScrubAngle(695) // 25 BTDC spark
+                      }}
+                      className="btn-tactile py-1 px-1.5 text-[10px] font-mono font-bold"
+                    >
+                      <Zap className="size-3 text-[#38BDF8]" />
+                      <span>Spark (695°)</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        playMechanicalClick()
+                        setIsPaused(true)
+                        setScrubAngle(0) // TDC Power
+                      }}
+                      className="btn-tactile py-1 px-1.5 text-[10px] font-mono font-bold"
+                    >
+                      <Flame className="size-3 text-[#DF6347]" />
+                      <span>TDC Fire (0°)</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        playMechanicalClick()
+                        setIsPaused(true)
+                        setScrubAngle(180) // BDC
+                      }}
+                      className="btn-tactile py-1 px-1.5 text-[10px] font-mono font-bold"
+                    >
+                      <span>BDC (180°)</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        playMechanicalClick()
+                        setIsPaused(true)
+                        setScrubAngle(540) // Intake TDC
+                      }}
+                      className="btn-tactile py-1 px-1.5 text-[10px] font-mono font-bold"
+                    >
+                      <span>Intake (540°)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ===============================================================
+                TAB 4: INTERACTIVE 4-QUESTION ENGINEERING QUIZ
+                =============================================================== */}
+            {activeTab === "quiz" && (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
+                  <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                    KNOWLEDGE EXAMINATION · 4 QUESTIONS
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#1A202C]">
+                    Radial Engine Mechanical Comprehension
+                  </h2>
+                  <p className="text-xs text-[#7C776B]">
+                    Test your understanding of master rod kinematics, odd-cylinder rules, cam gearing ratios, and knuckle pin trajectories.
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-4">
                   {RADIAL_QUIZ.map((q, qIndex) => {
-                    const selected = quizAnswers[q.id]
+                    const selectedOption = quizAnswers[q.id]
+                    const isAnswered = selectedOption !== undefined
+                    const isCorrect = isAnswered && selectedOption === q.correctIndex
+
                     return (
                       <div
                         key={q.id}
-                        className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C] flex flex-col gap-3"
+                        className={`rounded-md border-[1.5px] border-[#1A202C] p-4 shadow-[2px_2px_0_#1A202C] ${
+                          quizSubmitted
+                            ? isCorrect
+                              ? "bg-[#EBF5E8]"
+                              : "bg-[#FDECEC]"
+                            : "bg-[#FAF7F0]"
+                        }`}
                       >
                         <div className="flex items-start gap-2">
-                          <span className="flex size-5 shrink-0 items-center justify-center rounded-xs bg-[#1A202C] font-mono text-[10px] font-bold text-[#FAF7F0]">
+                          <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-[#1A202C] font-mono text-[10px] font-bold text-[#FAF7F0]">
                             {qIndex + 1}
                           </span>
-                          <span className="font-sans text-xs font-bold text-[#1A202C] leading-snug">
+                          <span className="font-display text-xs font-bold text-[#1A202C] leading-snug">
                             {q.question}
                           </span>
                         </div>
 
-                        <div className="flex flex-col gap-1.5 pl-7">
-                          {q.options.map((opt, optIndex) => {
-                            const isChosen = selected === optIndex
-                            const isCorrect = q.correctIndex === optIndex
-                            let optBg = "bg-[#FFFFFF] hover:bg-[#F1ECE1]"
+                        <div className="mt-3 flex flex-col gap-2 pl-7">
+                          {q.options.map((opt, optIdx) => {
+                            const isThisSelected = selectedOption === optIdx
+                            let btnStyle = "bg-[#FFFFFF] text-[#1A202C] border-[#1A202C]"
                             if (quizSubmitted) {
-                              if (isCorrect) optBg = "bg-[#B8DFB0] border-[#1A202C] font-bold"
-                              else if (isChosen && !isCorrect) optBg = "bg-[#F2A8A8] border-[#1A202C]"
-                            } else if (isChosen) {
-                              optBg = "bg-[#1A202C] text-[#FAF7F0]"
+                              if (optIdx === q.correctIndex) {
+                                btnStyle = "bg-[#B8DFB0] text-[#1A202C] border-[#1A202C] font-bold"
+                              } else if (isThisSelected) {
+                                btnStyle = "bg-[#F2A8A8] text-[#1A202C] border-[#1A202C]"
+                              }
+                            } else if (isThisSelected) {
+                              btnStyle = "bg-[#1A202C] text-[#FAF7F0] border-[#1A202C]"
                             }
 
                             return (
                               <button
-                                key={optIndex}
-                                onClick={() => handleQuizSelect(q.id, optIndex)}
-                                className={`rounded-sm border-[1.5px] border-[#1A202C] p-2 text-left font-sans text-xs transition-all flex items-start gap-2 ${optBg}`}
+                                key={optIdx}
+                                disabled={quizSubmitted}
+                                onClick={() => handleQuizSelect(q.id, optIdx)}
+                                className={`text-left text-xs p-2.5 rounded-sm border-[1.5px] transition-all shadow-[1px_1px_0_#1A202C] ${btnStyle}`}
                               >
-                                <span className="font-mono text-[10px] font-bold opacity-75">
-                                  {String.fromCharCode(65 + optIndex)})
-                                </span>
-                                <span>{opt}</span>
+                                {opt}
                               </button>
                             )
                           })}
                         </div>
 
                         {quizSubmitted && (
-                          <div className="mt-1 rounded-sm bg-[#EBF2FA] p-2.5 text-[11px] text-[#2A3442] border border-[#A6C8F0] leading-relaxed">
-                            <strong>Engineering Explanation:</strong> {q.explanation}
+                          <div className="mt-3 ml-7 rounded-sm border border-[#1A202C] bg-[#FFFFFF] p-2.5 text-xs text-[#4A5260] leading-relaxed">
+                            <span className="font-mono text-[10px] font-bold text-[#1A202C] uppercase block mb-0.5">
+                              Technical Explanation:
+                            </span>
+                            {q.explanation}
                           </div>
                         )}
                       </div>
@@ -698,298 +1208,121 @@ export function MechanismStage({
                   })}
                 </div>
 
-                <div className="flex items-center gap-3">
-                  {!quizSubmitted ? (
-                    <button
-                      onClick={() => {
-                        playModeSwitch()
-                        setQuizSubmitted(true)
-                      }}
-                      className="btn-tactile btn-tactile-primary w-full py-2.5 text-xs font-bold"
-                    >
-                      <CheckCircle2 className="size-4" />
-                      <span>Submit Answers & Grade</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => {
-                        playMechanicalClick()
-                        setQuizSubmitted(false)
-                        setQuizAnswers({ 1: null, 2: null, 3: null, 4: null })
-                      }}
-                      className="btn-tactile w-full py-2.5 text-xs font-bold"
-                    >
-                      <RotateCcw className="size-4" />
-                      <span>Retake Quiz</span>
-                    </button>
-                  )}
+                <div className="flex items-center justify-between pt-2">
+                  <button
+                    onClick={handleQuizReset}
+                    className="btn-tactile py-2 px-4 text-xs font-bold"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    <span>Reset Answers</span>
+                  </button>
+
+                  <button
+                    disabled={quizSubmitted || Object.keys(quizAnswers).length < RADIAL_QUIZ.length}
+                    onClick={handleQuizSubmit}
+                    className="btn-tactile btn-tactile-primary py-2 px-5 text-xs font-bold disabled:opacity-40"
+                  >
+                    <CheckCircle2 className="size-3.5" />
+                    <span>Submit & Grade Quiz</span>
+                  </button>
                 </div>
               </div>
             )}
 
-            {/* ===================================================================
-                TAB: FOLIO CHAPTER CONTENT (Step 1 to 5)
-                =================================================================== */}
-            {activeTab === "folio" && (
-              <>
-                {currentStep === 1 && (
-                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      1. The Master & Articulated Rod Architecture
-                    </h2>
-                    <p>
-                      In typical inline engines, each connecting rod rides on its own dedicated crankshaft journal, requiring a long, heavy crankshaft prone to torsional twisting. In the <strong>9-cylinder radial engine</strong>, all cylinders radiate outward in a star pattern around a <strong>single common crankpin journal</strong>.
-                    </p>
-                    <p>
-                      Because nine separate connecting rods cannot fit onto a single crankpin bearing, engineers engineered the <strong>Master-and-Articulated Rod Linkage</strong>:
-                    </p>
-                    <ul className="list-disc pl-5 space-y-2 text-xs text-[#1A202C]">
-                      <li>
-                        <strong>Master Rod (Cylinder #1)</strong>: Forged from single-piece 4340 nickel-chromium-molybdenum steel. Its big-end split bearing embraces the crankshaft throw directly.
-                      </li>
-                      <li>
-                        <strong>Articulated Slave Rods (Cylinders #2 to #9)</strong>: Drop-forged H-beam links connected via case-hardened knuckle pins positioned around the circumference of the master rod's big-end flange.
-                      </li>
-                    </ul>
+            {/* ===============================================================
+                TAB 5: PARAMETRIC SANDBOX & FAILURE CONTROLS
+                =============================================================== */}
+            {activeTab === "sandbox" && (
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
+                  <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                    PARAMETRIC OPERATING SANDBOX
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#1A202C]">
+                    Flight Envelope & Engine Control
+                  </h2>
+                  <p className="text-xs text-[#7C776B]">
+                    Adjust manifold pressure, throttle setting, and propeller speed to observe dynamic performance response.
+                  </p>
+                </div>
 
-                    {/* Kinematic Quirk Callout */}
-                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#EBF5E8] p-3.5 shadow-[2px_2px_0_#1A202C]">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="flex size-5 items-center justify-center rounded-xs bg-[#B8DFB0] border border-[#1A202C] text-[10px] font-bold">
-                          ✓
-                        </span>
-                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#1A202C]">
-                          Kinematic Quirk: Elliptical Piston Travel
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#2A3442]">
-                        Because knuckle pins orbit about the moving master rod rather than the crankshaft center, articulated pistons trace a slightly elliptical path. Consequently, articulated cylinders travel up to 0.25 inches further than the master cylinder, resulting in slightly varied compression ratios across the cylinders!
-                      </p>
+                <div className="flex flex-col gap-4 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+                  {/* RPM Slider */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-[#7C776B] font-bold">Crankshaft Speed (RPM)</span>
+                      <span className="font-bold text-[#1A202C]">{inputs["rpm"] ?? 2100} RPM</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1000}
+                      max={2400}
+                      step={50}
+                      value={inputs["rpm"] ?? 2100}
+                      onChange={(e) => handleInputChange("rpm", Number(e.target.value))}
+                      className="cursor-pointer accent-[#1A202C]"
+                    />
+                    <div className="flex justify-between font-mono text-[10px] text-[#7C776B]">
+                      <span>Idle (1,000)</span>
+                      <span>Cruise (1,800)</span>
+                      <span>Takeoff (2,400)</span>
                     </div>
                   </div>
-                )}
 
-                {currentStep === 2 && (
-                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      2. Why 9 Cylinders? The 80° Firing Cadence
-                    </h2>
-                    <p>
-                      A four-stroke engine requires <strong>two complete revolutions (720°)</strong> of the crankshaft for all four strokes (Intake, Compression, Power, Exhaust) to occur in every cylinder.
-                    </p>
-                    <p>
-                      For vibration-free operation and uniform torque delivery, the firing impulses must occur at equal angular intervals:
-                    </p>
-
-                    <div className="code-well-dark !py-2.5 !px-3 font-mono text-xs">
-                      Firing Interval = 720° / 9 cylinders = 80.0° Interval
+                  {/* Manifold Pressure Slider */}
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex justify-between font-mono text-xs">
+                      <span className="text-[#7C776B] font-bold">Supercharger Manifold Pressure (MAP)</span>
+                      <span className="font-bold text-[#1A202C]">{inputs["manifold"] ?? 38} inHg</span>
                     </div>
-
-                    <p>
-                      Because the single crank throw sweeps through all 9 cylinders in one 360° turn, firing consecutive cylinders (1, 2, 3...) would require them to fire every revolution, which violates the four-stroke cycle. Therefore, the engine fires <strong>every alternate cylinder</strong> across two revolutions:
-                    </p>
-
-                    {/* Firing Order Timeline */}
-                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3 shadow-[2px_2px_0_#1A202C] flex flex-col gap-2">
-                      <div className="flex items-center justify-between font-mono text-xs font-bold">
-                        <span>REVOLUTION 1 (0° - 360°):</span>
-                        <span className="text-[#DF6347]">1 → 3 → 5 → 7 → 9</span>
-                      </div>
-                      <div className="flex items-center justify-between font-mono text-xs font-bold">
-                        <span>REVOLUTION 2 (360° - 720°):</span>
-                        <span className="text-[#2358C7]">2 → 4 → 6 → 8</span>
-                      </div>
-                      <div className="text-[11px] text-[#7C776B] font-mono border-t border-[#C8BDA9] pt-1.5 mt-1">
-                        Continuous 80° Cadence: 1 - 3 - 5 - 7 - 9 - 2 - 4 - 6 - 8
-                      </div>
-                    </div>
-
-                    <p className="text-xs">
-                      If an even number of cylinders were used on a single crank throw, two adjacent cylinders would either fire back-to-back or cancel each other out, destroying rotational balance.
-                    </p>
-                  </div>
-                )}
-
-                {currentStep === 3 && (
-                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      3. Four-Stroke Thermodynamic Cycle (Otto)
-                    </h2>
-                    <p>
-                      Every cylinder executes the Otto cycle, converting heat from aviation fuel combustion into expansion work:
-                    </p>
-                    <div className="grid grid-cols-2 gap-2 text-xs">
-                      <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2.5">
-                        <span className="font-mono font-bold text-[#2358C7]">1. INTAKE STROKE</span>
-                        <p className="text-[11px] text-[#4A5260] mt-1">
-                          Piston moves inward toward crankcase; intake valve opens; supercharged fuel-air enters at 38 inHg.
-                        </p>
-                      </div>
-                      <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2.5">
-                        <span className="font-mono font-bold text-[#F5C378]">2. COMPRESSION</span>
-                        <p className="text-[11px] text-[#4A5260] mt-1">
-                          Both valves seal; piston moves outward; 6.7:1 compression ratio heats mixture to 420°C.
-                        </p>
-                      </div>
-                      <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2.5">
-                        <span className="font-mono font-bold text-[#DF6347]">3. POWER STROKE</span>
-                        <p className="text-[11px] text-[#4A5260] mt-1">
-                          Dual magnetos ignite spark at 25° BTDC; peak pressure reaches 950 psi, driving crank throw.
-                        </p>
-                      </div>
-                      <div className="rounded-sm border border-[#1A202C] bg-[#FAF7F0] p-2.5">
-                        <span className="font-mono font-bold text-[#7C776B]">4. EXHAUST STROKE</span>
-                        <p className="text-[11px] text-[#4A5260] mt-1">
-                          Sodium-filled exhaust valve opens; rising piston scavenges spent combustion gases into exhaust ring.
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Failure Injection Button */}
-                    <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FDECEC] p-3.5 shadow-[2px_2px_0_#1A202C]">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <AlertTriangle className="size-4 text-[#DF6347]" />
-                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#1A202C]">
-                          Make Something Go Wrong
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#2A3442] mb-3">
-                        Simulate Master Rod Knuckle Pin Seizure under takeoff power conditions.
-                      </p>
-                      <button
-                        onClick={handleTriggerBreak}
-                        className={`btn-tactile text-xs w-full ${
-                          isBroken ? "btn-tactile-primary" : "btn-tactile-danger"
-                        }`}
-                      >
-                        {isBroken ? "Reset Nominal Tolerances" : "Trigger Knuckle Pin Seizure"}
-                      </button>
+                    <input
+                      type="range"
+                      min={25}
+                      max={45}
+                      step={1}
+                      value={inputs["manifold"] ?? 38}
+                      onChange={(e) => handleInputChange("manifold", Number(e.target.value))}
+                      className="cursor-pointer accent-[#1A202C]"
+                    />
+                    <div className="flex justify-between font-mono text-[10px] text-[#7C776B]">
+                      <span>Ambient (29.92)</span>
+                      <span>Max Continuous (38.0)</span>
+                      <span>War Emergency (45.0)</span>
                     </div>
                   </div>
-                )}
-
-                {currentStep === 4 && (
-                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      4. Mathematical Solver & Power Equations
-                    </h2>
-                    <p>
-                      The engine solver calculates indicated and brake horsepower dynamically using real gas displacement and mean effective pressure:
-                    </p>
-
-                    {/* Mathematical Derivations Well */}
-                    <div className="code-well-dark flex flex-col gap-2">
-                      <div className="text-[#8c8b87]">// 1. Four-Stroke Brake Horsepower Formula</div>
-                      <div>
-                        <span className="text-[#F5C378]">BHP</span> = (BMEP * L * A * N * k) / (33,000 * 2)
-                      </div>
-
-                      <div className="text-[#8c8b87] mt-1">// 2. Cam Ring Reduction Ratio (4 Lobes)</div>
-                      <div>
-                        <span className="text-[#A6C8F0]">N_cam</span> = N_crank / (2 * 4) ={" "}
-                        <span className="text-[#B8DFB0]">1/8 Crankshaft Speed (Reverse)</span>
-                      </div>
-
-                      <div className="text-[#8c8b87] mt-1">// 3. Total Engine Displacement</div>
-                      <div>
-                        V_d = 9 * (pi / 4) * (6.125 in)^2 * (6.875 in) ={" "}
-                        <span className="text-[#DF6347] font-bold">1,823 cu in (29.88 L)</span>
-                      </div>
-
-                      <div className="text-[#8c8b87] mt-1">// 4. Current Solver Readout</div>
-                      <div>
-                        Output: <span className="text-[#DF6347] font-bold">{computedHero.formatted} BHP</span>{" "}
-                        at {inputs["rpm"] ?? 2100} RPM & {inputs["manifold"] ?? 38} inHg
-                      </div>
-                    </div>
-
-                    {/* Parameter Sliders */}
-                    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-3.5 shadow-[2px_2px_0_#1A202C]">
-                      <span className="font-mono text-xs font-bold uppercase tracking-wider">
-                        Operational Controls
-                      </span>
-
-                      <div className="flex flex-col gap-1">
-                        <div className="flex justify-between font-mono text-xs">
-                          <span className="text-[#7C776B]">Crankshaft Speed</span>
-                          <span className="font-bold">{inputs["rpm"] ?? 2100} RPM</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={1000}
-                          max={2400}
-                          step={50}
-                          value={inputs["rpm"] ?? 2100}
-                          onChange={(e) => handleInputChange("rpm", Number(e.target.value))}
-                          className="cursor-pointer accent-[#1A202C]"
-                        />
-                      </div>
-
-                      <div className="flex flex-col gap-1">
-                        <div className="flex justify-between font-mono text-xs">
-                          <span className="text-[#7C776B]">Manifold Pressure</span>
-                          <span className="font-bold">{inputs["manifold"] ?? 38} inHg</span>
-                        </div>
-                        <input
-                          type="range"
-                          min={25}
-                          max={45}
-                          step={1}
-                          value={inputs["manifold"] ?? 38}
-                          onChange={(e) => handleInputChange("manifold", Number(e.target.value))}
-                          className="cursor-pointer accent-[#1A202C]"
-                        />
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {currentStep === 5 && (
-                  <div className="flex flex-col gap-4 text-sm text-[#4A5260] leading-relaxed">
-                    <h2 className="font-display text-lg font-bold text-[#1A202C]">
-                      5. Knowledge Check: Test Your Comprehension
-                    </h2>
-                    <p>
-                      You have completed the core kinematics, firing sequence, and thermodynamic derivations of the 9-cylinder radial aircraft engine.
-                    </p>
-                    <button
-                      onClick={() => {
-                        playModeSwitch()
-                        setActiveTab("quiz")
-                      }}
-                      className="btn-tactile btn-tactile-primary py-3 text-xs font-bold"
-                    >
-                      <HelpCircle className="size-4" />
-                      <span>Launch Interactive 4-Question Quiz →</span>
-                    </button>
-                  </div>
-                )}
-              </>
+                </div>
+              </div>
             )}
 
-            {/* ===================================================================
-                TAB: SPECS / BILL OF MATERIALS
-                =================================================================== */}
+            {/* ===============================================================
+                TAB 6: BILL OF MATERIALS (BOM)
+                =============================================================== */}
             {activeTab === "specs" && (
-              <div className="flex flex-col gap-3">
-                <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#7C776B]">
-                  Subsystem Bill of Materials
-                </span>
-                <div className="overflow-hidden rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] shadow-[1.5px_1.5px_0_#1A202C]">
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
+                  <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#DF6347]">
+                    BILL OF MATERIALS & METALLURGY
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-[#1A202C]">
+                    Component Hardware Specifications
+                  </h2>
+                </div>
+
+                <div className="overflow-hidden rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] shadow-[2px_2px_0_#1A202C]">
                   <table className="w-full text-left font-mono text-xs">
                     <thead className="border-b border-[#1A202C] bg-[#FAF7F0] text-[#7C776B]">
                       <tr>
-                        <th className="p-2">Component</th>
-                        <th className="p-2">Alloy / Spec</th>
-                        <th className="p-2 text-right">Count</th>
+                        <th className="p-2.5">Subsystem Assembly</th>
+                        <th className="p-2.5">Material Spec</th>
+                        <th className="p-2.5 text-right">Quantity</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2DACB]">
                       {machine.parts.map((p) => (
-                        <tr key={p.id}>
-                          <td className="p-2 font-medium text-[#1A202C]">{p.name}</td>
-                          <td className="p-2 text-[#7C776B] text-[11px]">{p.material}</td>
-                          <td className="p-2 text-right text-[#1A202C]">x{p.count}</td>
+                        <tr key={p.id} className="hover:bg-[#FAF7F0]">
+                          <td className="p-2.5 font-bold text-[#1A202C]">{p.name}</td>
+                          <td className="p-2.5 text-[#7C776B] text-[11px]">{p.material}</td>
+                          <td className="p-2.5 text-right font-bold text-[#1A202C]">x{p.count}</td>
                         </tr>
                       ))}
                     </tbody>
