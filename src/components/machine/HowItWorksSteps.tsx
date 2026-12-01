@@ -125,6 +125,19 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
                         <span>{s.physicsNote}</span>
                       </div>
                     )}
+
+                    {s.keyMetrics && s.keyMetrics.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        {s.keyMetrics.map((metric) => (
+                          <span
+                            key={metric}
+                            className="rounded-xs border border-[var(--border-medium)] bg-[var(--bg-stage)] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[var(--ink-primary)]"
+                          >
+                            {metric}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <StepTechnicalSketch kind={getSketchKind(machine.id, s.partId, s.title)} step={s.step} label={s.partId.replaceAll("-", " ")} active={active}/>
                 </div>
