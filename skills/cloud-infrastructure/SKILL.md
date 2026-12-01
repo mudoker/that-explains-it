@@ -121,7 +121,28 @@ lab.start()
 
 ---
 
-## 3. Standalone Inlining
+## 3. Minute Structural Details & Micro-Animations
+
+- **Never Generic Cloud Clouds**: Infrastructure components are represented as physical modular edge micro-servers, blade compute racks, and undersea optical fiber backbone trunks with landing stations.
+- **Physical Isolation & V8 Sandboxes**: V8 isolates rendered as discrete crystalline memory prisms with allocated heap boundaries, stack pointers, and cold-start warmup heat signatures.
+- **Kinetic Micro-Animations**:
+  - Edge routing laser pulses navigating across regional nodes.
+  - SWR (Stale-While-Revalidate) cache update sweeps: background asynchronous revalidation requests traveling to the central origin while serving immediate cached edge responses.
+  - Step-by-step millisecond scrubber for tracing DNS Anycast routing $\to$ TLS 1.3 0-RTT resumption $\to$ Edge Isolate execution $\to$ Response stream.
+
+---
+
+## 4. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered sections (`§ 4.1 Serverless V8 Isolate Isolation`), derivation code wells (TTFB latency formulas, memory-bandwidth cost calculus), interactive 2D topology diagrams, and 4-question comprehension quizzes.
+- **Interactive Component Highlight**: Clicking compute nodes, cache layers, or storage buckets highlights their geometry in 3D and displays regional SLAs and cold start profiles.
+- **"Make Something Go Wrong" Chaos Sandbox**: Origin Regional Outage, Edge Cache Purge Storm, and Fiber Cut scenarios with live failover metrics.
+
+---
+
+## 5. Standalone Inlining
 
 Bundle the final page into a zero-dependency HTML file:
 ```bash

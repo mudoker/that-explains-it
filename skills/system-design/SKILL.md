@@ -111,16 +111,26 @@ lab.start()
 
 ---
 
-## 3. Physical Geometry Guidelines
+## 3. Physical Geometry & Minute Mechanical Details
 
-- **Server Blades**: Use `GEO.serverBlade({ w, h, d, bays })`. Standard 19" width is $0.4826 \text{ m}$, 1U height is $0.0445 \text{ m}$.
-- **Storage Disks / SSD Slabs**: Machined rectangular slabs with activity LED indicators on the bezel.
-- **Interconnect Conduits**: Use `GEO.pipe(points, radius)` to route fiber connections between load balancers and nodes.
-- **Data Pulses**: Use `lab.flow({ paths, count, speed, color })` to animate requests traversing conduits.
+- **Never Generic Cubes**: Server blades must feature detailed front-panel drive bay latches, hot-swap handles, RJ45 Gigabit Ethernet jack cavities, activity status LEDs, and brushed aluminum rack rails.
+- **Internal Component Cutaways**: When cut open, nodes reveal DIMM memory sticks with gold contact pins, CPU sockets with copper heat sinks and radial cooling fins, and PCIe controller boards.
+- **Optical Conduits & Fiber Cables**: Use `GEO.pipe(points, radius)` to route fiber connections between load balancers, gateway switches, and database storage tiers with realistic bend radiuses.
+- **Kinetic Data Packet Flows**: Render high-frequency traveling packet bursts with velocity proportional to throughput; failed requests flare red and drop.
 
 ---
 
-## 4. Standalone Inlining
+## 4. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered article sections (`§ 1.1 Quorum Consensus`), mathematical derivation wells ($M/M/c$ queuing theory), interactive figure plates with numbered callout tags (① Ingress Proxy, ② Raft Leader, ③ WAL Disk), and interactive 4-question comprehension quizzes.
+- **Interactive State & Timing Scrubber**: Step-by-step scrubber slider enabling slow-motion micro-frame inspection of leader elections, replication log append entries, and failover quorums.
+- **"Make Something Go Wrong" Chaos Sandbox**: Dedicated chaos injection buttons (Network Partition, Split-Brain, Storage Drive IO Hang) with real-time solver recalculation.
+
+---
+
+## 5. Standalone Inlining
 
 After authoring `<name>.html`, run:
 ```bash

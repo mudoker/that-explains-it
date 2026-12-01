@@ -119,7 +119,27 @@ lab.start()
 
 ---
 
-## 3. Standalone Inlining
+## 3. Minute Structural Details & Micro-Animations
+
+- **Never Generic Disjointed Blocks**: Nodes, tree pointers, and hash rings must feature physical address slots, pointer links with arrowheads, and hash boundary segment arcs.
+- **Physical Memory & Disk Representation**: Memtables rendered as ordered skip-list towers in DRAM; SSTables modeled as sequential immutable disk blocks with block index footers and Bloom filter bit arrays.
+- **Kinetic Micro-Animations**:
+  - Live tree rotations (AVL/Red-Black), B-Tree node splitting, and LSM-Tree background tiered compaction merging.
+  - Interactive operation scrubber allowing step-by-step tracing of key lookup ($O(\log N)$ tree traversal), hash collision resolution, or Bloom filter bit checking.
+
+---
+
+## 4. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered sections (`§ 1.2 B-Tree Branching Factor & Fanout`), mathematical derivation wells (Write Amplification $W_A$, space bounds), interactive 2D diagrams, and 4-question comprehension quizzes.
+- **Interactive Component Highlight**: Clicking tree keys, SSTable levels, or hash buckets highlights their geometry in 3D and displays access complexity.
+- **"Make Something Go Wrong" Algorithmic Stress**: Compaction stalls, hash ring hot spots, and unbalanced tree skew chaos modes with live solver recalculation.
+
+---
+
+## 5. Standalone Inlining
 
 Bundle the final page into a zero-dependency HTML file:
 ```bash

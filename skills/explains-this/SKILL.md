@@ -65,7 +65,25 @@ To prevent battery drain, high fan speeds, and GPU throttling on user machines:
 
 ---
 
-## 4. Standalone Inlining
+## 4. Minute Structural Details & Micro-Animations
+
+- **Never Generic Shapes**: Explanations must feature concrete physical components: fasteners, hardware latches, transceiver cages, fiber jackets, rocker arms, valve springs, spark arcs, memory channels, and bus conduits.
+- **Kinetic Micro-Animations**: Continuous physical motion reflecting underlying rates (packet streams, rotating reduction gears, oscillating linkages, expanding combustion kernels).
+- **Interactive Scrubber**: Dedicated degree ($0^\circ \to 720^\circ$) or timestamp scrubber enabling slow-motion micro-frame inspection.
+
+---
+
+## 5. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered sections (`§`), mathematical derivation wells with live parametric calculators, interactive 2D diagrams, and 4-question comprehension quizzes.
+- **Interactive Figure Plates**: Clickable callout badges linking directly to 3D meshes.
+- **"Make Something Go Wrong" Chaos Sandbox**: Authentic failure modes with dynamic solver degradation.
+
+---
+
+## 6. Standalone Inlining
 
 Always ensure the final explainer is portable and zero-dependency:
 ```bash

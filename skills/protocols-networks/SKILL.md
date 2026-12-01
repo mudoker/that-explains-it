@@ -116,7 +116,28 @@ lab.start()
 
 ---
 
-## 3. Standalone Inlining
+## 3. Minute Structural Details & Micro-Animations
+
+- **Never Generic Cylinders or Lines**: Conduits must feature fiber clad jackets, RJ45 / SFP+ optical transceiver cages with gold trace fingers, and laser status LEDs.
+- **Physical Packet Deconstruction**: Packet capsules feature laser-engraved header fields (Source Port, Sequence Number, Checksum, TLS Cryptographic MAC) with chamfered borders.
+- **Kinetic Micro-Animations**:
+  - Traveling packet streams with velocity scaled by propagation latency ($c / 1.5$ in silica fiber).
+  - TCP Congestion Window Aperture: sliding physical shutters that dilate during slow-start and snap shut to 1 MSS on packet loss.
+  - Interactive millisecond step-scrubber allowing frame-by-frame inspection of SYN, SYN-ACK, TLS Key Exchange, and ACK handoffs.
+
+---
+
+## 4. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered article sections (`§ 3.1 QUIC Stream Multiplexing`), mathematical derivation wells (Mathis equation for TCP throughput, BDP calculations), interactive ladder sequence diagrams, and 4-question comprehension quizzes.
+- **Interactive Inspection**: Clickable packet headers that highlight bit-level protocol fields in 3D.
+- **"Make Something Go Wrong" Network Chaos**: Packet Drop, High Jitter, and IP Interface Migration scenarios with live recalculated goodput and latency.
+
+---
+
+## 5. Standalone Inlining
 
 Bundle the final page into a zero-dependency HTML file:
 ```bash

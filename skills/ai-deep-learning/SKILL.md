@@ -120,7 +120,28 @@ lab.start()
 
 ---
 
-## 3. Standalone Inlining
+## 3. Minute Structural Details & Micro-Animations
+
+- **Never Generic Cubes or Blank Matrices**: Transformer layers are rendered with physical tensor weight slabs, visible floating numerical values, Query/Key/Value projection heads, and High-Bandwidth Memory (HBM3) stacks with micro-via pins.
+- **Physical KV-Cache Architecture**: The KV-cache is modeled as an addressable hardware memory slot array that fills dynamically token-by-token with glowing attention keyframes.
+- **Kinetic Micro-Animations**:
+  - Live dot-product multiplication waves flowing from $Q$ and $K^T$ through the causal attention mask into the softmax scaling layer.
+  - Residual connection bypass bridges with animated additive blending pulses.
+  - Interactive token-by-token generation scrubber allowing step-by-step examination of autoregressive decoding, RoPE rotary position embeddings, and RMSNorm layers.
+
+---
+
+## 4. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+
+- **Two-Column Workbench Architecture**:
+  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
+  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered sections (`§ 5.1 FlashAttention-2 Tiling & SRAM Bounds`), mathematical derivation wells ($\text{Softmax}(QK^T / \sqrt{d_k})V$, KV cache memory footprint formulas), interactive 2D attention heatmaps, and 4-question comprehension quizzes.
+- **Interactive Component Highlight**: Clicking Q/K/V projections, MLP feedforward blocks, or layer norm gates highlights their 3D tensor geometry and displays FLOP counts.
+- **"Make Something Go Wrong" GPU Chaos**: Out-Of-Memory (OOM) VRAM exhaustion and vanishing/exploding gradient chaos modes with live solver recalculation.
+
+---
+
+## 5. Standalone Inlining
 
 Bundle the final page into a zero-dependency HTML file:
 ```bash
