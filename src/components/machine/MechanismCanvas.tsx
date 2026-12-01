@@ -282,6 +282,7 @@ export function MechanismCanvas({
   const maxDistanceRef = React.useRef(baseDist * 8)
   const modelBoundsRef = React.useRef<THREE.Box3 | null>(null)
   const focusBoundsRef = React.useRef<THREE.Box3 | null>(null)
+  const modelRootRef = React.useRef<THREE.Object3D | null>(null)
   const cameraTargetRef = React.useRef(new THREE.Vector3())
   const metersPerSceneUnit = React.useMemo(() => {
     const dim = machine.id === "radial-engine" ? machine.dimensions.diameter || machine.dimensions.length : machine.dimensions.length
@@ -376,6 +377,7 @@ export function MechanismCanvas({
     const firstModelChild = scene.children.length
     modelConfig.builder(scene, parts)
     const modelRoot = scene.children.slice(firstModelChild).find((child) => child instanceof THREE.Group)
+    modelRootRef.current = modelRoot ?? null
     xrayStateRef.current = modelRoot ? collectXRayState(modelRoot) : null
     clipMaterialStatesRef.current = modelRoot ? collectClipMaterialStates(modelRoot) : []
     disposeSectionTools(sectionToolsRef.current)
@@ -541,18 +543,64 @@ export function MechanismCanvas({
     })
   }, [assemblyMode, machine.id])
 
-  // Direct 3D Raycast Hit Helper
+  // Direct 3D Raycast Hit Helper — strictly respects front-to-back occlusion order
+  // and active cutaway clipping planes so solid outer cases are never bypassed.
   const raycastPartId = (clientX: number, clientY: number): string | null => {
     const container = containerRef.current
     const camera = cameraRef.current
-    const scene = sceneRef.current
-    if (!container || !camera || !scene) return null
+    const modelRoot = modelRootRef.current
+    if (!container || !camera || !modelRoot) return null
     const rect = container.getBoundingClientRect()
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1)
     raycasterRef.current.setFromCamera(ndc, camera)
-    const hits = raycasterRef.current.intersectObjects(scene.children, true)
+
+    const hits = raycasterRef.current.intersectObject(modelRoot, true)
+    const activeViewMode = propsRef.current.viewMode
+    const activePlanes = activeViewMode === "cutaway" ? sectionToolsRef.current?.planes ?? [] : []
+
+    const isVisibleInTree = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj
+      while (cur) {
+        if (!cur.visible || cur.userData?.frameEffect) return false
+        cur = cur.parent
+      }
+      return true
+    }
+
+    const resolvePartId = (obj: THREE.Object3D): string | null => {
+      let cur: THREE.Object3D | null = obj
+      while (cur) {
+        if (typeof cur.userData?.partId === "string" && cur.userData.partId.length > 0) {
+          return cur.userData.partId as string
+        }
+        cur = cur.parent
+      }
+      return null
+    }
+
     for (const h of hits) {
-      if (h.object.userData?.partId) return h.object.userData.partId as string
+      // Only consider solid model meshes (ignore ink LineSegments, VFX sprites, hidden parts)
+      if (!(h.object instanceof THREE.Mesh)) continue
+      if (!isVisibleInTree(h.object)) continue
+
+      // Ignore intersections that were sliced away by active Section clipping planes
+      if (activePlanes.length > 0 && activePlanes.some((plane) => plane.distanceToPoint(h.point) < -1e-4)) {
+        continue
+      }
+
+      // Check material opacity: invisible/zero-opacity helper meshes don't occlude
+      const mat = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material
+      if (mat && mat.transparent && mat.opacity <= 0.02) continue
+
+      const partId = resolvePartId(h.object)
+
+      // Strict occlusion order: in Solid & Section modes, the nearest visible solid surface
+      // ALWAYS wins (never bypass an opaque outer case to highlight hidden interior parts).
+      if (activeViewMode !== "xray") {
+        return partId
+      }
+
+      if (partId) return partId
     }
     return null
   }
