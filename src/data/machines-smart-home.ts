@@ -48,17 +48,21 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const fanPct = inputs["fanSpeed"] ?? 75
         const roomM2 = inputs["roomArea"] ?? 30
+        const dustLoad = inputs["filterLoad"] ?? 15
+        const initPm = inputs["initialPm25"] ?? 85
         if (isBroken) {
-          return { value: 0, formatted: "0", state: "Clogged · Motor Fault", subText: "ACH: 0.0 • Efficiency: 0% • PM2.5: 185 µg/m³", isWarning: true }
+          return { value: 0, formatted: "0", state: "Clogged · Motor Fault", subText: `ACH: 0.0 • Efficiency: 0% • PM2.5: ${initPm} µg/m³`, isWarning: true }
         }
-        const qAir = (fanPct / 100) * 480
+        const loadFactor = 1 - (dustLoad / 100) * 0.45
+        const qAir = (fanPct / 100) * 480 * loadFactor
         const cadr = Math.round(qAir * 0.9997)
         const ach = cadr / (roomM2 * 2.6)
+        const pm30 = Math.max(1, Math.round(initPm * Math.exp(-ach * 0.5)))
         return {
           value: cadr,
           formatted: String(cadr),
-          state: `${ach.toFixed(1)} ACH · PM2.5 ${Math.max(2, Math.round(24 - fanPct * 0.2))} µg/m³`,
-          subText: `HEPA η: 99.97% • Room Vol: ${Math.round(roomM2 * 2.6)} m³ • Noise: ${Math.round(22 + fanPct * 0.34)} dBA`,
+          state: `${ach.toFixed(1)} ACH · PM2.5 ${pm30} µg/m³`,
+          subText: `Dust Load: ${dustLoad}% • Room Vol: ${Math.round(roomM2 * 2.6)} m³ • Noise: ${Math.round(22 + fanPct * 0.34 + dustLoad * 0.08)} dBA`,
           isWarning: false,
         }
       },
@@ -66,12 +70,15 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     equations: [
       {
         name: "Clean Air Delivery Rate (CADR)",
-        formula: "\\text{CADR} = Q_{\\text{air}} \\cdot \\eta_{\\text{HEPA}}",
-        description: "Volume of completely particle-free air delivered per hour.",
+        formula: "\\text{CADR} = Q_{\\text{air}}(1 - \\alpha_{\\text{load}}) \\cdot \\eta_{\\text{HEPA}}",
+        description: "Volume of particle-free air delivered per hour, derated as dust cake accumulates in the HEPA pleats.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}0 \\times 0.9997 = \\mathbf{0\\text{ m}^3/\\text{h}}}"
-          const q = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480)
-          return `= {\\color{#D96D36}${q}\\text{ m}^3/\\text{h}} \\times 0.9997 = \\mathbf{${Math.round(q * 0.9997)}\\text{ m}^3/\\text{h}}`
+          const fanPct = inputs["fanSpeed"] ?? 75
+          const dustLoad = inputs["filterLoad"] ?? 15
+          const loadFactor = 1 - (dustLoad / 100) * 0.45
+          const q = Math.round((fanPct / 100) * 480 * loadFactor)
+          return `= {\\color{#D96D36}${q}\\text{ m}^3/\\text{h}} \\;(\\text{load } {\\color{#D96D36}${dustLoad}\\%}) \\times 0.9997 = \\mathbf{${Math.round(q * 0.9997)}\\text{ m}^3/\\text{h}}`
         },
       },
       {
@@ -80,9 +87,24 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
         description: "Number of times the entire room air volume is scrubbed clean each hour.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= \\frac{{\\color{#DF6347}0}}{78} = {\\color{#DF6347}\\mathbf{0.0\\text{ ACH}}}"
-          const cadr = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480 * 0.9997)
+          const dustLoad = inputs["filterLoad"] ?? 15
+          const cadr = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480 * (1 - (dustLoad / 100) * 0.45) * 0.9997)
           const vol = Math.round((inputs["roomArea"] ?? 30) * 2.6)
           return `= \\frac{{\\color{#D96D36}${cadr}}}{{\\color{#D96D36}${vol}\\text{ m}^3}} = \\mathbf{${(cadr / vol).toFixed(1)}\\text{ ACH}}`
+        },
+      },
+      {
+        name: "30-Minute PM2.5 Exponential Scrubbing",
+        formula: "C(t) = C_0 \\cdot e^{-\\text{ACH} \\cdot t}",
+        description: "First-order well-mixed room decay of airborne PM2.5 concentration after 30 minutes (t = 0.5 h).",
+        evaluateLatex: (inputs, isBroken) => {
+          const c0 = inputs["initialPm25"] ?? 85
+          if (isBroken) return `= ${c0} \\cdot e^{0} = {\\color{#DF6347}\\mathbf{${c0}\\;\\mu\\text{g/m}^3\\;(\\text{No Decay})}}`
+          const dustLoad = inputs["filterLoad"] ?? 15
+          const cadr = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480 * (1 - (dustLoad / 100) * 0.45) * 0.9997)
+          const ach = cadr / ((inputs["roomArea"] ?? 30) * 2.6)
+          const c30 = Math.max(1, Math.round(c0 * Math.exp(-ach * 0.5)))
+          return `= {\\color{#D96D36}${c0}} \\cdot e^{-{\\color{#D96D36}${ach.toFixed(1)}}(0.5)} = \\mathbf{${c30}\\;\\mu\\text{g/m}^3}`
         },
       },
     ],
@@ -96,6 +118,8 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "fanSpeed", label: "Fan Speed", min: 20, max: 100, defaultVal: 75, unit: "%", step: 5 },
       { id: "roomArea", label: "Room Area", min: 12, max: 60, defaultVal: 30, unit: "m²", step: 2 },
+      { id: "filterLoad", label: "Filter Dust Load", min: 0, max: 80, defaultVal: 15, unit: "%", step: 5 },
+      { id: "initialPm25", label: "Initial PM2.5", min: 20, max: 250, defaultVal: 85, unit: "µg/m³", step: 5 },
     ],
     colorAccent: "text-sky-500",
   },
@@ -146,16 +170,21 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const freqMhz = inputs["freqMhz"] ?? 1.7
         const duty = inputs["mistLevel"] ?? 75
+        const waterT = inputs["waterTemp"] ?? 22
+        const blower = inputs["blowerPct"] ?? 70
         if (isBroken) {
           return { value: 0, formatted: "0", state: "Dry-Run Cutoff · 0 Mist", subText: "Piezo: 0 MHz • Droplet: — • Tank: Empty/Fault", isWarning: true }
         }
-        const rate = Math.round((duty / 100) * 46)
-        const dropUm = (5.4 / Math.pow(freqMhz, 2 / 3)).toFixed(1)
+        const sigma = Math.max(0.068, 0.0756 - 0.00015 * waterT)
+        const liftEff = 0.65 + (blower / 100) * 0.35
+        const rate = Math.round((duty / 100) * 48 * liftEff)
+        const dropUm = (5.4 * Math.pow(sigma / 0.0723, 1 / 3) / Math.pow(freqMhz, 2 / 3)).toFixed(1)
+        const plumeCm = Math.round(14 + (blower / 100) * 32)
         return {
           value: rate,
           formatted: String(rate),
-          state: `${dropUm} µm Cool Mist · ${freqMhz.toFixed(1)} MHz`,
-          subText: `Humidity Boost: +${(rate * 0.22).toFixed(1)}% RH/h • Power: ${(4 + duty * 0.08).toFixed(1)} W`,
+          state: `${dropUm} µm Cool Mist · ${plumeCm} cm Plume`,
+          subText: `Surface Tension σ: ${(sigma * 1000).toFixed(1)} mN/m @ ${waterT}°C • Power: ${(4 + duty * 0.08 + blower * 0.02).toFixed(1)} W`,
           isWarning: false,
         }
       },
@@ -163,23 +192,39 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     equations: [
       {
         name: "Lang Ultrasonic Droplet Diameter",
-        formula: "d_p = 0.34 \\left(\\frac{8 \\pi \\sigma}{\\rho f^2}\\right)^{1/3}",
-        description: "Higher ultrasonic frequency f produces finer, longer-floating micro-mist droplets.",
+        formula: "d_p = 0.34 \\left(\\frac{8 \\pi \\sigma(T)}{\\rho f^2}\\right)^{1/3}",
+        description: "Higher ultrasonic frequency f and warmer water (lower surface tension σ) produce finer floating droplets.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}0\\text{ MHz} \\implies \\mathbf{\\text{No Atomization}}}"
           const f = inputs["freqMhz"] ?? 1.7
-          const dp = (5.4 / Math.pow(f, 2 / 3)).toFixed(1)
-          return `\\text{At } f={\\color{#D96D36}${f.toFixed(1)}\\text{ MHz}} \\implies d_p = \\mathbf{${dp}\\;\\mu\\text{m}}`
+          const t = inputs["waterTemp"] ?? 22
+          const sigma = Math.max(0.068, 0.0756 - 0.00015 * t)
+          const dp = (5.4 * Math.pow(sigma / 0.0723, 1 / 3) / Math.pow(f, 2 / 3)).toFixed(1)
+          return `f={\\color{#D96D36}${f.toFixed(1)}\\text{ MHz}},\\; \\sigma={\\color{#D96D36}${(sigma * 1000).toFixed(1)}\\text{ mN/m}} \\implies d_p = \\mathbf{${dp}\\;\\mu\\text{m}}`
         },
       },
       {
         name: "Evaporative Humidification Rate",
-        formula: "\\dot{m}_{\\text{mist}} = \\dot{m}_{\\max} \\cdot D_{\\text{PWM}}",
-        description: "Mist delivery scales directly with ultrasonic oscillator PWM duty cycle.",
+        formula: "\\dot{m}_{\\text{mist}} = \\dot{m}_{\\max} \\cdot D_{\\text{PWM}} \\cdot \\eta_{\\text{blower}}",
+        description: "Mist delivery scales with oscillator PWM duty cycle and the internal lift blower's chimney sweep efficiency.",
         evaluateLatex: (inputs, isBroken) => {
-          if (isBroken) return "= 46 \\times {\\color{#DF6347}0\\%} = {\\color{#DF6347}\\mathbf{0\\text{ mL/h}}}"
+          if (isBroken) return "= 48 \\times {\\color{#DF6347}0\\%} = {\\color{#DF6347}\\mathbf{0\\text{ mL/h}}}"
           const d = inputs["mistLevel"] ?? 75
-          return `= 46\\text{ mL/h} \\times {\\color{#D96D36}${d}\\%} = \\mathbf{${Math.round(46 * (d / 100))}\\text{ mL/h}}`
+          const b = inputs["blowerPct"] ?? 70
+          const liftEff = 0.65 + (b / 100) * 0.35
+          return `= 48 \\times {\\color{#D96D36}${d}\\%} \\times {\\color{#D96D36}${liftEff.toFixed(2)}} = \\mathbf{${Math.round(48 * (d / 100) * liftEff)}\\text{ mL/h}}`
+        },
+      },
+      {
+        name: "Chimney Plume Rise Height",
+        formula: "H_{\\text{plume}} = H_0 + k_v \\cdot u_{\\text{blower}}",
+        description: "Vertical mist projection above the ceramic nozzle rises linearly with mini-blower exit velocity.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0\\text{ cm}\\;(\\text{Stalled})}}"
+          const b = inputs["blowerPct"] ?? 70
+          const uMs = (0.35 + (b / 100) * 0.95).toFixed(2)
+          const hCm = Math.round(14 + (b / 100) * 32)
+          return `u_{\\text{exit}} = {\\color{#D96D36}${uMs}\\text{ m/s}} \\;({\\color{#D96D36}${b}\\%}) \\implies H_{\\text{plume}} = \\mathbf{${hCm}\\text{ cm}}`
         },
       },
     ],
@@ -193,6 +238,8 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "mistLevel", label: "Mist Intensity", min: 20, max: 100, defaultVal: 75, unit: "%", step: 5 },
       { id: "freqMhz", label: "Piezo Frequency", min: 1.2, max: 2.4, defaultVal: 1.7, unit: "MHz", step: 0.1 },
+      { id: "waterTemp", label: "Water Temp", min: 10, max: 40, defaultVal: 22, unit: "°C", step: 2 },
+      { id: "blowerPct", label: "Lift Blower", min: 30, max: 100, defaultVal: 70, unit: "%", step: 5 },
     ],
     colorAccent: "text-sky-500",
   },
@@ -243,30 +290,39 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const pIn = inputs["inputPower"] ?? 18
         const gapMm = inputs["coilGap"] ?? 2.5
+        const offsetMm = inputs["coilOffset"] ?? 0
+        const ambT = inputs["ambientTemp"] ?? 24
         if (isBroken) {
           return { value: 0, formatted: "0.0", state: "FOD Thermal Cutoff", subText: "Efficiency: 0% • Coil Temp: 78°C • Charging Halted", isWarning: true }
         }
-        const eff = Math.max(0.45, 0.89 - (gapMm - 1.5) * 0.055)
-        const pOut = pIn * eff
+        const k = Math.max(0.25, 0.78 - gapMm * 0.04 - Math.pow(offsetMm / 10, 2) * 0.26)
+        const eff = Math.max(0.38, Math.min(0.89, 0.89 - (gapMm - 1.5) * 0.055 - Math.pow(offsetMm / 10, 2) * 0.30))
+        const rawOut = pIn * eff
+        const rawLoss = pIn - rawOut
+        const coilTemp = ambT + rawLoss * 4.2
+        const thermalDerate = coilTemp > 44 ? Math.max(0.65, 1 - (coilTemp - 44) * 0.025) : 1
+        const pOut = rawOut * thermalDerate
+        const lossW = pIn - pOut
         return {
           value: pOut,
           formatted: pOut.toFixed(1),
-          state: `${Math.round(eff * 100)}% Eff · 360 kHz Qi2`,
-          subText: `Loss Heat: ${(pIn - pOut).toFixed(1)} W • Coupling k: ${(0.78 - gapMm * 0.04).toFixed(2)} • 18 Magnets Locked`,
-          isWarning: false,
+          state: `${Math.round((pOut / pIn) * 100)}% Eff · Coil ${coilTemp.toFixed(0)}°C`,
+          subText: `Loss Heat: ${lossW.toFixed(1)} W • Coupling k: ${k.toFixed(2)} • Offset: ${offsetMm.toFixed(1)} mm`,
+          isWarning: coilTemp > 46,
         }
       },
     },
     equations: [
       {
         name: "Faraday Mutual Induction",
-        formula: "V_{\\text{rx}} = -M \\frac{dI_{\\text{tx}}}{dt}, \\quad M = k\\sqrt{L_1 L_2}",
-        description: "Alternating current in the stand's Tx coil induces AC voltage across the phone's Rx coil.",
+        formula: "V_{\\text{rx}} = -M \\frac{dI_{\\text{tx}}}{dt}, \\quad M = k(z, \\Delta r)\\sqrt{L_1 L_2}",
+        description: "Air gap z and lateral offset Δr reduce magnetic coupling k, lowering induced voltage across the phone's Rx coil.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}0.0\\text{ V}\\;(\\text{FOD Shutdown})}"
           const gap = inputs["coilGap"] ?? 2.5
-          const k = Math.max(0.35, 0.78 - gap * 0.04)
-          return `k = {\\color{#D96D36}${k.toFixed(2)}} \\;(\\text{gap } ${gap.toFixed(1)}\\text{ mm}) \\implies V_{\\text{rx}} = \\mathbf{${(9.0 * (k / 0.68)).toFixed(1)}\\text{ V}}`
+          const off = inputs["coilOffset"] ?? 0
+          const k = Math.max(0.25, 0.78 - gap * 0.04 - Math.pow(off / 10, 2) * 0.26)
+          return `k = {\\color{#D96D36}${k.toFixed(2)}} \\;(z=${gap.toFixed(1)}\\text{ mm},\\; \\Delta r=${off.toFixed(1)}\\text{ mm}) \\implies V_{\\text{rx}} = \\mathbf{${(9.0 * (k / 0.68)).toFixed(1)}\\text{ V}}`
         },
       },
       {
@@ -277,9 +333,30 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
           if (isBroken) return "= \\frac{{\\color{#DF6347}0.0}}{18.0} = {\\color{#DF6347}\\mathbf{0\\%}}"
           const pIn = inputs["inputPower"] ?? 18
           const gap = inputs["coilGap"] ?? 2.5
-          const eff = Math.max(0.45, 0.89 - (gap - 1.5) * 0.055)
-          const pOut = pIn * eff
-          return `= \\frac{{\\color{#D96D36}${pOut.toFixed(1)}\\text{ W}}}{{\\color{#D96D36}${pIn.toFixed(1)}\\text{ W}}} = \\mathbf{${Math.round(eff * 100)}\\%}`
+          const off = inputs["coilOffset"] ?? 0
+          const amb = inputs["ambientTemp"] ?? 24
+          const eff = Math.max(0.38, Math.min(0.89, 0.89 - (gap - 1.5) * 0.055 - Math.pow(off / 10, 2) * 0.30))
+          const rawOut = pIn * eff
+          const coilTemp = amb + (pIn - rawOut) * 4.2
+          const derate = coilTemp > 44 ? Math.max(0.65, 1 - (coilTemp - 44) * 0.025) : 1
+          const pOut = rawOut * derate
+          return `= \\frac{{\\color{#D96D36}${pOut.toFixed(1)}\\text{ W}}}{{\\color{#D96D36}${pIn.toFixed(1)}\\text{ W}}} = \\mathbf{${Math.round((pOut / pIn) * 100)}\\%}`
+        },
+      },
+      {
+        name: "Coil Thermal Rise & Protection",
+        formula: "T_{\\text{coil}} = T_{\\text{amb}} + (P_{\\text{in}} - P_{\\text{batt}}) \\cdot R_{\\theta}",
+        description: "Unconverted power heats the copper windings; above 44°C the Qi2 controller throttles current to protect the Li-ion cell.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{78.0^\\circ\\text{C}\\;(\\text{FOD Thermal Trip})}}"
+          const pIn = inputs["inputPower"] ?? 18
+          const gap = inputs["coilGap"] ?? 2.5
+          const off = inputs["coilOffset"] ?? 0
+          const amb = inputs["ambientTemp"] ?? 24
+          const eff = Math.max(0.38, Math.min(0.89, 0.89 - (gap - 1.5) * 0.055 - Math.pow(off / 10, 2) * 0.30))
+          const pLoss = pIn * (1 - eff)
+          const tCoil = amb + pLoss * 4.2
+          return `= {\\color{#D96D36}${amb}^\\circ\\text{C}} + {\\color{#D96D36}${pLoss.toFixed(1)}\\text{ W}}(4.2\\;^\\circ\\text{C/W}) = \\mathbf{${tCoil.toFixed(1)}^\\circ\\text{C}}`
         },
       },
     ],
@@ -293,6 +370,8 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "inputPower", label: "USB-C PD Input", min: 5, max: 20, defaultVal: 18, unit: "W", step: 1 },
       { id: "coilGap", label: "Case / Air Gap", min: 1.5, max: 6.0, defaultVal: 2.5, unit: "mm", step: 0.5 },
+      { id: "coilOffset", label: "Coil Offset Δr", min: 0, max: 8, defaultVal: 0, unit: "mm", step: 0.5 },
+      { id: "ambientTemp", label: "Ambient Temp", min: 15, max: 40, defaultVal: 24, unit: "°C", step: 1 },
     ],
     colorAccent: "text-orange-500",
   },
@@ -343,44 +422,49 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const bw = inputs["channelBw"] ?? 160
         const distM = inputs["distance"] ?? 4
+        const walls = inputs["walls"] ?? 1
+        const streams = inputs["mimoStreams"] ?? 4
         if (isBroken) {
           return { value: 0, formatted: "0", state: "Link Down · 100% Loss", subText: "FSPL: ∞ dB • SNR: 0 dB • Gateway Offline", isWarning: true }
         }
-        const fspl = 20 * Math.log10(distM) + 20 * Math.log10(5800) - 27.55
-        const snr = Math.max(8, 42 - distM * 1.6)
-        const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65)
+        const fspl = 20 * Math.log10(distM) + 20 * Math.log10(5800) - 27.55 + walls * 6.5
+        const snr = Math.max(4, 44 - distM * 1.4 - walls * 6.5)
+        const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65 * (streams / 4))
         return {
           value: mbps,
           formatted: mbps.toLocaleString(),
-          state: `${bw} MHz · SNR ${snr.toFixed(0)} dB`,
-          subText: `Path Loss: ${fspl.toFixed(1)} dB @ ${distM} m • 4×4 MU-MIMO • Latency: ${(2.5 + distM * 0.35).toFixed(1)} ms`,
-          isWarning: false,
+          state: `${bw} MHz · ${streams}×${streams} MIMO · SNR ${snr.toFixed(0)} dB`,
+          subText: `Total Path Loss: ${fspl.toFixed(1)} dB (${walls} walls) @ ${distM} m • Latency: ${(2.5 + distM * 0.35 + walls * 0.8).toFixed(1)} ms`,
+          isWarning: snr < 10,
         }
       },
     },
     equations: [
       {
-        name: "Shannon-Hartley Wireless Capacity",
-        formula: "C = B \\cdot \\log_2(1 + \\text{SNR})",
-        description: "Maximum bits/sec scales linearly with channel bandwidth B (MHz) and logarithmically with signal quality.",
+        name: "MIMO Shannon-Hartley Wireless Capacity",
+        formula: "C = N_{\\text{ss}} \\cdot B \\cdot \\log_2(1 + \\text{SNR})",
+        description: "Maximum throughput scales with spatial MIMO streams N_ss, channel width B (MHz), and signal-to-noise ratio.",
         evaluateLatex: (inputs, isBroken) => {
-          if (isBroken) return "= 160 \\cdot \\log_2(1 + {\\color{#DF6347}0}) = {\\color{#DF6347}\\mathbf{0\\text{ Mbps}}}"
+          if (isBroken) return "= 4 \\cdot 160 \\cdot \\log_2(1 + {\\color{#DF6347}0}) = {\\color{#DF6347}\\mathbf{0\\text{ Mbps}}}"
           const bw = inputs["channelBw"] ?? 160
           const distM = inputs["distance"] ?? 4
-          const snr = Math.max(8, 42 - distM * 1.6)
-          const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65)
-          return `= {\\color{#D96D36}${bw}\\text{ MHz}} \\cdot \\log_2(1 + {\\color{#D96D36}${snr.toFixed(0)}}) \\times 1.65 = \\mathbf{${mbps.toLocaleString()}\\text{ Mbps}}`
+          const walls = inputs["walls"] ?? 1
+          const streams = inputs["mimoStreams"] ?? 4
+          const snr = Math.max(4, 44 - distM * 1.4 - walls * 6.5)
+          const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65 * (streams / 4))
+          return `= {\\color{#D96D36}${streams}} \\times {\\color{#D96D36}${bw}\\text{ MHz}} \\cdot \\log_2(1 + {\\color{#D96D36}${snr.toFixed(0)}}) \\times 0.41 = \\mathbf{${mbps.toLocaleString()}\\text{ Mbps}}`
         },
       },
       {
-        name: "Friis Free-Space Path Loss (5.8 GHz)",
-        formula: "\\text{FSPL} = 20\\log_{10}(d) + 20\\log_{10}(f_{\\text{MHz}}) - 27.55",
-        description: "Signal attenuation increases by 6 dB every time distance doubles from the router antennas.",
+        name: "Friis Path Loss & Wall Attenuation (5.8 GHz)",
+        formula: "L_{\\text{total}} = 20\\log_{10}(d) + 20\\log_{10}(f_{\\text{MHz}}) - 27.55 + N_{\\text{walls}} \\cdot L_{\\text{wall}}",
+        description: "Free-space spreading loses 6 dB per distance doubling, plus ~6.5 dB per drywall/masonry partition.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}\\infty\\text{ dB}\\;(\\text{No Carrier})}"
           const d = inputs["distance"] ?? 4
-          const fspl = 20 * Math.log10(d) + 20 * Math.log10(5800) - 27.55
-          return `= 20\\log_{10}({\\color{#D96D36}${d}\\text{ m}}) + 75.3 - 27.55 = \\mathbf{${fspl.toFixed(1)}\\text{ dB}}`
+          const walls = inputs["walls"] ?? 1
+          const fspl = 20 * Math.log10(d) + 20 * Math.log10(5800) - 27.55 + walls * 6.5
+          return `= 20\\log_{10}({\\color{#D96D36}${d}\\text{ m}}) + 47.7 + {\\color{#D96D36}${walls}}(6.5) = \\mathbf{${fspl.toFixed(1)}\\text{ dB}}`
         },
       },
     ],
@@ -394,6 +478,8 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "channelBw", label: "Channel Width", min: 20, max: 160, defaultVal: 160, unit: "MHz", step: 20 },
       { id: "distance", label: "Laptop Distance", min: 1, max: 18, defaultVal: 4, unit: "m", step: 1 },
+      { id: "walls", label: "Interior Walls", min: 0, max: 4, defaultVal: 1, unit: "walls", step: 1 },
+      { id: "mimoStreams", label: "MIMO Streams", min: 1, max: 4, defaultVal: 4, unit: "×", step: 1 },
     ],
     colorAccent: "text-orange-500",
   },

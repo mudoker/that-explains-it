@@ -37,6 +37,8 @@ export const MACHINES: MachineDefinition[] = [
       initial: 338,
       compute: (inputs, isBroken) => {
         const throttle = (inputs["throttle"] ?? 85) / 100
+        const altKm = inputs["altitudeKm"] ?? 0
+        const oatC = inputs["oatC"] ?? 15
         if (isBroken) {
           return {
             value: 0,
@@ -46,14 +48,16 @@ export const MACHINES: MachineDefinition[] = [
             isWarning: true,
           }
         }
-        const thrust = 338 * Math.pow(throttle, 2.2)
+        const rhoRatio = Math.exp(-altKm / 8.5) * (288.15 / (oatC + 273.15))
+        const thrust = 338 * Math.pow(throttle, 2.2) * Math.min(1.15, rhoRatio)
         const n1 = Math.round(throttle * 2700)
-        const t4 = Math.round(800 + throttle * 950)
+        const t4 = Math.round(800 + throttle * 950 + (oatC - 15) * 2.2)
+        const mFlow = throttle * 1250 * Math.min(1.15, rhoRatio)
         return {
           value: thrust,
           formatted: thrust.toFixed(1),
-          state: throttle > 0.9 ? "Take-off Rating" : throttle > 0.5 ? "Climb Thrust" : "Ground Idle",
-          subText: `N1: ${n1} RPM • Turbine TIT: ${t4} K • Mass Flow: ${(throttle * 1250).toFixed(0)} kg/s`,
+          state: altKm > 6 ? `Cruise FL${Math.round(altKm * 32.8)}` : throttle > 0.9 ? "Take-off Rating" : throttle > 0.5 ? "Climb Thrust" : "Ground Idle",
+          subText: `N1: ${n1} RPM • TIT: ${t4} K • ρ/ρ₀: ${rhoRatio.toFixed(2)} • Mass Flow: ${mFlow.toFixed(0)} kg/s`,
           isWarning: false,
         }
       },
@@ -66,7 +70,8 @@ export const MACHINES: MachineDefinition[] = [
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= 1 - \\frac{1}{{\\color{#DF6347}1.0}^{\\,0.286}} = {\\color{#DF6347}\\mathbf{0.0\\%\\;(\\text{Flameout})}}"
           const throttle = (inputs["throttle"] ?? 85) / 100
-          const rp = Number((12 + throttle * 30).toFixed(1))
+          const oatC = inputs["oatC"] ?? 15
+          const rp = Number((12 + throttle * 30 * (288.15 / (oatC + 273.15))).toFixed(1))
           const eta = (1 - 1 / Math.pow(rp, 0.4 / 1.4)) * 100
           return `= 1 - \\frac{1}{{\\color{#D96D36}${rp}}^{\\,\\frac{1.4 - 1}{1.4}}} = \\mathbf{${eta.toFixed(1)}\\%}`
         },
@@ -74,17 +79,20 @@ export const MACHINES: MachineDefinition[] = [
       {
         name: "Gross Momentum Thrust",
         formula: "F_{\\text{gross}} = \\dot{m}_{\\text{core}} v_{\\text{core}} + \\dot{m}_{\\text{bypass}} v_{\\text{bypass}} + (P_{\\text{exit}} - P_{\\text{amb}}) A_{\\text{exit}}",
-        description: "Sum of cold bypass momentum and hot core expansion stream thrust.",
+        description: "Sum of cold bypass momentum and hot core expansion stream thrust scaled by atmospheric density ρ(h, T).",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}0 \\cdot 0 + 0 \\cdot 0 + 0 = \\mathbf{0.0\\text{ kN}\\;(\\text{FBO Cutoff})}}"
           const throttle = (inputs["throttle"] ?? 85) / 100
           const bpr = inputs["bypass"] ?? 10
-          const mTotal = throttle * 1250
+          const altKm = inputs["altitudeKm"] ?? 0
+          const oatC = inputs["oatC"] ?? 15
+          const rhoRatio = Math.min(1.15, Math.exp(-altKm / 8.5) * (288.15 / (oatC + 273.15)))
+          const mTotal = throttle * 1250 * rhoRatio
           const mCore = mTotal / (1 + bpr)
           const mBypass = mTotal - mCore
           const vCore = Math.round(280 + throttle * 340)
           const vBypass = Math.round(140 + throttle * 145)
-          const thrust = 338 * Math.pow(throttle, 2.2)
+          const thrust = 338 * Math.pow(throttle, 2.2) * rhoRatio
           return `= {\\color{#D96D36}${mCore.toFixed(0)}}(${vCore}) + {\\color{#D96D36}${mBypass.toFixed(0)}}(${vBypass}) + \\Delta P A = \\mathbf{${thrust.toFixed(1)}\\text{ kN}}`
         },
       },
@@ -114,6 +122,8 @@ export const MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "throttle", label: "Engine Throttle", min: 5, max: 100, defaultVal: 85, unit: "%", step: 1 },
       { id: "bypass", label: "Bypass Ratio", min: 8, max: 14, defaultVal: 10, unit: ":1", step: 0.5 },
+      { id: "altitudeKm", label: "Flight Altitude", min: 0, max: 12, defaultVal: 0, unit: "km", step: 1 },
+      { id: "oatC", label: "Ambient OAT", min: -55, max: 45, defaultVal: 15, unit: "°C", step: 5 },
     ],
     colorAccent: "text-amber-500",
   },
@@ -150,6 +160,8 @@ export const MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const rpm = inputs["rpm"] ?? 2100
         const manifold = inputs["manifold"] ?? 38
+        const spark = inputs["sparkAdv"] ?? 24
+        const airspeed = inputs["airspeedKt"] ?? 110
         if (isBroken) {
           return {
             value: 0,
@@ -159,13 +171,16 @@ export const MACHINES: MachineDefinition[] = [
             isWarning: true,
           }
         }
-        const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250)
+        const sparkEff = Math.max(0.84, 1 - Math.pow((spark - 25) / 28, 2))
+        const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250 * sparkEff)
+        const bmep = Math.round((135 + (manifold - 29.9) * 5.8) * sparkEff)
+        const chtC = Math.round(145 + (bhp / 1200) * 95 - (airspeed - 80) * 0.48)
         return {
           value: bhp,
           formatted: bhp.toLocaleString(),
-          state: rpm > 2000 ? "Takeoff Manifold Pressure" : "Cruise Power",
-          subText: `Firing Order: 1-3-5-7-9-2-4-6-8 • BMEP: ${Math.round(135 + (manifold - 29.9) * 5.8)} psi • Fuel Flow: 82 gal/h`,
-          isWarning: false,
+          state: chtC > 235 ? `CHT Hot (${chtC}°C)` : rpm > 2000 ? `Takeoff · CHT ${chtC}°C` : `Cruise · CHT ${chtC}°C`,
+          subText: `BMEP: ${bmep} psi • Spark: ${spark}° BTDC • Cooling: ${airspeed} kt`,
+          isWarning: chtC > 235,
         }
       },
     },
@@ -173,22 +188,33 @@ export const MACHINES: MachineDefinition[] = [
       {
         name: "Four-Stroke Power Equation",
         formula: "\\text{BHP} = \\frac{\\text{BMEP} \\cdot L \\cdot A \\cdot N \\cdot k}{33{,}000 \\times 2}",
-        description: "Brake mean effective pressure across cylinder displacement at angular speed.",
+        description: "Brake mean effective pressure across 9 cylinders scaled by ignition timing efficiency.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= \\frac{{\\color{#DF6347}0} \\cdot 0.50 \\cdot 24.85 \\cdot {\\color{#DF6347}0} \\cdot 9}{66{,}000} = {\\color{#DF6347}\\mathbf{0\\text{ BHP}\\;(\\text{Seized})}}"
           const rpm = inputs["rpm"] ?? 2100
           const manifold = inputs["manifold"] ?? 38
-          const bmep = Math.round(135 + (manifold - 29.9) * 5.8)
-          const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250)
+          const spark = inputs["sparkAdv"] ?? 24
+          const sparkEff = Math.max(0.84, 1 - Math.pow((spark - 25) / 28, 2))
+          const bmep = Math.round((135 + (manifold - 29.9) * 5.8) * sparkEff)
+          const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250 * sparkEff)
           return `= \\frac{{\\color{#D96D36}${bmep}} \\cdot 0.50 \\cdot 24.85 \\cdot {\\color{#D96D36}${rpm}} \\cdot 9}{66{,}000} = \\mathbf{${bhp.toLocaleString()}\\text{ BHP}}`
         },
       },
       {
-        name: "Radial Kinematic Rod Angle",
-        formula: "\\theta_n = \\theta_{\\text{master}} + (n - 1) \\cdot \\frac{2\\pi}{9}",
-        description: "Even angular spatial offset for four-stroke odd cylinder firing cadence.",
-        evaluateLatex: () =>
-          "= 0^\\circ + (n - 1) \\cdot {\\color{#D96D36}40^\\circ} \\implies \\Delta\\theta_{\\text{fire}} = \\frac{720^\\circ}{9} = \\mathbf{80^\\circ}",
+        name: "Air-Cooled Cylinder Head Temperature (CHT)",
+        formula: "T_{\\text{CHT}} = T_{\\text{amb}} + \\frac{\\dot{Q}_{\\text{comb}}}{h_{\\text{fin}}(V_{\\text{IAS}}) \\cdot A_{\\text{fins}}}",
+        description: "Ram airspeed across the 9 finned cylinder barrels governs steady-state cylinder head temperature.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{340^\\circ\\text{C}\\;(\\text{Overheat / Fire})}}"
+          const rpm = inputs["rpm"] ?? 2100
+          const manifold = inputs["manifold"] ?? 38
+          const spark = inputs["sparkAdv"] ?? 24
+          const airspeed = inputs["airspeedKt"] ?? 110
+          const sparkEff = Math.max(0.84, 1 - Math.pow((spark - 25) / 28, 2))
+          const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250 * sparkEff)
+          const chtC = Math.round(145 + (bhp / 1200) * 95 - (airspeed - 80) * 0.48)
+          return `V_{\\text{IAS}}={\\color{#D96D36}${airspeed}\\text{ kt}},\\; \\theta_{\\text{ign}}={\\color{#D96D36}${spark}^\\circ} \\implies T_{\\text{CHT}} = \\mathbf{${chtC}^\\circ\\text{C}}`
+        },
       },
       {
         name: "4-Lobe Planetary Cam Ring Ratio",
@@ -211,6 +237,8 @@ export const MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "rpm", label: "Crankshaft RPM", min: 600, max: 2400, defaultVal: 2100, unit: "RPM", step: 50 },
       { id: "manifold", label: "Manifold Pressure", min: 15, max: 45, defaultVal: 38, unit: "inHg", step: 1 },
+      { id: "sparkAdv", label: "Spark Advance", min: 12, max: 32, defaultVal: 24, unit: "°BTDC", step: 2 },
+      { id: "airspeedKt", label: "Cooling Airspeed", min: 40, max: 180, defaultVal: 110, unit: "kt", step: 10 },
     ],
     colorAccent: "text-orange-500",
   },
@@ -248,6 +276,7 @@ export const MACHINES: MachineDefinition[] = [
         const outdoorTemp = inputs["outdoorTemp"] ?? 35
         const targetTemp = inputs["targetTemp"] ?? 22
         const fanSpeed = (inputs["fanSpeed"] ?? 80) / 100
+        const roomRh = inputs["roomRh"] ?? 60
         if (isBroken) {
           return {
             value: 0,
@@ -263,11 +292,12 @@ export const MACHINES: MachineDefinition[] = [
         const wComp = qCool / cop
         const qReject = qCool + wComp
         const supplyTemp = Math.max(9, targetTemp - 8.5 * fanSpeed)
+        const drainLh = Math.max(0.1, fanSpeed * 1.4 * (roomRh / 60))
         return {
           value: qCool,
           formatted: qCool.toFixed(2),
           state: `COP ${cop.toFixed(2)} · Supply ${supplyTemp.toFixed(1)}°C`,
-          subText: `Q_H Rejected: ${qReject.toFixed(2)} kW • Comp Work: ${wComp.toFixed(2)} kW • Dew Drain: ${(fanSpeed * 1.4).toFixed(1)} L/h`,
+          subText: `Q_H Rejected: ${qReject.toFixed(2)} kW • Comp: ${wComp.toFixed(2)} kW • Dew Drain: ${drainLh.toFixed(1)} L/h (${roomRh}% RH)`,
           isWarning: false,
         }
       },
@@ -314,9 +344,11 @@ export const MACHINES: MachineDefinition[] = [
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}0.00 \\times (12.8 - 12.8) = \\mathbf{0.00\\text{ L/h}\\;(\\text{Coil Frozen})}}"
           const fan = (inputs["fanSpeed"] ?? 80) / 100
+          const rh = inputs["roomRh"] ?? 60
           const mAir = (0.14 + fan * 0.16).toFixed(2)
-          const drainLh = (fan * 1.4).toFixed(2)
-          return `= {\\color{#D96D36}${mAir}\\text{ kg/s}} \\cdot (0.0128 - 0.0096) = \\mathbf{${drainLh}\\text{ L/h}}`
+          const wRoom = (0.0085 + (rh / 100) * 0.0072).toFixed(4)
+          const drainLh = Math.max(0.1, fan * 1.4 * (rh / 60)).toFixed(2)
+          return `= {\\color{#D96D36}${mAir}\\text{ kg/s}} \\cdot ({\\color{#D96D36}${wRoom}} - 0.0096) = \\mathbf{${drainLh}\\text{ L/h}}`
         },
       },
     ],
@@ -332,6 +364,7 @@ export const MACHINES: MachineDefinition[] = [
       { id: "outdoorTemp", label: "Outdoor Ambient", min: 22, max: 46, defaultVal: 35, unit: "°C", step: 1 },
       { id: "targetTemp", label: "Room Setpoint", min: 16, max: 28, defaultVal: 22, unit: "°C", step: 1 },
       { id: "fanSpeed", label: "Blower & Inverter", min: 25, max: 100, defaultVal: 80, unit: "%", step: 5 },
+      { id: "roomRh", label: "Room Humidity", min: 30, max: 90, defaultVal: 60, unit: "%RH", step: 5 },
     ],
     colorAccent: "text-sky-500",
   },

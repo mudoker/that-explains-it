@@ -48,18 +48,22 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const flow = inputs["gasFlow"] ?? 65
         const amb = inputs["ambientTemp"] ?? 22
+        const wind = inputs["crosswind"] ?? 2
+        const fuelPct = inputs["fuelLevel"] ?? 75
         if (isBroken) {
           return { value: 0, formatted: "0", state: "Valve Flare / No Spark", subText: "Vapor Pressure: Unstable • Flame: Fault • Cutout", isWarning: true }
         }
         const pBar = (1.1 + amb * 0.052).toFixed(2)
-        const flameMm = Math.round(14 + flow * 0.42)
-        const tempC = Math.round(880 + flow * 3.8)
+        const windCool = wind * 14
+        const flameMm = Math.max(8, Math.round(14 + flow * 0.42 - wind * 1.1))
+        const tempC = Math.max(650, Math.round(880 + flow * 3.8 + (amb - 20) * 1.5 - windCool))
+        const burnMin = Math.round((fuelPct / 100) * (1800 / Math.max(25, flow)))
         return {
           value: tempC,
           formatted: tempC.toLocaleString(),
-          state: `${flameMm} mm Flame · ${pBar} bar`,
-          subText: `Fuel: Isobutane C₄H₁₀ • Spark: 1,600°C Ferrocerium • Air Mix: Venturi Hood`,
-          isWarning: false,
+          state: `${flameMm} mm Flame · ${pBar} bar · ${wind} m/s Wind`,
+          subText: `Burn Time: ~${burnMin} min (${fuelPct}% tank) • Spark: 1,600°C Ferrocerium • Venturi Hood`,
+          isWarning: wind >= 10,
         }
       },
     },
@@ -86,6 +90,20 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
           return `T = {\\color{#D96D36}${t}^\\circ\\text{C}} \\implies P_{\\text{tank}} = \\mathbf{${p}\\text{ bar}}`
         },
       },
+      {
+        name: "Windguard Stability & Tank Autonomy",
+        formula: "t_{\\text{burn}} = \\frac{m_{\\text{fuel}} \\cdot f_{\\text{fill}}}{\\dot{m}_{\\text{jet}}}, \\quad \\theta_{\\text{tilt}} = \\arctan\\!\\left(\\frac{u_{\\text{wind}}}{u_{\\text{jet}}}\\right)",
+        description: "Perforated windguard chimney damps crosswind tilt while fuel autonomy scales inversely with valve flow.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0\\text{ min}\\;(\\text{Venting})}}"
+          const flow = inputs["gasFlow"] ?? 65
+          const wind = inputs["crosswind"] ?? 2
+          const fuelPct = inputs["fuelLevel"] ?? 75
+          const burnMin = Math.round((fuelPct / 100) * (1800 / Math.max(25, flow)))
+          const tiltDeg = Math.round((Math.atan((wind * 0.45) / (1.5 + flow * 0.04)) * 180) / Math.PI)
+          return `f={\\color{#D96D36}${fuelPct}\\%} \\implies t_{\\text{burn}} = \\mathbf{${burnMin}\\text{ min}},\\;\\; u_w={\\color{#D96D36}${wind}\\text{ m/s}} \\implies \\theta = \\mathbf{${tiltDeg}^\\circ}`
+        },
+      },
     ],
     parts: [
       { id: "butane-tank", name: "Dual-Chamber Butane Tank & Dip Tube", material: "High-Pressure Nylon / Cotton Wick", count: 1, role: "2.2 bar Liquid Fuel Storage", massKg: 0.01 },
@@ -96,6 +114,8 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "gasFlow", label: "Valve Flow Adjust", min: 20, max: 100, defaultVal: 65, unit: "%", step: 5 },
       { id: "ambientTemp", label: "Ambient Temp", min: 0, max: 40, defaultVal: 22, unit: "°C", step: 2 },
+      { id: "crosswind", label: "Crosswind Speed", min: 0, max: 12, defaultVal: 2, unit: "m/s", step: 1 },
+      { id: "fuelLevel", label: "Tank Fill Level", min: 10, max: 100, defaultVal: 75, unit: "%", step: 5 },
     ],
     colorAccent: "text-orange-500",
   },
@@ -146,16 +166,20 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const bright = inputs["brightness"] ?? 75
         const hz = inputs["refreshHz"] ?? 144
+        const bpc = inputs["colorDepth"] ?? 10
+        const od = inputs["overdrive"] ?? 2
         if (isBroken) {
           return { value: 0, formatted: "0", state: "Backlight / PSU Fault", subText: "Bandwidth: 0 Gbps • Power: 0 W • No Signal", isWarning: true }
         }
         const nits = Math.round(60 + bright * 4.4)
-        const gbps = ((3840 * 2160 * 30 * hz) / 1e9).toFixed(1)
+        const gbps = ((3840 * 2160 * (bpc * 3) * hz) / 1e9).toFixed(1)
+        const gtgMs = Math.max(0.8, 4.2 - od * 1.1).toFixed(1)
+        const frameMs = (1000 / hz).toFixed(1)
         return {
           value: nits,
           formatted: String(nits),
-          state: `${hz} Hz · ${gbps} Gbps 4K`,
-          subText: `Sub-Pixels: 24.9M RGB • Power: ${Math.round(14 + bright * 0.34)} W • Response: 1.0 ms GtG`,
+          state: `${hz} Hz · ${bpc}-bit · ${gbps} Gbps`,
+          subText: `Frame: ${frameMs} ms • GtG: ${gtgMs} ms (OD Lv.${od}) • Power: ${Math.round(14 + bright * 0.34 + (hz - 60) * 0.04)} W`,
           isWarning: false,
         }
       },
@@ -163,13 +187,15 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     equations: [
       {
         name: "DisplayPort 4K Pixel Bandwidth",
-        formula: "R_{\\text{bit}} = W \\cdot H \\cdot b_{\\text{color}} \\cdot f_{\\text{refresh}}",
+        formula: "R_{\\text{bit}} = W \\cdot H \\cdot (3 b_{\\text{ch}}) \\cdot f_{\\text{refresh}}",
         description: "Raw video data rate streamed from GPU into the T-CON timing controller every second.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= {\\color{#DF6347}\\mathbf{0.0\\text{ Gbps}\\;(\\text{Link Lost})}}"
           const hz = inputs["refreshHz"] ?? 144
-          const gbps = ((3840 * 2160 * 30 * hz) / 1e9).toFixed(1)
-          return `= 3840 \\times 2160 \\times 30\\text{ bit} \\times {\\color{#D96D36}${hz}\\text{ Hz}} = \\mathbf{${gbps}\\text{ Gbps}}`
+          const bpc = inputs["colorDepth"] ?? 10
+          const bits = bpc * 3
+          const gbps = ((3840 * 2160 * bits * hz) / 1e9).toFixed(1)
+          return `= 3840 \\times 2160 \\times {\\color{#D96D36}${bits}\\text{ bit}} \\times {\\color{#D96D36}${hz}\\text{ Hz}} = \\mathbf{${gbps}\\text{ Gbps}}`
         },
       },
       {
@@ -181,6 +207,19 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
           const b = inputs["brightness"] ?? 75
           const nits = Math.round(60 + b * 4.4)
           return `\\text{PWM } {\\color{#D96D36}${b}\\%} \\implies I_{\\text{out}} = \\mathbf{${nits}\\text{ cd/m}^2\\;(\\text{nits})}`
+        },
+      },
+      {
+        name: "Frame Time & LCD Overdrive Response",
+        formula: "t_{\\text{frame}} = \\frac{1000}{f_{\\text{refresh}}}, \\quad t_{\\text{GtG}} = t_0 - k_{\\text{OD}} \\cdot L_{\\text{OD}}",
+        description: "Higher voltage overdrive accelerates nematic twist so pixel GtG finishes cleanly inside each refresh frame.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{\\infty\\text{ ms}\\;(\\text{No Scanout})}}"
+          const hz = inputs["refreshHz"] ?? 144
+          const od = inputs["overdrive"] ?? 2
+          const frameMs = (1000 / hz).toFixed(2)
+          const gtgMs = Math.max(0.8, 4.2 - od * 1.1).toFixed(1)
+          return `t_{\\text{frame}} = \\frac{1000}{{\\color{#D96D36}${hz}}} = \\mathbf{${frameMs}\\text{ ms}},\\;\\; \\text{OD Lv.}{\\color{#D96D36}${od}} \\implies t_{\\text{GtG}} = \\mathbf{${gtgMs}\\text{ ms}}`
         },
       },
     ],
@@ -196,6 +235,8 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "brightness", label: "LED Backlight", min: 15, max: 100, defaultVal: 75, unit: "%", step: 5 },
       { id: "refreshHz", label: "Refresh Rate", min: 60, max: 240, defaultVal: 144, unit: "Hz", step: 12 },
+      { id: "colorDepth", label: "Color Depth", min: 8, max: 12, defaultVal: 10, unit: "bit", step: 2 },
+      { id: "overdrive", label: "LCD Overdrive", min: 0, max: 3, defaultVal: 2, unit: "lvl", step: 1 },
     ],
     colorAccent: "text-sky-500",
   },
@@ -246,20 +287,26 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const pedal = inputs["accelerator"] ?? 65
         const speedKmh = inputs["speedKmh"] ?? 140
+        const gear = Math.round(inputs["gear"] ?? 4)
+        const damperPct = inputs["damperStiff"] ?? 65
         if (isBroken) {
           return { value: 0, formatted: "0", state: "ECU Fuel Cut · Limp Mode", subText: "Torque: 0 N·m • 8-Speed DCT Disengaged", isWarning: true }
         }
+        const gearRatios = [3.9, 2.75, 2.02, 1.54, 1.21, 0.98, 0.81, 0.67]
+        const ratio = gearRatios[Math.max(0, Math.min(7, gear - 1))]
         const rpm = Math.round(1800 + (pedal / 100) * 6200)
         const torqueNm = Math.round(570 + 146 * Math.sin(Math.min(1, rpm / 6250) * (Math.PI / 2)))
         const powerKw = Math.min(533, Math.round((torqueNm * ((rpm * 2 * Math.PI) / 60)) / 1000))
         const cv = Math.round(powerKw * 1.3596)
         const vMs = speedKmh / 3.6
         const dragKw = (0.5 * 1.225 * 0.315 * 2.58 * vMs * vMs * vMs) / 1000
+        const wheelForceKn = ((torqueNm * ratio * 3.55 * 0.92) / 0.365) / 1000
+        const rollDeg = Math.max(0.2, 2.1 * (1 - damperPct / 130)).toFixed(1)
         return {
           value: powerKw,
           formatted: String(powerKw),
-          state: `${cv} CV · ${rpm.toLocaleString()} RPM`,
-          subText: `Torque: ${torqueNm} N·m • Aero Drag: ${dragKw.toFixed(1)} kW @ ${speedKmh} km/h • 4RM-S AWD`,
+          state: `${cv} CV · Gear ${gear} · ${rpm.toLocaleString()} RPM`,
+          subText: `Wheel Thrust: ${wheelForceKn.toFixed(1)} kN • Aero Drag: ${dragKw.toFixed(1)} kW • 48V Roll: ${rollDeg}°`,
           isWarning: false,
         }
       },
@@ -290,6 +337,24 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
           return `= 0.5(1.225)(0.315)(2.58)({\\color{#D96D36}${v.toFixed(1)}\\text{ m/s}})^3 = \\mathbf{${pDrag.toFixed(1)}\\text{ kW}}`
         },
       },
+      {
+        name: "8-Speed DCT Wheel Tractive Force & 48V Roll Control",
+        formula: "F_{\\text{wheel}} = \\frac{\\tau_{\\text{V12}} \\cdot i_{\\text{gear}} \\cdot i_{\\text{diff}} \\cdot \\eta_{\\text{DCT}}}{r_{\\text{tire}}}",
+        description: "Rear 8-speed dual-clutch gearing multiplies V12 torque while 48V active actuators counter lateral body roll.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0.0\\text{ kN}\\;(\\text{Neutral Lock})}}"
+          const pedal = inputs["accelerator"] ?? 65
+          const gear = Math.round(inputs["gear"] ?? 4)
+          const damperPct = inputs["damperStiff"] ?? 65
+          const gearRatios = [3.9, 2.75, 2.02, 1.54, 1.21, 0.98, 0.81, 0.67]
+          const ratio = gearRatios[Math.max(0, Math.min(7, gear - 1))]
+          const rpm = Math.round(1800 + (pedal / 100) * 6200)
+          const tau = Math.round(570 + 146 * Math.sin(Math.min(1, rpm / 6250) * (Math.PI / 2)))
+          const fKn = ((tau * ratio * 3.55 * 0.92) / 0.365) / 1000
+          const rollDeg = Math.max(0.2, 2.1 * (1 - damperPct / 130)).toFixed(1)
+          return `\\text{G}{\\color{#D96D36}${gear}}\\; (i=${ratio.toFixed(2)}) \\implies F_{\\text{wheel}} = \\mathbf{${fKn.toFixed(1)}\\text{ kN}},\\;\\; \\phi_{\\text{roll}} = \\mathbf{${rollDeg}^\\circ}`
+        },
+      },
     ],
     parts: [
       { id: "v12-engine", name: "6.5L 65° V12 (F140IA) & Radiator", material: "Aluminum Block / Rosso Plenums / Inconel", count: 12, role: "725 CV Naturally Aspirated Propulsion", massKg: 265 },
@@ -307,6 +372,8 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "accelerator", label: "Throttle Pedal", min: 10, max: 100, defaultVal: 65, unit: "%", step: 5 },
       { id: "speedKmh", label: "Autobahn Speed", min: 40, max: 310, defaultVal: 140, unit: "km/h", step: 10 },
+      { id: "gear", label: "8-Speed DCT Gear", min: 1, max: 8, defaultVal: 4, unit: "G", step: 1 },
+      { id: "damperStiff", label: "48V Active Damper", min: 20, max: 100, defaultVal: 65, unit: "%", step: 5 },
     ],
     colorAccent: "text-orange-500",
   },

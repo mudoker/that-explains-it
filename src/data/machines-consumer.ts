@@ -53,6 +53,8 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const rpm = inputs["rpm"] ?? 6200
         const slitMm = inputs["slitWidth"] ?? 1.3
+        const ambT = inputs["ambientTemp"] ?? 24
+        const sweepDeg = inputs["sweepAngle"] ?? 60
         if (isBroken) {
           return {
             value: 0,
@@ -62,16 +64,18 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
             isWarning: true,
           }
         }
+        const rho = 101325 / (287.05 * (ambT + 273.15))
         const qIn = (rpm / 6200) * 21.0
         const mult = Math.max(8, 15.0 * (1.3 / slitMm))
         const qOut = Math.round(qIn * mult)
         const vJet = (rpm / 6200) * 18.2 * (1.3 / slitMm)
-        const deltaP = 0.5 * 1.225 * vJet * vJet
+        const deltaP = 0.5 * rho * vJet * vJet
+        const reachM = (1.6 + vJet * 0.18).toFixed(1)
         return {
           value: qOut,
           formatted: String(qOut),
           state: `${mult.toFixed(1)}× Entrainment · ${vJet.toFixed(1)} m/s`,
-          subText: `Base Intake: ${qIn.toFixed(1)} L/s • Slit ΔP: ${deltaP.toFixed(0)} Pa • Noise: ${Math.round(28 + (rpm / 8000) * 22)} dBA`,
+          subText: `Air ρ: ${rho.toFixed(2)} kg/m³ • Slit ΔP: ${deltaP.toFixed(0)} Pa • Reach: ${reachM} m (${sweepDeg}° sweep)`,
           isWarning: false,
         }
       },
@@ -92,15 +96,32 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
       },
       {
         name: "Bernoulli Low-Pressure Induction",
-        formula: "\\Delta P = \\frac{1}{2} \\rho \\left(v_{\\text{jet}}^2 - v_{\\text{amb}}^2\\right)",
+        formula: "\\Delta P = \\frac{1}{2} \\rho(T) \\left(v_{\\text{jet}}^2 - v_{\\text{amb}}^2\\right)",
         description: "High-speed air hugging the 16° airfoil drops local static pressure, pulling rear room air through the hoop.",
         evaluateLatex: (inputs, isBroken) => {
-          if (isBroken) return "= \\frac{1}{2}(1.225)({\\color{#DF6347}0^2}) = {\\color{#DF6347}\\mathbf{0\\text{ Pa}}}"
+          if (isBroken) return "= \\frac{1}{2}(1.19)({\\color{#DF6347}0^2}) = {\\color{#DF6347}\\mathbf{0\\text{ Pa}}}"
           const rpm = inputs["rpm"] ?? 6200
           const slitMm = inputs["slitWidth"] ?? 1.3
+          const ambT = inputs["ambientTemp"] ?? 24
+          const rho = 101325 / (287.05 * (ambT + 273.15))
           const vJet = (rpm / 6200) * 18.2 * (1.3 / slitMm)
-          const dp = 0.5 * 1.225 * vJet * vJet
-          return `= 0.5 \\cdot 1.225 \\cdot ({\\color{#D96D36}${vJet.toFixed(1)}})^2 = \\mathbf{${dp.toFixed(0)}\\text{ Pa}}`
+          const dp = 0.5 * rho * vJet * vJet
+          return `= 0.5 \\cdot {\\color{#D96D36}${rho.toFixed(2)}} \\cdot ({\\color{#D96D36}${vJet.toFixed(1)}})^2 = \\mathbf{${dp.toFixed(0)}\\text{ Pa}}`
+        },
+      },
+      {
+        name: "Swept Room Coverage Area",
+        formula: "A_{\\text{sweep}} = \\frac{\\theta_{\\text{osc}}}{360^\\circ} \\cdot \\pi R_{\\text{jet}}^2",
+        description: "Oscillating pedestal sweeps the laminar Coandă jet across an arc of radius R_jet.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0.0\\text{ m}^2\\;(\\text{No Jet})}}"
+          const rpm = inputs["rpm"] ?? 6200
+          const slitMm = inputs["slitWidth"] ?? 1.3
+          const sweep = Math.max(15, inputs["sweepAngle"] ?? 60)
+          const vJet = (rpm / 6200) * 18.2 * (1.3 / slitMm)
+          const rJet = 1.6 + vJet * 0.18
+          const area = (sweep / 360) * Math.PI * rJet * rJet
+          return `= \\frac{{\\color{#D96D36}${sweep}^\\circ}}{360^\\circ} \\pi ({\\color{#D96D36}${rJet.toFixed(1)}\\text{ m}})^2 = \\mathbf{${area.toFixed(1)}\\text{ m}^2}`
         },
       },
     ],
@@ -114,6 +135,8 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "rpm", label: "Impeller Speed", min: 2000, max: 8000, defaultVal: 6200, unit: "RPM", step: 200 },
       { id: "slitWidth", label: "Coandă Slit Gap", min: 1.0, max: 2.0, defaultVal: 1.3, unit: "mm", step: 0.1 },
+      { id: "ambientTemp", label: "Room Air Temp", min: 15, max: 38, defaultVal: 24, unit: "°C", step: 1 },
+      { id: "sweepAngle", label: "Oscillation Sweep", min: 15, max: 90, defaultVal: 60, unit: "°", step: 15 },
     ],
     colorAccent: "text-sky-500",
   },
@@ -169,6 +192,8 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
       compute: (inputs, isBroken) => {
         const gain = inputs["volume"] ?? 75
         const freq = inputs["freq"] ?? 120
+        const distM = inputs["listenDist"] ?? 1.0
+        const bassDb = inputs["bassBoost"] ?? 2
         if (isBroken) {
           return {
             value: 0,
@@ -178,15 +203,17 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
             isWarning: true,
           }
         }
-        const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30)
-        const spl = 76 + 10 * Math.log10(powerW)
+        const bassWeight = freq <= 180 ? bassDb : bassDb * 0.15
+        const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30 * Math.pow(10, bassWeight / 20))
+        const spl = Math.max(40, 76 + 10 * Math.log10(powerW) - 20 * Math.log10(distM))
         const currentA = Math.sqrt(powerW / 4)
         const forceN = 3.2 * currentA
+        const battH = Math.max(2.5, (28 / (2.0 + powerW * 0.45))).toFixed(1)
         return {
           value: spl,
           formatted: spl.toFixed(1),
-          state: `${powerW.toFixed(1)} W · ${freq} Hz`,
-          subText: `Voice Coil: ${currentA.toFixed(2)} A • Lorentz Force: ${forceN.toFixed(1)} N • THD: ${(0.2 + (gain / 100) * 0.6).toFixed(2)}%`,
+          state: `${powerW.toFixed(1)} W · ${freq} Hz @ ${distM.toFixed(1)} m`,
+          subText: `Force: ${forceN.toFixed(1)} N • Bass EQ: ${bassDb >= 0 ? "+" : ""}${bassDb} dB • Est. Battery: ${battH} h`,
           isWarning: false,
         }
       },
@@ -199,21 +226,43 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= 3.2 \\cdot {\\color{#DF6347}0.00\\text{ A}} = {\\color{#DF6347}\\mathbf{0.0\\text{ N}\\;(\\text{Open Coil})}}"
           const gain = inputs["volume"] ?? 75
-          const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30)
+          const freq = inputs["freq"] ?? 120
+          const bassDb = inputs["bassBoost"] ?? 2
+          const bassWeight = freq <= 180 ? bassDb : bassDb * 0.15
+          const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30 * Math.pow(10, bassWeight / 20))
           const currentA = Math.sqrt(powerW / 4)
           return `= 3.2\\text{ T}\\cdot\\text{m} \\times {\\color{#D96D36}${currentA.toFixed(2)}\\text{ A}} = \\mathbf{${(3.2 * currentA).toFixed(1)}\\text{ N}}`
         },
       },
       {
-        name: "Acoustic Sound Pressure Level (SPL)",
-        formula: "\\text{SPL} = S_0 + 10 \\log_{10}(P_e)",
-        description: "Logarithmic loudness at 1 meter from driver sensitivity S₀ (76 dB/W) and electrical Class-D power.",
+        name: "Inverse-Square Acoustic SPL at Distance r",
+        formula: "\\text{SPL}(r) = S_0 + 10 \\log_{10}(P_e) - 20 \\log_{10}(r)",
+        description: "Sound pressure level rises with Class-D power (and Bass EQ) and drops 6 dB for every doubling of distance r.",
         evaluateLatex: (inputs, isBroken) => {
           if (isBroken) return "= 76 + 10\\log_{10}({\\color{#DF6347}0}) = {\\color{#DF6347}\\mathbf{0.0\\text{ dB}}}"
           const gain = inputs["volume"] ?? 75
-          const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30)
-          const spl = 76 + 10 * Math.log10(powerW)
-          return `= 76 + 10 \\log_{10}({\\color{#D96D36}${powerW.toFixed(1)}\\text{ W}}) = \\mathbf{${spl.toFixed(1)}\\text{ dB SPL}}`
+          const freq = inputs["freq"] ?? 120
+          const distM = inputs["listenDist"] ?? 1.0
+          const bassDb = inputs["bassBoost"] ?? 2
+          const bassWeight = freq <= 180 ? bassDb : bassDb * 0.15
+          const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30 * Math.pow(10, bassWeight / 20))
+          const spl = Math.max(40, 76 + 10 * Math.log10(powerW) - 20 * Math.log10(distM))
+          return `= 76 + 10 \\log_{10}({\\color{#D96D36}${powerW.toFixed(1)}\\text{ W}}) - 20\\log_{10}({\\color{#D96D36}${distM.toFixed(1)}\\text{ m}}) = \\mathbf{${spl.toFixed(1)}\\text{ dB}}`
+        },
+      },
+      {
+        name: "Cone & Passive Radiator Excursion",
+        formula: "x_{\\text{peak}} \\propto \\frac{\\sqrt{P_e}}{f^2}",
+        description: "Low bass frequencies require quadratically larger cone travel (excursion) to move the same acoustic air volume.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\mathbf{0.0\\text{ mm}\\;(\\text{Seized})}}"
+          const gain = inputs["volume"] ?? 75
+          const freq = inputs["freq"] ?? 120
+          const bassDb = inputs["bassBoost"] ?? 2
+          const bassWeight = freq <= 180 ? bassDb : bassDb * 0.15
+          const powerW = Math.max(0.5, (gain / 100) * (gain / 100) * 30 * Math.pow(10, bassWeight / 20))
+          const xMm = Math.min(12.5, (Math.sqrt(powerW) * 16000) / (freq * freq))
+          return `f = {\\color{#D96D36}${freq}\\text{ Hz}},\\; \\text{EQ } {\\color{#D96D36}${bassDb >= 0 ? "+" : ""}${bassDb}\\text{ dB}} \\implies x_{\\text{peak}} = \\mathbf{${xMm.toFixed(2)}\\text{ mm}}`
         },
       },
     ],
@@ -227,6 +276,8 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
     inputs: [
       { id: "volume", label: "Amplifier Volume", min: 15, max: 100, defaultVal: 75, unit: "%", step: 5 },
       { id: "freq", label: "Tone Frequency", min: 40, max: 1200, defaultVal: 120, unit: "Hz", step: 20 },
+      { id: "listenDist", label: "Listener Distance", min: 0.5, max: 6.0, defaultVal: 1.0, unit: "m", step: 0.5 },
+      { id: "bassBoost", label: "DSP Bass EQ", min: -6, max: 6, defaultVal: 2, unit: "dB", step: 1 },
     ],
     colorAccent: "text-orange-500",
   },
