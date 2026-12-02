@@ -4,6 +4,7 @@ import { attachInkOutline, createLigneClairePalette, tagPart } from "@/lib/three
 import { buildCurvedConduit } from "@/lib/three/components/wire-pipe"
 import { buildFluidWindWaves } from "@/lib/three/components/wind-waves"
 import { attachFailureVfx } from "@/lib/three/components/failure-vfx"
+import { createLiveInstrumentPanel } from "@/lib/three/components/canvas-panel"
 import { buildOutdoorCondenserUnit } from "./outdoor-unit"
 import { buildIndoorEvaporatorUnit } from "./indoor-unit"
 
@@ -132,6 +133,112 @@ export function buildSplitAcModel(scene: THREE.Scene, parts: MovingPartsState) {
     opacity: 0.56,
   })
 
-  // 5. Multi-Effect Failure VFX (Default epicenter on Compressor; dynamically moves per fault!)
+  // 5. Physical 3D Reference Instruments:
+  //    (A) Outdoor Ambient Thermometer Pillar (x = -2.62)
+  //    (B) Indoor Wall Thermostat & Hygrometer Station (x = +1.45, y = -0.58)
+  const outThermGroup = new THREE.Group()
+  outThermGroup.position.set(-2.58, -0.05, 0.08)
+  root.add(outThermGroup)
+
+  const thermBack = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.05, 0.06), pal.whiteShell)
+  attachInkOutline(thermBack, 18)
+  outThermGroup.add(thermBack)
+
+  const thermBulb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), pal.terracotta)
+  thermBulb.position.set(0, -0.40, 0.04)
+  attachInkOutline(thermBulb, 18)
+  outThermGroup.add(thermBulb)
+
+  const thermMercury = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.72, 10), pal.terracotta)
+  thermMercury.position.set(0, -0.04, 0.04)
+  outThermGroup.add(thermMercury)
+
+  const outPanel = createLiveInstrumentPanel(parts, {
+    width: 0.68,
+    height: 0.34,
+    pxW: 220,
+    pxH: 110,
+    bezelMat: pal.darkInk,
+  })
+  outPanel.group.position.set(0, 0.78, 0.02)
+  outThermGroup.add(outPanel.group)
+
+  const inPanel = createLiveInstrumentPanel(parts, {
+    width: 1.08,
+    height: 0.66,
+    pxW: 320,
+    pxH: 196,
+    bezelMat: pal.darkInk,
+  })
+  inPanel.group.position.set(1.45, -0.56, -0.14)
+  root.add(inPanel.group)
+
+  let lastAcKey = ""
+  parts.inputUpdaters.push((inputs, { isBroken }) => {
+    const outT = inputs["outdoorTemp"] ?? 35
+    const setT = inputs["targetTemp"] ?? 22
+    const fan = inputs["fanSpeed"] ?? 80
+    const rh = inputs["roomRh"] ?? 60
+
+    // Scale red thermometer column live with outdoor ambient temperature (22..46°C)
+    const outNorm = Math.max(0.12, Math.min(1, (outT - 18) / 30))
+    thermMercury.scale.y = outNorm
+    thermMercury.position.y = -0.36 + outNorm * 0.36
+
+    const key = `${outT}|${setT}|${fan}|${rh}|${isBroken}`
+    if (key === lastAcKey) return
+    lastAcKey = key
+
+    if (outPanel.ctx) {
+      const c = outPanel.ctx
+      c.fillStyle = "#0f172a"
+      c.fillRect(0, 0, 220, 110)
+      c.fillStyle = "#94a3b8"
+      c.font = "bold 15px monospace"
+      c.textAlign = "center"
+      c.fillText("OUTDOOR AMBIENT", 110, 28)
+      c.fillStyle = outT >= 38 ? "#ef4444" : "#f59e0b"
+      c.font = "bold 40px monospace"
+      c.fillText(`${outT}°C`, 110, 82)
+      outPanel.texture.needsUpdate = true
+    }
+
+    if (inPanel.ctx) {
+      const c = inPanel.ctx
+      c.fillStyle = "#0f172a"
+      c.fillRect(0, 0, 320, 196)
+      const supply = isBroken ? outT : Math.max(9, setT - 8.5 * (fan / 100))
+      const drain = isBroken ? 0 : Math.max(0.1, (fan / 100) * 1.4 * (rh / 60))
+
+      c.fillStyle = "#94a3b8"
+      c.font = "bold 14px monospace"
+      c.textAlign = "left"
+      c.fillText("INDOOR THERMOSTAT & HYGROMETER", 14, 24)
+
+      c.fillStyle = "#38bdf8"
+      c.font = "bold 30px monospace"
+      c.fillText(`SET ${setT}°C`, 14, 64)
+      c.fillStyle = "#cbd5e1"
+      c.font = "bold 16px monospace"
+      c.fillText(`SUPPLY ${supply.toFixed(1)}°C`, 168, 60)
+
+      // Room Humidity Bar (visibly grows/shrinks with Room Humidity 30..90% RH!)
+      c.fillStyle = "#94a3b8"
+      c.font = "bold 14px monospace"
+      c.fillText(`ROOM HUMIDITY: ${rh}% RH`, 14, 102)
+      c.fillStyle = "#1e293b"
+      c.fillRect(14, 112, 292, 22)
+      c.fillStyle = rh >= 75 ? "#38bdf8" : rh >= 50 ? "#22c55e" : "#f59e0b"
+      c.fillRect(14, 112, Math.round(292 * (rh / 100)), 22)
+
+      // Condensate Dew Extraction Rate
+      c.fillStyle = "#ec8b53"
+      c.font = "bold 16px monospace"
+      c.fillText(`DEW DRAIN: ${drain.toFixed(2)} L/h · FAN ${fan}%`, 14, 170)
+      inPanel.texture.needsUpdate = true
+    }
+  })
+
+  // 6. Multi-Effect Failure VFX (Default epicenter on Compressor; dynamically moves per fault!)
   attachFailureVfx(scene, parts, new THREE.Vector3(-1.12, -0.18, 0.05))
 }
