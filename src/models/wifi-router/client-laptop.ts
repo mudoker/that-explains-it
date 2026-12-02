@@ -18,7 +18,7 @@ export function buildConnectedLaptop(
   pal: LigneClairePalette
 ) {
   const laptopGroup = new THREE.Group()
-  laptopGroup.position.set(1.72, -0.66, 0.08)
+  laptopGroup.position.set(2.18, -0.66, 0.08)
   laptopGroup.rotation.y = -0.42
   root.add(laptopGroup)
 
@@ -99,16 +99,40 @@ export function buildConnectedLaptop(
   webcamDot.position.set(0, 0.795, 0.022)
   lidGroup.add(webcamDot)
 
-  // Glowing Wi-Fi Signal Indicator Arcs on Screen
+  // Live Wi-Fi Signal Indicator Arcs + Center Dot + Throughput Meter Bar on Screen
+  const signalArcMats: THREE.MeshBasicMaterial[] = []
   for (let b = 0; b < 3; b++) {
+    const arcMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    parts.materials.push(arcMat)
+    signalArcMats.push(arcMat)
     const arc = new THREE.Mesh(
-      new THREE.TorusGeometry(0.08 + b * 0.075, 0.014, 6, 16, Math.PI * 0.65),
-      pal.skyBlue
+      new THREE.TorusGeometry(0.085 + b * 0.075, 0.016, 6, 18, Math.PI * 0.65),
+      arcMat
     )
     arc.position.set(0, 0.36, 0.034)
     arc.rotation.z = Math.PI * 0.175
     lidGroup.add(arc)
   }
+
+  const signalDotMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  parts.materials.push(signalDotMat)
+  const signalDot = new THREE.Mesh(new THREE.CircleGeometry(0.026, 12), signalDotMat)
+  signalDot.position.set(0, 0.36, 0.035)
+  lidGroup.add(signalDot)
+
+  // Live Throughput Bar underneath Wi-Fi icon on Laptop Screen
+  const barBg = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.64, 0.052),
+    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  )
+  barBg.position.set(0, 0.18, 0.033)
+  lidGroup.add(barBg)
+
+  const barFillMat = new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  parts.materials.push(barFillMat)
+  const barFill = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.036), barFillMat)
+  barFill.position.set(0, 0.18, 0.036)
+  lidGroup.add(barFill)
 
   // Internal Copper Wi-Fi 6E Receiver Antenna Array along Top Bezel
   const laptopAntGroup = new THREE.Group()
@@ -135,10 +159,39 @@ export function buildConnectedLaptop(
     explodeDir: new THREE.Vector3(0.85, 0.22, 0),
   })
 
-  // Slide client laptop closer/farther live with `distance` (1..18 m) slider!
-  parts.inputUpdaters.push((inputs, { isExploded }) => {
+  // Slide client laptop closer/farther (collision-free from walls!) & update live on-screen signal meter!
+  parts.inputUpdaters.push((inputs, { isExploded, isBroken }) => {
+    const bw = inputs["channelBw"] ?? 160
     const distM = inputs["distance"] ?? 4
+    const walls = inputs["walls"] ?? 1
+    const streams = inputs["mimoStreams"] ?? 4
+
     const offsetX = ((distM - 4) / 14) * 0.95
-    laptopGroup.position.x = baseLaptopPos.x + (isExploded ? 0.85 : 0) + offsetX
+    laptopGroup.position.x = Math.max(1.96, baseLaptopPos.x + offsetX) + (isExploded ? 0.85 : 0)
+
+    if (isBroken) {
+      signalDotMat.color.setHex(0xef4444)
+      signalArcMats.forEach((m) => m.color.setHex(0x334155))
+      barFill.scale.x = 0.04
+      barFillMat.color.setHex(0xef4444)
+      return
+    }
+
+    const snr = Math.max(4, 44 - distM * 1.4 - walls * 6.5)
+    const mbps = bw * Math.log2(1 + snr) * 1.65 * (streams / 4)
+    const ratio = Math.max(0.06, Math.min(1, mbps / 1700))
+
+    // 3-bar signal strength color & active count
+    const activeBars = snr >= 28 ? 3 : snr >= 17 ? 2 : 1
+    const sigHex = activeBars === 3 ? 0x22c55e : activeBars === 2 ? 0xf59e0b : 0xef4444
+    signalDotMat.color.setHex(sigHex)
+    signalArcMats.forEach((m, idx) => {
+      m.color.setHex(idx < activeBars ? sigHex : 0x334155)
+    })
+
+    // Live throughput progress bar width & color
+    barFill.scale.x = ratio
+    barFill.position.x = -0.30 * (1 - ratio)
+    barFillMat.color.setHex(ratio > 0.6 ? 0x22c55e : ratio > 0.28 ? 0xf59e0b : 0xef4444)
   })
 }
