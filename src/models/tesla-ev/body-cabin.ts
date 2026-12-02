@@ -824,9 +824,17 @@ export function buildTeslaBodyAndCabin(
 
   tagPart(parts, "aero-body", bodyGroup)
   parts.cutawayShells.push(bodyGroup)
+  const baseBodyPos = bodyGroup.position.clone()
   parts.explodables.push({
     mesh: bodyGroup,
-    basePos: bodyGroup.position.clone(),
+    basePos: baseBodyPos,
     explodeDir: new THREE.Vector3(0, 1.72, 0),
+  })
+
+  // Active 48V suspension lowers ride height as damper stiffness moves from Comfort (20%) to Track (100%)!
+  parts.inputUpdaters.push((inputs, { isExploded }) => {
+    const stiff = inputs["damperStiff"] ?? 65
+    const rideDeltaY = ((65 - stiff) / 80) * 0.11
+    bodyGroup.position.y = baseBodyPos.y + (isExploded ? 1.72 : rideDeltaY)
   })
 }

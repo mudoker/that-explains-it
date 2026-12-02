@@ -1,6 +1,6 @@
 import * as THREE from "three"
 import type { MovingPartsState } from "@/lib/three/types"
-import { createLigneClairePalette } from "@/lib/three/materials"
+import { createLigneClairePalette, attachInkOutline } from "@/lib/three/materials"
 import { buildAcousticSoundWaves } from "@/lib/three/components/sound-waves"
 import { attachFailureVfx } from "@/lib/three/components/failure-vfx"
 import { buildModemAndWifiRouter } from "./modem-router"
@@ -19,6 +19,32 @@ export function buildWifiRouterModel(scene: THREE.Scene, parts: MovingPartsState
 
   buildModemAndWifiRouter(root, parts, pal)
   buildConnectedLaptop(root, parts, pal)
+
+  // Dynamic Interior Partition Walls (0..4) between Router and Client Laptop driven by `walls` slider!
+  const wallMat = new THREE.MeshLambertMaterial({
+    color: 0xe6dcc8,
+    transparent: true,
+    opacity: 0.42,
+    side: THREE.DoubleSide,
+  })
+  parts.materials.push(wallMat)
+  const wallMeshes: THREE.Mesh[] = []
+  for (let w = 0; w < 4; w++) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.045, 1.15, 0.92), wallMat)
+    wall.position.set(0.66 + w * 0.16, -0.16, 0.04)
+    wall.visible = w < 1
+    wall.userData.frameEffect = true
+    attachInkOutline(wall, 18)
+    root.add(wall)
+    wallMeshes.push(wall)
+  }
+
+  parts.inputUpdaters.push((inputs, { isExploded }) => {
+    const wallCount = Math.round(inputs["walls"] ?? 1)
+    wallMeshes.forEach((wall, idx) => {
+      wall.visible = !isExploded && idx < wallCount
+    })
+  })
 
   // 5 GHz & 6 GHz Beamforming RF Network Wavefront Rings Propagating Router -> Laptop!
   const beamDir = new THREE.Vector3(1.55, -0.18, 0.32).normalize()

@@ -680,6 +680,7 @@ export function buildModemAndWifiRouter(
   antennaGroup.add(antBracketBar)
 
   const antConfigs: [number, number, number][] = antennaXs.map((x) => [x, -0.51, x < 0 ? 0.045 : -0.045])
+  const antennaMasts: THREE.Group[] = []
 
   for (const [ax, az, tiltZ] of antConfigs) {
     const singleAntenna = new THREE.Group()
@@ -699,6 +700,7 @@ export function buildModemAndWifiRouter(
     mastGroup.position.set(0, 0.065, 0)
     mastGroup.rotation.z = tiltZ
     singleAntenna.add(mastGroup)
+    antennaMasts.push(mastGroup)
 
     const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.065, 1.05, 0.12), pal.darkInk)
     paddle.position.y = 0.54
@@ -721,5 +723,14 @@ export function buildModemAndWifiRouter(
     mesh: antennaGroup,
     basePos: antennaGroup.position.clone(),
     explodeDir: new THREE.Vector3(0, 0.88, -0.92),
+  })
+
+  // Physically fold inactive MIMO dipole antennas back when `mimoStreams` < 4!
+  parts.inputUpdaters.push((inputs) => {
+    const activeStreams = Math.round(inputs["mimoStreams"] ?? 4)
+    antennaMasts.forEach((mast, idx) => {
+      const active = idx < activeStreams
+      mast.rotation.x = active ? 0 : -0.52
+    })
   })
 }

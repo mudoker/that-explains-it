@@ -93,4 +93,15 @@ export function buildBladelessAirfoilLoop(
     basePos: loopGroup.position.clone(),
     explodeDir: new THREE.Vector3(0, 0.85, 0),
   })
+
+  // Smoothly oscillate the airfoil loop head left-and-right by ±(sweepAngle / 2)!
+  parts.inputUpdaters.push((inputs, { elapsed, isBroken, isExploded }) => {
+    if (isBroken || isExploded) {
+      loopGroup.rotation.y = 0
+      return
+    }
+    const sweepDeg = inputs["sweepAngle"] ?? 60
+    const maxRad = THREE.MathUtils.degToRad(sweepDeg * 0.5)
+    loopGroup.rotation.y = Math.sin(elapsed * 0.95) * maxRad
+  })
 }

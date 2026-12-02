@@ -96,6 +96,12 @@ export function buildLighterTankAndValve(
   butanePool.position.y = -0.76
   tankGroup.add(butanePool)
 
+  // Dynamically raise/lower liquid butane pool height with `fuelLevel` (10..100%)!
+  parts.inputUpdaters.push((inputs) => {
+    const fill = Math.max(0.08, (inputs["fuelLevel"] ?? 75) / 100)
+    butanePool.scale.y = fill
+  })
+
   const dipTube = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.54, 12), pal.whiteShell)
   dipTube.position.set(-0.24, 0.02, 0)
   attachInkOutline(dipTube, 18)

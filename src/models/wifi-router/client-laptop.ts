@@ -128,9 +128,17 @@ export function buildConnectedLaptop(
   tagPart(parts, "client-laptop", lidShell)
   tagPart(parts, "laptop-antenna", laptopAntGroup)
 
+  const baseLaptopPos = laptopGroup.position.clone()
   parts.explodables.push({
     mesh: laptopGroup,
-    basePos: laptopGroup.position.clone(),
+    basePos: baseLaptopPos,
     explodeDir: new THREE.Vector3(0.85, 0.22, 0),
+  })
+
+  // Slide client laptop closer/farther live with `distance` (1..18 m) slider!
+  parts.inputUpdaters.push((inputs, { isExploded }) => {
+    const distM = inputs["distance"] ?? 4
+    const offsetX = ((distM - 4) / 14) * 0.95
+    laptopGroup.position.x = baseLaptopPos.x + (isExploded ? 0.85 : 0) + offsetX
   })
 }

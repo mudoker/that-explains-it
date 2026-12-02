@@ -445,9 +445,23 @@ export function buildMagSafePhoneReceiver(
     wiringGroup.add(snapPlug)
   }
 
+  const basePhonePos = phoneGroup.position.clone()
   parts.explodables.push({
     mesh: phoneGroup,
-    basePos: phoneGroup.position.clone(),
+    basePos: basePhonePos,
     explodeDir: new THREE.Vector3(0, 0.25, 1.55),
+  })
+
+  // Physically shift smartphone air gap (`coilGap`) and lateral misalignment (`coilOffset`) live!
+  parts.inputUpdaters.push((inputs, { isExploded }) => {
+    const gapMm = inputs["coilGap"] ?? 2.5
+    const offsetMm = inputs["coilOffset"] ?? 0
+    const gapDeltaZ = ((gapMm - 1.5) / 4.5) * 0.42
+    const offsetDeltaX = (offsetMm / 8) * 0.44
+    phoneGroup.position.set(
+      basePhonePos.x + offsetDeltaX,
+      basePhonePos.y + (isExploded ? 0.25 : 0) + gapDeltaZ * 0.22,
+      basePhonePos.z + (isExploded ? 1.55 : 0) + gapDeltaZ
+    )
   })
 }
