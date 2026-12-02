@@ -236,7 +236,7 @@ export function buildRadialCylinders(
     parts.explodables.push({
       mesh: cylGroup,
       basePos: new THREE.Vector3(0, 0, 0),
-      explodeDir: new THREE.Vector3(-Math.sin(angle) * 1.15, Math.cos(angle) * 1.15, 0),
+      explodeDir: new THREE.Vector3(-Math.sin(angle) * 1.45, Math.cos(angle) * 1.45, 0),
     })
   }
 }

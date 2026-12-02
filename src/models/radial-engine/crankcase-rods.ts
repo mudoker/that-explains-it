@@ -30,6 +30,11 @@ export function buildRadialCrankcaseAndRods(
   attachInkOutline(supercharger, 20)
   engineGroup.add(supercharger)
   tagPart(parts, "crankcase", supercharger)
+  parts.explodables.push({
+    mesh: supercharger,
+    basePos: supercharger.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0, -0.85),
+  })
 
   // 18 Perimeter Crankcase Split-Line Hex Fastener Studs
   for (let b = 0; b < 18; b++) {
@@ -50,6 +55,11 @@ export function buildRadialCrankcaseAndRods(
   const crankGroup = new THREE.Group()
   engineGroup.add(crankGroup)
   parts.rotorsZ.push(crankGroup)
+  parts.explodables.push({
+    mesh: crankGroup,
+    basePos: crankGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0, 1.15),
+  })
 
   const crankShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 1.05, 24), pal.copper)
   crankShaft.rotation.x = Math.PI / 2
@@ -135,6 +145,6 @@ export function buildRadialCrankcaseAndRods(
   parts.explodables.push({
     mesh: camRingGroup,
     basePos: camRingGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.05),
+    explodeDir: new THREE.Vector3(0, 0, 1.85),
   })
 }

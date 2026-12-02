@@ -152,7 +152,7 @@ export function buildTurbofanCoreTurbomachinery(
   parts.explodables.push({
     mesh: combustorGroup,
     basePos: combustorGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, -0.88),
+    explodeDir: new THREE.Vector3(0, 0, -1.25),
   })
 
   // 4. 2-STAGE BLADED HPT + 4-STAGE BLADED LPT TURBINES
@@ -180,7 +180,7 @@ export function buildTurbofanCoreTurbomachinery(
   parts.explodables.push({
     mesh: turbineGroup,
     basePos: turbineGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, -1.65),
+    explodeDir: new THREE.Vector3(0, 0, -1.85),
   })
 
   // 5. CORE EXHAUST CONE & ACOUSTIC CHEVRON NOZZLE TEETH
@@ -215,6 +215,6 @@ export function buildTurbofanCoreTurbomachinery(
   parts.explodables.push({
     mesh: exhaustGroup,
     basePos: exhaustGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, -2.45),
+    explodeDir: new THREE.Vector3(0, 0, -2.65),
   })
 }

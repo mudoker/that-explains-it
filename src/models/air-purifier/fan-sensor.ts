@@ -50,7 +50,7 @@ export function buildPurifierFanAndSensor(
   parts.explodables.push({
     mesh: fanBay,
     basePos: fanBay.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.72, 0),
+    explodeDir: new THREE.Vector3(0, 1.25, 0),
   })
 
   // 2. Top Spiral Exhaust Grille + Glowing AQI Air-Quality Status Ring (y = +1.36)
@@ -80,7 +80,7 @@ export function buildPurifierFanAndSensor(
   parts.explodables.push({
     mesh: topCap,
     basePos: topCap.position.clone(),
-    explodeDir: new THREE.Vector3(0, 1.45, 0),
+    explodeDir: new THREE.Vector3(0, 1.75, 0),
   })
 
   // 3. Side-Mounted Laser PM2.5 Optical Scattering Dust Sensor Module
@@ -101,6 +101,6 @@ export function buildPurifierFanAndSensor(
   parts.explodables.push({
     mesh: sensorGroup,
     basePos: sensorGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0.85, 0.25, 0),
+    explodeDir: new THREE.Vector3(1.05, 0.45, -0.25),
   })
 }

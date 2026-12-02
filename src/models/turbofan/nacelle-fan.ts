@@ -144,7 +144,7 @@ export function buildTurbofanNacelleAndFan(
   parts.explodables.push({
     mesh: nacelleGroup,
     basePos: nacelleGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 1.55, 0),
+    explodeDir: new THREE.Vector3(0, 2.55, 0.25),
   })
 
   // 2. 16-BLADE COMPOSITE FAN ROTOR + SPIRAL CONICAL SPINNER (Strictly inside 1.32 radius)
@@ -187,7 +187,7 @@ export function buildTurbofanNacelleAndFan(
   parts.explodables.push({
     mesh: fanAssembly.root,
     basePos: fanAssembly.root.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.65),
+    explodeDir: new THREE.Vector3(0, 0, 2.35),
   })
 
   // 3. BYPASS OUTLET GUIDE VANES (OGVs) & CORE SPLITTER NOSE RING
@@ -217,6 +217,6 @@ export function buildTurbofanNacelleAndFan(
   parts.explodables.push({
     mesh: ogvGroup,
     basePos: ogvGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.88),
+    explodeDir: new THREE.Vector3(0, 0, 1.35),
   })
 }

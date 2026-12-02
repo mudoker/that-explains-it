@@ -50,7 +50,7 @@ export function buildPurifierHousingAndFilters(
   parts.explodables.push({
     mesh: frontShell,
     basePos: frontShell.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 1.35),
+    explodeDir: new THREE.Vector3(0, 0, 1.85),
   })
   tagPart(parts, "purifier-housing", rearShell)
   tagPart(parts, "purifier-housing", frontShell)
@@ -82,7 +82,7 @@ export function buildPurifierHousingAndFilters(
   parts.explodables.push({
     mesh: hepaGroup,
     basePos: hepaGroup.position.clone(),
-    explodeDir: new THREE.Vector3(-1.15, -0.25, 0.45),
+    explodeDir: new THREE.Vector3(-1.75, -0.15, 0.55),
   })
 
   // 3. Stage 3: Inner Activated Carbon Pellet Honeycomb Core
@@ -105,6 +105,6 @@ export function buildPurifierHousingAndFilters(
   parts.explodables.push({
     mesh: carbonGroup,
     basePos: carbonGroup.position.clone(),
-    explodeDir: new THREE.Vector3(1.15, -0.25, 0.45),
+    explodeDir: new THREE.Vector3(1.65, -0.15, 0.55),
   })
 }
