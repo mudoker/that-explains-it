@@ -4,10 +4,13 @@ import type { MovingPartsState } from "./types"
 import { updateFluidWindWaves } from "./components/wind-waves"
 import { updateAcousticSoundWaves } from "./components/sound-waves"
 import { updateFailureVfx } from "./components/failure-vfx"
+import { applyMachineInputVisuals } from "./input-visuals"
 
 export interface AnimationTickParams {
   scene: THREE.Scene
   parts: MovingPartsState
+  machineId: string
+  inputs: Record<string, number>
   dt: number
   now: number
   elapsed: number
@@ -23,6 +26,8 @@ export interface AnimationTickParams {
 export function stepMechanismAnimation({
   scene,
   parts,
+  machineId,
+  inputs,
   dt,
   now,
   elapsed,
@@ -81,9 +86,12 @@ export function stepMechanismAnimation({
     rk.springExhaust.scale.y = 1 - exLift * 1.5
   })
 
+  const sparkShift = (inputs["sparkAdv"] ?? 24) - 24
   parts.sparkFlashes.forEach((s) => {
     const deg = ((((crankAngle + (s.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
-    s.mesh.visible = deg >= 692 && deg <= 706 && !isBroken
+    const startDeg = 692 - sparkShift
+    const endDeg = 706 - sparkShift
+    s.mesh.visible = deg >= startDeg && deg <= endDeg && !isBroken
   })
   parts.combustionKernels.forEach((f) => {
     const deg = ((((crankAngle + (f.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
@@ -134,6 +142,17 @@ export function stepMechanismAnimation({
         }
       })
     })
+  })
+
+  applyMachineInputVisuals({
+    machineId,
+    parts,
+    inputs,
+    elapsed,
+    dt,
+    isBroken,
+    isExploded,
+    highlightedPartId,
   })
 
   updateFailureVfx(parts, dt, isBroken, failureMode)

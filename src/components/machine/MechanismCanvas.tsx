@@ -460,7 +460,16 @@ export function MechanismCanvas({
       const inputFactor =
         (inp["throttle"] ? inp["throttle"] / 85 : 1) *
         (inp["rpm"] ? inp["rpm"] / 2100 : 1) *
-        (inp["fanSpeed"] ? inp["fanSpeed"] / 80 : 1)
+        (inp["fanSpeed"] ? inp["fanSpeed"] / 80 : 1) *
+        (inp["accelerator"] ? 0.4 + (inp["accelerator"] / 100) * 1.1 : 1) *
+        (inp["speedKmh"] ? 0.4 + (inp["speedKmh"] / 180) * 1.2 : 1) *
+        (inp["mistLevel"] ? 0.4 + (inp["mistLevel"] / 100) * 1.1 : 1) *
+        (inp["blowerPct"] ? 0.5 + (inp["blowerPct"] / 100) * 0.9 : 1) *
+        (inp["volume"] ? 0.4 + (inp["volume"] / 100) * 1.2 : 1) *
+        (inp["inputPower"] ? 0.4 + (inp["inputPower"] / 18) * 0.9 : 1) *
+        (inp["channelBw"] ? 0.5 + (inp["channelBw"] / 160) * 0.9 : 1) *
+        (inp["gasFlow"] ? 0.4 + (inp["gasFlow"] / 65) * 0.9 : 1) *
+        (inp["refreshHz"] ? 0.6 + (inp["refreshHz"] / 144) * 0.8 : 1)
 
       if (scrub !== null && scrub !== undefined) {
         crankAngle = (scrub * Math.PI) / 180
@@ -486,8 +495,23 @@ export function MechanismCanvas({
       camera.position.set(cameraTargetRef.current.x + dist * Math.sin(phi) * Math.sin(theta), cameraTargetRef.current.y + dist * Math.cos(phi), cameraTargetRef.current.z + dist * Math.sin(phi) * Math.cos(theta))
       camera.lookAt(cameraTargetRef.current)
 
-      // Mechanical Rotors, Kinematics, Wind Waves, Highlights & Multi-Effect Failure VFX
-      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, isExploded: am === "exploded", failureMode: fm, highlightedPartId: hlId })
+      // Mechanical Rotors, Kinematics, Wind Waves, Highlights, Live Input Visuals & Failure VFX
+      stepMechanismAnimation({
+        scene,
+        parts,
+        machineId: machine.id,
+        inputs: inp,
+        dt,
+        now,
+        elapsed,
+        rotSpeed,
+        crankAngle,
+        inputFactor,
+        isBroken: broken,
+        isExploded: am === "exploded",
+        failureMode: fm,
+        highlightedPartId: hlId,
+      })
       renderer.render(scene, camera)
     }
 

@@ -65,6 +65,10 @@ export interface MovingPartsState {
   materials: THREE.Material[]
   clippingPlane: THREE.Plane
   failureEpicenter: THREE.Vector3
+  inputUpdaters: ((
+    inputs: Record<string, number>,
+    ctx: { elapsed: number; dt: number; isBroken: boolean; isExploded: boolean }
+  ) => void)[]
 }
 
 export function createEmptyMovingPartsState(): MovingPartsState {
@@ -98,5 +102,6 @@ export function createEmptyMovingPartsState(): MovingPartsState {
     materials: [],
     clippingPlane: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.15),
     failureEpicenter: new THREE.Vector3(0, 0.3, 0),
+    inputUpdaters: [],
   }
 }
