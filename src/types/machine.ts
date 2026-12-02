@@ -1,5 +1,7 @@
 export type MachineCategory =
   | "Aerospace"
+  | "HVAC / Thermal"
+  | "Algorithms"
   | "Horology"
   | "Biomedical"
   | "Automotive"
@@ -8,7 +10,6 @@ export type MachineCategory =
   | "Deep Learning"
   | "Distributed Systems"
   | "Networking"
-  | "Algorithms"
 
 export type ExplainerDomain =
   | "all"
@@ -25,6 +26,7 @@ export interface MachineEquation {
   name: string
   formula: string
   description: string
+  evaluateLatex?: (inputs: Record<string, number>, isBroken?: boolean) => string
 }
 
 export interface MachinePart {
@@ -60,6 +62,20 @@ export interface HeroMetric {
   }
 }
 
+export type FailureEffect = "fire" | "smoke" | "mechanical" | "mist"
+
+export interface FailureMode {
+  id: string
+  title: string
+  shortName: string
+  cause: string
+  consequence: string
+  solverImpact: string
+  affectedPartId: string
+  effect: FailureEffect
+  origin: [number, number, number]
+}
+
 export interface MachineDefinition {
   id: string
   name: string
@@ -81,6 +97,7 @@ export interface MachineDefinition {
     consequence: string
     solverImpact: string
   }
+  failureModes?: FailureMode[]
   equations: MachineEquation[]
   parts: MachinePart[]
   inputs: SolverInput[]
