@@ -197,25 +197,36 @@ export function applyMachineInputVisuals(params: {
       const ambNorm = amb / 40
       const heightFactor = (0.28 + flowNorm * 2.25) * (0.76 + ambNorm * 0.48)
       const widthFactor = 0.58 + flowNorm * 1.05
-      const windTiltRad = -Math.min(1.02, wind * 0.085)
+      const windTiltRad = Math.min(1.08, wind * 0.09)
 
       parts.flameRings.forEach((ring, idx) => {
         if (!ring.visible) return
         ring.scale.y *= heightFactor
         ring.scale.x *= widthFactor
         ring.scale.z *= widthFactor
-        ring.rotation.z = windTiltRad + Math.sin(elapsed * (10 + wind * 2.8) + idx) * (0.04 + wind * 0.025)
+        const flutter = Math.sin(elapsed * (10 + wind * 3.2) + idx * 1.3) * (0.04 + wind * 0.03)
+        // THREE.Sprite uses material.rotation (not object.rotation.z) AND needs downwind X displacement!
+        if (ring instanceof THREE.Sprite) {
+          ring.material.rotation = -(windTiltRad + flutter)
+          const baseX = (ring.userData.baseX as number | undefined) ?? -0.24
+          const baseY = (ring.userData.baseY as number | undefined) ?? 0.98
+          const hAboveNozzle = Math.max(0.05, (baseY - 0.74) * Math.min(1.8, heightFactor))
+          ring.position.x = baseX + Math.sin(windTiltRad + flutter * 0.5) * hAboveNozzle * 1.45
+          ring.position.y = 0.74 + Math.cos(windTiltRad * 0.7) * hAboveNozzle
+        } else {
+          ring.rotation.z = -(windTiltRad + flutter)
+        }
       })
 
       // Crosswind gusts visually blow across the windguard chimney when crosswind > 0
       parts.windWaves.forEach((w) => {
         w.mesh.visible = !isBroken && !isExploded && wind > 0
         if (!w.mesh.visible) return
-        w.speed = 0.8 + wind * 0.42
-        w.amplitude = 0.015 + wind * 0.008
+        w.speed = 0.9 + wind * 0.48
+        w.amplitude = 0.015 + wind * 0.010
         const mat = w.mesh.material as THREE.MeshBasicMaterial
         if (mat && typeof mat.opacity === "number") {
-          mat.opacity = Math.min(0.85, 0.15 + (wind / 12) * 0.7)
+          mat.opacity = Math.min(0.9, 0.2 + (wind / 12) * 0.7)
         }
       })
       break

@@ -174,7 +174,7 @@ export function buildLighterFlintAndHood(
     )
     sprite.position.set(-0.24, fl.y, 0)
     sprite.scale.set(fl.sx, fl.sy, 1)
-    sprite.userData = { baseScaleX: fl.sx, baseScaleY: fl.sy, baseScaleZ: 1 }
+    sprite.userData = { baseX: -0.24, baseY: fl.y, baseScaleX: fl.sx, baseScaleY: fl.sy, baseScaleZ: 1 }
     sprite.raycast = () => {}
     root.add(sprite)
     parts.flameRings.push(sprite)
