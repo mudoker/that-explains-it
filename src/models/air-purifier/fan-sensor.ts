@@ -177,10 +177,24 @@ export function buildPurifierFanAndSensor(
   attachInkOutline(outerRim, 20)
   topCap.add(outerRim)
 
-  const aqiRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.030, 8, 28), pal.teal)
+  const aqiRingMat = new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  parts.materials.push(aqiRingMat)
+  const aqiRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.036, 8, 28), aqiRingMat)
   aqiRing.rotation.x = Math.PI / 2
-  aqiRing.position.y = 0.025
+  aqiRing.position.y = 0.028
   topCap.add(aqiRing)
+
+  parts.inputUpdaters.push((inputs, { isBroken }) => {
+    if (isBroken) {
+      aqiRingMat.color.setHex(0xef4444)
+      return
+    }
+    const pm = inputs["initialPm25"] ?? 85
+    const fan = inputs["fanSpeed"] ?? 75
+    const load = inputs["filterLoad"] ?? 15
+    const effPm = pm * (1 - (fan / 140) * (1 - load / 160))
+    aqiRingMat.color.setHex(effPm > 110 ? 0xef4444 : effPm > 52 ? 0xf59e0b : 0x22c55e)
+  })
 
   for (let v = 0; v < 12; v++) {
     const a = (v / 12) * Math.PI * 2

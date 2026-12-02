@@ -52,7 +52,15 @@ export function buildLighterTankAndValve(
   const frontGeo = new THREE.ExtrudeGeometry(frontHalfShape, { depth: 1.66, bevelEnabled: false })
   frontGeo.rotateX(-Math.PI / 2)
   frontGeo.translate(0, -0.83, 0)
-  const frontBody = new THREE.Mesh(frontGeo, pal.skyBlue)
+  // Translucent Front Half of Rounded Stadium Body so liquid butane level is visible in Solid view!
+  const frontShellMat = new THREE.MeshLambertMaterial({
+    color: 0x7dd3fc,
+    transparent: true,
+    opacity: 0.42,
+    side: THREE.DoubleSide,
+  })
+  parts.materials.push(frontShellMat)
+  const frontBody = new THREE.Mesh(frontGeo, frontShellMat)
   attachInkOutline(frontBody, 24)
   tankGroup.add(frontBody)
   parts.cutawayShells.push(frontBody)

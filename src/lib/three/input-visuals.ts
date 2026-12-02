@@ -110,18 +110,34 @@ export function applyMachineInputVisuals(params: {
       const roomM2 = inputs["roomArea"] ?? 30
       const dustLoad = inputs["filterLoad"] ?? 15
       const initPm = inputs["initialPm25"] ?? 85
-      const loadFactor = 1 - (dustLoad / 100) * 0.55
+      const fanNorm = (fanPct - 20) / 80
+      const loadFactor = Math.max(0.28, 1 - (dustLoad / 80) * 0.68)
+      const pmNorm = Math.max(0, Math.min(1, (initPm - 20) / 230))
+      const roomSpread = 0.72 + ((roomM2 - 12) / 48) * 0.75
 
-      parts.windWaves.forEach((w) => {
-        w.speed = (0.75 + (fanPct / 100) * 1.45) * loadFactor
-        w.amplitude = (0.04 + (fanPct / 100) * 0.06) * loadFactor * (0.85 + (roomM2 / 60) * 0.35)
+      parts.windWaves.forEach((w, idx) => {
+        const isIntake = idx < 8 // First 8 waves are amber dusty intake; remaining 7 are clean sky-blue exhaust
+        const mat = w.mesh.material as THREE.MeshBasicMaterial
+        if (isIntake) {
+          w.speed = (0.7 + fanNorm * 1.9) * loadFactor
+          w.amplitude = 0.03 + pmNorm * 0.085
+          const s = (0.45 + pmNorm * 1.35) * roomSpread
+          w.mesh.scale.set(s, s, s)
+          if (mat && typeof mat.opacity === "number") mat.opacity = 0.25 + pmNorm * 0.7
+        } else {
+          w.speed = (0.8 + fanNorm * 2.6) * loadFactor
+          w.amplitude = (0.035 + fanNorm * 0.08) * loadFactor
+          const hScale = (0.35 + fanNorm * 1.85) * loadFactor
+          w.mesh.scale.set(0.65 + roomSpread * 0.45, hScale, 0.65 + roomSpread * 0.45)
+          if (mat && typeof mat.opacity === "number") mat.opacity = 0.3 + fanNorm * 0.65 * loadFactor
+        }
       })
 
-      // Dust cake darkening on the 18-pleat HEPA filter
+      // Dramatic dust-cake darkening on the 18-pleat HEPA filter
       const hepaObjs = parts.highlightGroups["hepa-filter"]
       if (hepaObjs && highlightedPartId !== "hepa-filter") {
         const dustT = dustLoad / 80
-        _tmpColor.setHex(0xf3ece0).lerp(new THREE.Color(0x7c7265), dustT * 0.8)
+        _tmpColor.setHex(0xfaf5eb).lerp(new THREE.Color(0x3f372d), dustT * 0.92)
         for (const obj of hepaObjs) {
           obj.traverse((child) => {
             if (!(child instanceof THREE.Mesh)) return
@@ -133,12 +149,12 @@ export function applyMachineInputVisuals(params: {
         }
       }
 
-      // Laser PM2.5 sensor glow reacts to initial PM2.5 concentration
-      const pmColor = initPm > 150 ? 0xef4444 : initPm > 75 ? 0xf59e0b : 0x10b981
+      // Laser PM2.5 sensor glow reacts sharply to initial PM2.5 concentration
+      const pmColor = initPm > 140 ? 0xef4444 : initPm > 70 ? 0xf59e0b : 0x22c55e
       setGroupEmissive(
         parts.highlightGroups["pm25-sensor"],
         pmColor,
-        0.15 + Math.min(1, initPm / 200) * 0.45,
+        0.22 + pmNorm * 0.65,
         highlightedPartId === "pm25-sensor"
       )
       break
@@ -147,30 +163,29 @@ export function applyMachineInputVisuals(params: {
     case "ultrasonic-diffuser": {
       const mist = inputs["mistLevel"] ?? 75
       const freq = inputs["freqMhz"] ?? 1.7
-      const waterT = inputs["waterTemp"] ?? 22
       const blower = inputs["blowerPct"] ?? 70
-      const mistNorm = mist / 100
-      const blowerNorm = blower / 100
-      // Higher frequency -> finer micro-droplets!
-      const dropletScale = Math.max(0.55, 1.35 - ((freq - 1.2) / 1.2) * 0.7) * (0.65 + mistNorm * 0.55)
+      const mistNorm = (mist - 20) / 80
+      const blowerNorm = (blower - 30) / 70
+      const freqNorm = (freq - 1.2) / 1.2 // 0 at 1.2 MHz (coarse), 1 at 2.4 MHz (ultra-fine)
 
+      // Dramatic droplet diameter shift: 1.2 MHz = large 2.2x beads, 2.4 MHz = fine 0.45x micro-mist
+      const dropletScale = Math.max(0.42, 2.15 - freqNorm * 1.65) * (0.65 + mistNorm * 0.6)
       parts.droplets.forEach((d) => {
         d.mesh.scale.setScalar(dropletScale)
       })
+
+      // Dramatic mist plume height (blower) & billowing width/density (mistLevel)
       parts.windWaves.forEach((w) => {
-        w.speed = 0.65 + blowerNorm * 1.45
-        w.amplitude = 0.03 + mistNorm * 0.065
-        w.mesh.scale.y = 0.65 + blowerNorm * 0.85
+        w.speed = 0.55 + blowerNorm * 2.45
+        w.amplitude = 0.025 + mistNorm * 0.11
+        const wScale = 0.35 + mistNorm * 1.75
+        const hScale = 0.35 + blowerNorm * 2.05
+        w.mesh.scale.set(wScale, hScale, wScale)
+        const mat = w.mesh.material as THREE.MeshBasicMaterial
+        if (mat && typeof mat.opacity === "number") {
+          mat.opacity = 0.22 + mistNorm * 0.75
+        }
       })
-      // Water reservoir warm/cool thermal tint
-      const tNorm = (waterT - 10) / 30
-      const waterTint = tNorm > 0.6 ? 0xf59e0b : 0x38bdf8
-      setGroupEmissive(
-        parts.highlightGroups["water-reservoir"],
-        waterTint,
-        0.06 + Math.abs(tNorm - 0.4) * 0.25,
-        highlightedPartId === "water-reservoir"
-      )
       break
     }
 
@@ -178,14 +193,30 @@ export function applyMachineInputVisuals(params: {
       const flow = inputs["gasFlow"] ?? 65
       const amb = inputs["ambientTemp"] ?? 22
       const wind = inputs["crosswind"] ?? 2
-      const heightFactor = (0.45 + (flow / 100) * 1.25) * (0.88 + (amb / 40) * 0.28)
-      const windTiltRad = -Math.min(0.68, wind * 0.055)
+      const flowNorm = (flow - 20) / 80
+      const ambNorm = amb / 40
+      const heightFactor = (0.28 + flowNorm * 2.25) * (0.76 + ambNorm * 0.48)
+      const widthFactor = 0.58 + flowNorm * 1.05
+      const windTiltRad = -Math.min(1.02, wind * 0.085)
 
       parts.flameRings.forEach((ring, idx) => {
         if (!ring.visible) return
         ring.scale.y *= heightFactor
-        ring.scale.x *= 0.8 + (flow / 100) * 0.35
-        ring.rotation.z = windTiltRad + Math.sin(elapsed * (9 + wind * 2) + idx) * (0.04 + wind * 0.015)
+        ring.scale.x *= widthFactor
+        ring.scale.z *= widthFactor
+        ring.rotation.z = windTiltRad + Math.sin(elapsed * (10 + wind * 2.8) + idx) * (0.04 + wind * 0.025)
+      })
+
+      // Crosswind gusts visually blow across the windguard chimney when crosswind > 0
+      parts.windWaves.forEach((w) => {
+        w.mesh.visible = !isBroken && !isExploded && wind > 0
+        if (!w.mesh.visible) return
+        w.speed = 0.8 + wind * 0.42
+        w.amplitude = 0.015 + wind * 0.008
+        const mat = w.mesh.material as THREE.MeshBasicMaterial
+        if (mat && typeof mat.opacity === "number") {
+          mat.opacity = Math.min(0.85, 0.15 + (wind / 12) * 0.7)
+        }
       })
       break
     }

@@ -272,10 +272,18 @@ export function buildDiffuserReservoirAndTransducer(
   const waterMat = new THREE.MeshLambertMaterial({
     color: 0xbae6fd,
     transparent: true,
-    opacity: 0.56,
+    opacity: 0.62,
     side: THREE.DoubleSide,
   })
   parts.materials.push(waterMat)
+
+  // Visibly tint water reservoir from deep icy cyan (10°C) to warm golden amber (40°C)!
+  const coolCol = new THREE.Color(0x38bdf8)
+  const warmCol = new THREE.Color(0xf59e0b)
+  parts.inputUpdaters.push((inputs) => {
+    const t = Math.max(0, Math.min(1, ((inputs["waterTemp"] ?? 22) - 10) / 30))
+    waterMat.color.copy(coolCol).lerp(warmCol, t)
+  })
 
   const tankRim = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.032, 8, 30), pal.whiteShell)
   tankRim.rotation.x = Math.PI / 2
