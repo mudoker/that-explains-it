@@ -111,17 +111,22 @@ export function buildConnectedLaptop(
   }
 
   // Internal Copper Wi-Fi 6E Receiver Antenna Array along Top Bezel
+  const laptopAntGroup = new THREE.Group()
+  lidGroup.add(laptopAntGroup)
+
   const antLeft = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.012), pal.copper)
   antLeft.position.set(-0.28, 0.78, 0.006)
   attachInkOutline(antLeft, 16)
-  lidGroup.add(antLeft)
+  laptopAntGroup.add(antLeft)
 
   const antRight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.025, 0.012), pal.copper)
   antRight.position.set(0.28, 0.78, 0.006)
   attachInkOutline(antRight, 16)
-  lidGroup.add(antRight)
+  laptopAntGroup.add(antRight)
 
-  tagPart(parts, "client-laptop", laptopGroup)
+  tagPart(parts, "client-laptop", baseDeck)
+  tagPart(parts, "client-laptop", lidShell)
+  tagPart(parts, "laptop-antenna", laptopAntGroup)
 
   parts.explodables.push({
     mesh: laptopGroup,
