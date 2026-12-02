@@ -91,13 +91,25 @@ export function buildMagSafePhoneReceiver(
   attachInkOutline(island, 16)
   phoneGroup.add(island)
 
-  // MagSafe Lock-On Battery Ring UI Graphic
-  const screenRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 8, 32), pal.sage)
-  screenRing.position.z = 0.086
+  // MagSafe Lock-On Battery Ring UI Graphic (Live color & scale!)
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  parts.materials.push(ringMat)
+  const screenRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.036, 8, 32), ringMat)
+  screenRing.position.set(0, 0.12, 0.086)
   phoneGroup.add(screenRing)
 
-  const batteryPercentBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.04, 0.01), pal.whiteShell)
-  batteryPercentBar.position.set(0, 0, 0.088)
+  const chargeBarBg = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.76, 0.08),
+    new THREE.MeshBasicMaterial({ color: 0x1e293b })
+  )
+  chargeBarBg.position.set(0, -0.42, 0.084)
+  phoneGroup.add(chargeBarBg)
+
+  const chargeBarMat = new THREE.MeshBasicMaterial({ color: 0x22c55e })
+  parts.materials.push(chargeBarMat)
+  const batteryPercentBar = new THREE.Mesh(new THREE.PlaneGeometry(0.70, 0.056), chargeBarMat)
+  batteryPercentBar.position.set(0, -0.42, 0.088)
+  phoneGroup.add(batteryPercentBar)
   phoneGroup.add(batteryPercentBar)
 
   // 3. REMOVABLE REAR FROSTED GLASS COVER (cutawayShell so Section opens phone interior!)
@@ -452,10 +464,14 @@ export function buildMagSafePhoneReceiver(
     explodeDir: new THREE.Vector3(0, 0.25, 1.55),
   })
 
-  // Physically shift smartphone air gap (`coilGap`) and lateral misalignment (`coilOffset`) live!
-  parts.inputUpdaters.push((inputs, { isExploded }) => {
+  // Physically shift smartphone air gap (`coilGap`) & lateral offset (`coilOffset`),
+  // AND update the live MagSafe OLED charging ring + power meter bar!
+  parts.inputUpdaters.push((inputs, { elapsed, isExploded, isBroken }) => {
+    const pIn = inputs["inputPower"] ?? 18
     const gapMm = inputs["coilGap"] ?? 2.5
     const offsetMm = inputs["coilOffset"] ?? 0
+    const amb = inputs["ambientTemp"] ?? 24
+
     const gapDeltaZ = ((gapMm - 1.5) / 4.5) * 0.42
     const offsetDeltaX = (offsetMm / 8) * 0.44
     phoneGroup.position.set(
@@ -463,5 +479,30 @@ export function buildMagSafePhoneReceiver(
       basePhonePos.y + (isExploded ? 0.25 : 0) + gapDeltaZ * 0.22,
       basePhonePos.z + (isExploded ? 1.55 : 0) + gapDeltaZ
     )
+
+    if (isBroken) {
+      ringMat.color.setHex(0xef4444)
+      chargeBarMat.color.setHex(0xef4444)
+      screenRing.scale.setScalar(0.85)
+      batteryPercentBar.scale.x = 0.04
+      batteryPercentBar.position.x = -0.33
+      return
+    }
+
+    const eff = Math.max(0.38, Math.min(0.89, 0.89 - (gapMm - 1.5) * 0.055 - Math.pow(offsetMm / 10, 2) * 0.30))
+    const rawOut = pIn * eff
+    const coilTemp = amb + (pIn - rawOut) * 4.2
+    const derate = coilTemp > 44 ? Math.max(0.65, 1 - (coilTemp - 44) * 0.025) : 1
+    const pOut = rawOut * derate
+    const ratio = Math.max(0.08, Math.min(1, pOut / 17.5))
+
+    const statusHex = coilTemp > 46 || ratio < 0.35 ? 0xef4444 : ratio < 0.65 ? 0xf59e0b : 0x22c55e
+    ringMat.color.setHex(statusHex)
+    chargeBarMat.color.setHex(statusHex)
+
+    const pulse = 0.92 + 0.14 * Math.sin(elapsed * (2.5 + ratio * 6))
+    screenRing.scale.setScalar((0.72 + ratio * 0.36) * pulse)
+    batteryPercentBar.scale.x = ratio
+    batteryPercentBar.position.x = -0.35 * (1 - ratio)
   })
 }
