@@ -130,12 +130,13 @@ export function buildDiffuserMistChimney(
     explodeDir: new THREE.Vector3(1.65, 0.35, 1.05),
   })
 
-  // Shimmering Micro-Droplets Atomized Above Piezo Disc Inside Chamber
-  for (let d = 0; d < 10; d++) {
-    const a = (d / 10) * Math.PI * 2
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), pal.iceBlue)
-    drop.position.set(Math.cos(a) * 0.14, 0.16 + (d % 3) * 0.18, Math.sin(a) * 0.14)
+  // Shimmering Micro-Droplets Atomized Out of the Top Mist Nozzle (clearly visible in Solid view!)
+  for (let d = 0; d < 12; d++) {
+    const a = (d / 12) * Math.PI * 2
+    const drop = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), pal.iceBlue)
+    drop.position.set(Math.cos(a) * (0.10 + (d % 3) * 0.07), 1.18 + (d % 4) * 0.22, Math.sin(a) * (0.10 + (d % 3) * 0.07))
+    attachInkOutline(drop, 24)
     root.add(drop)
-    parts.droplets.push({ mesh: drop, basePos: drop.position.clone(), fallDist: -0.65, phase: d * 0.12 })
+    parts.droplets.push({ mesh: drop, basePos: drop.position.clone(), fallDist: -0.95, phase: d * 0.11 })
   }
 }
