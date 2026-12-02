@@ -4,70 +4,102 @@ import type { LigneClairePalette } from "@/lib/three/materials"
 import { attachInkOutline, tagPart } from "@/lib/three/materials"
 
 /**
- * Ultrasonic Diffuser Ceramic Teardrop Dome Shell (Complete in Solid, open in Section!)
- * + Molded Inner Reservoir Lid + Anti-Splash Baffle + Condensation-Return Mist Chimney
+ * High-Density Ultrasonic Diffuser Upper Sub-Assemblies:
+ *   7. Molded Inner Splash Baffle, Drip Deck & Silicone Compression Gasket (`splash-baffle`)
+ *   8. Venturi Mist Chimney, 4 Helical Condensation-Return Vanes & Nozzle (`mist-chimney`)
+ *   9. Matte Porcelain Teardrop Outer Dome — Split Rear & Front Halves (`ceramic-dome`)
  */
 export function buildDiffuserMistChimney(
   root: THREE.Group,
   parts: MovingPartsState,
   pal: LigneClairePalette
 ) {
-  // 1. Molded Inner Reservoir Lid + Suspended Anti-Splash Baffle + Condensation Mist Chimney
-  const chimneyGroup = new THREE.Group()
-  chimneyGroup.position.y = 0.42
-  root.add(chimneyGroup)
+  // -------------------------------------------------------------------------
+  // 7. MOLDED INNER SPLASH BAFFLE, DRIP DECK & SILICONE GASKET
+  // -------------------------------------------------------------------------
+  const baffleGroup = new THREE.Group()
+  baffleGroup.position.y = 0.16
+  root.add(baffleGroup)
 
   const lidGasket = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.026, 8, 28), pal.darkInk)
   lidGasket.rotation.x = Math.PI / 2
-  lidGasket.position.y = -0.30
-  chimneyGroup.add(lidGasket)
+  lidGasket.position.y = -0.04
+  baffleGroup.add(lidGasket)
 
-  const innerLid = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.76, 0.10, 28, 1, true), pal.whiteShell)
-  innerLid.position.y = -0.25
+  const innerLid = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.76, 0.11, 28, 1, true), pal.whiteShell)
+  innerLid.position.y = 0.01
   attachInkOutline(innerLid, 22)
-  chimneyGroup.add(innerLid)
+  baffleGroup.add(innerLid)
 
-  for (let s = 0; s < 3; s++) {
-    const a = (s / 3) * Math.PI * 2
+  for (let s = 0; s < 4; s++) {
+    const a = (s / 4) * Math.PI * 2
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.032, 0.028), pal.steel)
-    strut.position.set(Math.cos(a) * 0.42, -0.22, Math.sin(a) * 0.42)
+    strut.position.set(Math.cos(a) * 0.42, 0.04, Math.sin(a) * 0.42)
     strut.rotation.y = -a
-    chimneyGroup.add(strut)
+    baffleGroup.add(strut)
   }
 
-  const splashGuard = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 20, 1, true), pal.silver)
-  splashGuard.position.y = -0.24
+  // Inverted Conical Anti-Splash Deflector + Coarse-Droplet Return Rim
+  const splashGuard = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 22, 1, true), pal.silver)
+  splashGuard.position.y = 0.02
   attachInkOutline(splashGuard, 20)
-  chimneyGroup.add(splashGuard)
+  baffleGroup.add(splashGuard)
+
+  const dripRim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.016, 8, 22), pal.copper)
+  dripRim.rotation.x = Math.PI / 2
+  dripRim.position.y = -0.08
+  baffleGroup.add(dripRim)
+
+  tagPart(parts, "splash-baffle", baffleGroup)
+  parts.explodables.push({
+    mesh: baffleGroup,
+    basePos: baffleGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0.88, 0),
+  })
+
+  // -------------------------------------------------------------------------
+  // 8. VENTURI MIST CHIMNEY, 4 HELICAL SWIRL VANES & EXHAUST NOZZLE
+  // -------------------------------------------------------------------------
+  const chimneyGroup = new THREE.Group()
+  chimneyGroup.position.y = 0.64
+  root.add(chimneyGroup)
 
   const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.52, 0.88, 26, 1, true), pal.skyBlue)
-  funnel.position.y = 0.22
   attachInkOutline(funnel, 22)
   chimneyGroup.add(funnel)
 
-  // 3 Internal Condensation-Return Vanes tucked cleanly inside the tapered funnel radius
-  for (let v = 0; v < 3; v++) {
-    const a = (v / 3) * Math.PI * 2 + 0.4
-    const vane = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.44, 0.018), pal.silver)
-    vane.position.set(Math.cos(a) * 0.14, 0.18, Math.sin(a) * 0.14)
-    vane.rotation.y = -a
+  // 4 Internal Helical Condensation-Return Swirl Vanes
+  for (let v = 0; v < 4; v++) {
+    const a = (v / 4) * Math.PI * 2 + 0.35
+    const vane = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.018), pal.silver)
+    vane.position.set(Math.cos(a) * 0.14, -0.02, Math.sin(a) * 0.14)
+    vane.rotation.y = -a + 0.25
+    vane.rotation.z = 0.12
     chimneyGroup.add(vane)
   }
 
+  // Upper Acoustic Collar & Beveled Mist Exhaust Nozzle Lip
+  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.02, 8, 24), pal.slate)
+  collarRing.rotation.x = Math.PI / 2
+  collarRing.position.y = 0.28
+  chimneyGroup.add(collarRing)
+
   const nozzleLip = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.028, 10, 24), pal.whiteShell)
   nozzleLip.rotation.x = Math.PI / 2
-  nozzleLip.position.y = 0.66
+  nozzleLip.position.y = 0.44
   attachInkOutline(nozzleLip, 20)
   chimneyGroup.add(nozzleLip)
-  tagPart(parts, "mist-chimney", chimneyGroup)
 
+  tagPart(parts, "mist-chimney", chimneyGroup)
   parts.explodables.push({
     mesh: chimneyGroup,
     basePos: chimneyGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 1.28, 0),
+    explodeDir: new THREE.Vector3(0, 1.72, 0),
   })
 
-  // 2. Outer Matte Ceramic Teardrop Dome (Independent Rear & Front Halves — Zero Double Explosion!)
+  // -------------------------------------------------------------------------
+  // 9. OUTER MATTE PORCELAIN TEARDROP DOME (Independent Rear & Front Halves)
+  // -------------------------------------------------------------------------
   const rearDome = new THREE.Mesh(
     new THREE.CylinderGeometry(0.24, 0.92, 1.82, 32, 1, true, Math.PI * 0.44, Math.PI * 1.12),
     pal.whiteShell
@@ -90,20 +122,20 @@ export function buildDiffuserMistChimney(
   parts.explodables.push({
     mesh: rearDome,
     basePos: rearDome.position.clone(),
-    explodeDir: new THREE.Vector3(1.55, 0.35, -0.95),
+    explodeDir: new THREE.Vector3(1.65, 0.35, -1.05),
   })
   parts.explodables.push({
     mesh: frontDome,
     basePos: frontDome.position.clone(),
-    explodeDir: new THREE.Vector3(1.55, 0.35, 1.05),
+    explodeDir: new THREE.Vector3(1.65, 0.35, 1.05),
   })
 
   // Shimmering Micro-Droplets Atomized Above Piezo Disc Inside Chamber
-  for (let d = 0; d < 8; d++) {
-    const a = (d / 8) * Math.PI * 2
+  for (let d = 0; d < 10; d++) {
+    const a = (d / 10) * Math.PI * 2
     const drop = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), pal.iceBlue)
-    drop.position.set(Math.cos(a) * 0.14, 0.18 + (d % 3) * 0.18, Math.sin(a) * 0.14)
+    drop.position.set(Math.cos(a) * 0.14, 0.16 + (d % 3) * 0.18, Math.sin(a) * 0.14)
     root.add(drop)
-    parts.droplets.push({ mesh: drop, basePos: drop.position.clone(), fallDist: -0.65, phase: d * 0.15 })
+    parts.droplets.push({ mesh: drop, basePos: drop.position.clone(), fallDist: -0.65, phase: d * 0.12 })
   }
 }
