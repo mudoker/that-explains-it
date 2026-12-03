@@ -1,0 +1,105 @@
+import * as THREE from "three"
+import type { MovingPartsState } from "./types"
+import { updateFluidWindWaves } from "./components/wind-waves"
+import { updateFailureVfx } from "./components/failure-vfx"
+
+export interface AnimationTickParams {
+  scene: THREE.Scene
+  parts: MovingPartsState
+  dt: number
+  now: number
+  elapsed: number
+  rotSpeed: number
+  crankAngle: number
+  inputFactor: number
+  isBroken: boolean
+  highlightedPartId: string | null
+}
+
+export function stepMechanismAnimation({
+  scene,
+  parts,
+  dt,
+  now,
+  elapsed,
+  rotSpeed,
+  crankAngle,
+  inputFactor,
+  isBroken,
+  highlightedPartId,
+}: AnimationTickParams) {
+  parts.rotorsZ.forEach((r) => (r.rotation.z = -rotSpeed))
+  parts.rotorsX.forEach((r) => (r.rotation.x = -rotSpeed * 1.4))
+  parts.rotorsY.forEach((r) => (r.rotation.y = -rotSpeed))
+  parts.contraRotorsZ.forEach((r) => (r.rotation.z = rotSpeed * 1.65))
+  parts.camRingsZ.forEach((c) => (c.rotation.z = rotSpeed * 0.125))
+
+  parts.pistons.forEach((p) => {
+    const ang = ((crankAngle + p.angleOffset) % (Math.PI * 4) + Math.PI * 4) % (Math.PI * 4)
+    p.mesh.position.y = p.basePos.y + Math.cos(ang) * 0.28
+    const head = parts.cylinderHeads[p.cylIdx]
+    if (head) {
+      const mat = head.material as THREE.MeshLambertMaterial
+      const firing = ang >= 0 && ang <= 1.35 && !isBroken
+      mat.emissive.setHex(firing ? 0xec8b53 : 0x000000)
+      mat.emissiveIntensity = firing ? Math.sin((ang / 1.35) * Math.PI) * 1.5 : 0
+    }
+  })
+
+  parts.rockerArms.forEach((rk) => {
+    const deg = ((((crankAngle + (rk.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
+    const inLift = deg >= 700 || deg <= 220 ? 0.18 : 0
+    const exLift = deg >= 480 && deg <= 710 ? 0.18 : 0
+    rk.rockerIntake.rotation.x = inLift
+    rk.rockerExhaust.rotation.x = exLift
+    rk.springIntake.scale.y = 1 - inLift * 1.5
+    rk.springExhaust.scale.y = 1 - exLift * 1.5
+  })
+
+  parts.sparkFlashes.forEach((s) => {
+    const deg = ((((crankAngle + (s.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
+    s.mesh.visible = deg >= 692 && deg <= 706 && !isBroken
+  })
+  parts.combustionKernels.forEach((f) => {
+    const deg = ((((crankAngle + (f.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
+    f.mesh.visible = deg >= 0 && deg <= 125 && !isBroken
+  })
+
+  parts.flameRings.forEach((ring) => {
+    ring.visible = !isBroken
+    ring.scale.set(1, 1, 0.92 + 0.14 * Math.sin(now * 0.02))
+  })
+  updateFluidWindWaves(parts.windWaves, elapsed, inputFactor, !isBroken)
+  parts.droplets.forEach((d) => {
+    d.mesh.visible = !isBroken
+    d.mesh.position.y = d.basePos.y - ((elapsed * 0.65 + d.phase) % 1) * d.fallDist
+  })
+  parts.algoNodes.forEach((n) => {
+    n.mesh.scale.y = 0.75 + (0.5 + 0.5 * Math.sin(elapsed * 3.0 - n.idx * 0.55)) * 0.75
+  })
+  parts.algoPointers.forEach((pt) => {
+    if (pt.role === "left") pt.mesh.position.x = pt.baseX + Math.sin(elapsed * 1.8) * 0.55
+    if (pt.role === "right") pt.mesh.position.x = pt.baseX - Math.sin(elapsed * 1.8) * 0.55
+  })
+
+  const pulse = 0.5 + 0.5 * Math.sin(now * 0.007)
+  Object.entries(parts.highlightGroups).forEach(([key, objs]) => {
+    const active = key === highlightedPartId
+    objs.forEach((obj) => {
+      obj.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshLambertMaterial) {
+          if (parts.cylinderHeads.includes(child)) return
+          child.material.emissive.setHex(active ? 0xec8b53 : 0x000000)
+          child.material.emissiveIntensity = active ? 0.35 + pulse * 0.5 : 0
+        }
+      })
+    })
+  })
+
+  updateFailureVfx(parts, dt, isBroken)
+  scene.position.set(
+    isBroken ? (Math.random() - 0.5) * 0.028 : 0,
+    isBroken ? (Math.random() - 0.5) * 0.028 : 0,
+    0
+  )
+}

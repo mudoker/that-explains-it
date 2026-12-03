@@ -1,0 +1,204 @@
+import { Play, Pause, Scissors, Layers, Eye, Box, AlertTriangle, RotateCcw, X } from "lucide-react"
+import type { MachineDefinition, ViewMode } from "@/types/machine"
+import { playMechanicalClick, playFailureWarning } from "@/lib/audio"
+
+interface StageHudProps {
+  machine: MachineDefinition
+  inputs: Record<string, number>
+  viewMode: ViewMode
+  isPaused: boolean
+  speedMultiplier: number
+  isBroken: boolean
+  scrubAngle: number | null
+  cycleDegree: number
+  highlightedPartId: string | null
+  metricResult: { formatted: string; state: string; subText: string; isWarning?: boolean }
+  onViewModeChange: (m: ViewMode) => void
+  onTogglePause: () => void
+  onSpeedChange: (s: number) => void
+  onClearScrub: () => void
+  onToggleBroken: () => void
+  onClearHighlight: () => void
+}
+
+export function StageHud({
+  machine,
+  inputs,
+  viewMode,
+  isPaused,
+  speedMultiplier,
+  isBroken,
+  scrubAngle,
+  cycleDegree,
+  highlightedPartId,
+  metricResult,
+  onViewModeChange,
+  onTogglePause,
+  onSpeedChange,
+  onClearScrub,
+  onToggleBroken,
+  onClearHighlight,
+}: StageHudProps) {
+  const activePart = machine.parts.find((p) => p.id === highlightedPartId)
+
+  return (
+    <>
+      {/* TOP UNIFIED ZERO-OVERLAP HUD STACK */}
+      <div className="absolute top-3 left-4 right-4 z-20 flex flex-col gap-2 pointer-events-none">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
+            <div
+              className={`flex items-center gap-2 rounded-sm border-[1.5px] border-[#1A202C] px-3 py-1 shadow-[2px_2px_0_#1A202C] ${
+                metricResult.isWarning ? "bg-[#FDECEC]" : "bg-[#FFFFFF]"
+              }`}
+            >
+              <span className="font-mono text-[10px] uppercase text-[#7C776B]">{machine.heroMetric.label}</span>
+              <span className="font-mono text-xs font-bold text-[#1A202C]">
+                {metricResult.formatted} {machine.heroMetric.unit}
+              </span>
+            </div>
+
+            {machine.inputs.slice(0, 2).map((inp) => (
+              <div
+                key={inp.id}
+                className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-2.5 py-1 shadow-[2px_2px_0_#1A202C]"
+              >
+                <span className="font-mono text-[10px] uppercase text-[#7C776B]">
+                  {inp.label.split(" ").slice(-1)[0]}
+                </span>
+                <span className="font-mono text-xs font-bold text-[#1A202C]">
+                  {inputs[inp.id] ?? inp.defaultVal}
+                  {inp.unit}
+                </span>
+              </div>
+            ))}
+
+            <div className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FDF0E6] px-2.5 py-1 shadow-[2px_2px_0_#1A202C]">
+              <span
+                className="size-2 rounded-full shrink-0"
+                style={{ backgroundColor: metricResult.isWarning ? "#DF6347" : "#EC8B53" }}
+              />
+              <span className="font-mono text-[11px] font-bold text-[#1A202C]">
+                {machine.id === "radial-engine" ? `${cycleDegree}° · ${metricResult.state}` : metricResult.state}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
+            {[
+              { id: "solid" as ViewMode, label: "Solid", icon: Box },
+              { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
+              { id: "exploded" as ViewMode, label: "Exploded", icon: Layers },
+              { id: "xray" as ViewMode, label: "X-Ray", icon: Eye },
+            ].map((vm) => {
+              const Icon = vm.icon
+              return (
+                <button
+                  key={vm.id}
+                  onClick={() => {
+                    playMechanicalClick()
+                    onViewModeChange(vm.id)
+                  }}
+                  className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === vm.id ? "btn-tactile-primary" : ""}`}
+                >
+                  <Icon className="size-3" />
+                  <span className="font-mono text-[11px]">{vm.label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* ROW 2: CLICKED 3D PART ANNOTATION CARD (Name + Role + Material Spec) */}
+        {activePart && (
+          <div className="pointer-events-auto max-w-md rounded-md border-[1.5px] border-[#1A202C] bg-[#FDF0E6]/95 p-3 shadow-[2.5px_2.5px_0_#1A202C]">
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="size-2.5 rounded-full bg-[#EC8B53] border border-[#1A202C] shrink-0" />
+                <span className="font-display text-xs font-bold text-[#1A202C]">{activePart.name}</span>
+              </div>
+              <button
+                onClick={() => {
+                  playMechanicalClick()
+                  onClearHighlight()
+                }}
+                className="rounded-xs p-0.5 hover:bg-[#EC8B53]/40 cursor-pointer"
+                title="Close Annotation"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+            <p className="mt-1 text-[11.5px] text-[#1A202C] leading-snug">
+              <strong>Role:</strong> {activePart.role}
+            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#4A5260]">
+              <span className="rounded-xs border border-[#1A202C]/40 bg-[#FFFFFF] px-1.5 py-0.5">
+                {activePart.material}
+              </span>
+              <span className="rounded-xs border border-[#1A202C]/40 bg-[#FFFFFF] px-1.5 py-0.5">
+                Qty ×{activePart.count}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* BOTTOM PLAYBACK & CATASTROPHIC FAILURE BAR */}
+      <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="flex items-center gap-2 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1.5 shadow-[2px_2px_0_#1A202C]">
+          <button
+            onClick={() => {
+              playMechanicalClick()
+              onTogglePause()
+            }}
+            className="btn-tactile py-1 px-3 text-xs"
+          >
+            {isPaused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
+            <span className="font-mono font-bold">{isPaused ? "RESUME" : "PAUSE"}</span>
+          </button>
+
+          <div className="h-4 w-px bg-[#C8BDA9]" />
+
+          {[0.5, 1.0, 2.0].map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                playMechanicalClick()
+                onSpeedChange(s)
+              }}
+              className={`btn-tactile px-2 py-0.5 text-xs font-mono ${speedMultiplier === s ? "btn-tactile-primary" : ""}`}
+            >
+              {s}x
+            </button>
+          ))}
+
+          {scrubAngle !== null && (
+            <button onClick={onClearScrub} className="btn-tactile btn-tactile-accent px-2 py-0.5 text-xs font-mono">
+              <RotateCcw className="size-3" />
+              <span>LIVE</span>
+            </button>
+          )}
+        </div>
+
+        <div className="hidden xl:flex items-center rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/95 px-3 py-1.5 font-mono text-[11px] text-[#4A5260] shadow-[1.5px_1.5px_0_#1A202C]">
+          {metricResult.subText}
+        </div>
+
+        <div className="pointer-events-auto">
+          <button
+            onClick={() => {
+              playFailureWarning()
+              onToggleBroken()
+            }}
+            className={`btn-tactile py-1.5 px-3 text-xs font-mono font-bold ${
+              isBroken ? "btn-tactile-coral animate-pulse" : ""
+            }`}
+          >
+            <AlertTriangle className="size-3.5" />
+            <span>{isBroken ? "FAILURE ACTIVE" : "INJECT STRESS"}</span>
+          </button>
+        </div>
+      </div>
+    </>
+  )
+}

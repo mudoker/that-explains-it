@@ -1,0 +1,83 @@
+import * as THREE from "three"
+
+export interface WindWaveStrip {
+  mesh: THREE.Mesh
+  basePositions: Float32Array
+  phase: number
+  amplitude: number
+  wavelength: number
+  speed: number
+  axis: "x" | "y" | "z"
+  waveAxis: "x" | "y" | "z"
+}
+
+export interface FailureParticle {
+  mesh: THREE.Mesh
+  origin: THREE.Vector3
+  velocity: THREE.Vector3
+  life: number
+  maxLife: number
+  kind: "smoke" | "fire" | "spark"
+}
+
+export interface MovingPartsState {
+  rotorsZ: THREE.Object3D[]
+  rotorsY: THREE.Object3D[]
+  rotorsX: THREE.Object3D[]
+  contraRotorsZ: THREE.Object3D[]
+  camRingsZ: THREE.Object3D[]
+  pistons: { mesh: THREE.Object3D; angleOffset: number; basePos: THREE.Vector3; cylIdx: number }[]
+  rockerArms: {
+    rockerIntake: THREE.Object3D
+    rockerExhaust: THREE.Object3D
+    springIntake: THREE.Mesh
+    springExhaust: THREE.Mesh
+    cylIdx: number
+  }[]
+  sparkFlashes: { mesh: THREE.Mesh; cylIdx: number }[]
+  combustionKernels: { mesh: THREE.Mesh; cylIdx: number }[]
+  flameRings: THREE.Mesh[]
+  windWaves: WindWaveStrip[]
+  droplets: { mesh: THREE.Mesh; basePos: THREE.Vector3; fallDist: number; phase: number }[]
+  algoBars: { mesh: THREE.Mesh; baseH: number; idx: number }[]
+  algoPointers: { mesh: THREE.Object3D; baseX: number; role: "pivot" | "left" | "right" }[]
+  algoNodes: { mesh: THREE.Mesh; idx: number }[]
+  cylinderHeads: THREE.Mesh[]
+  highlightGroups: Record<string, THREE.Object3D[]>
+  explodables: { mesh: THREE.Object3D; basePos: THREE.Vector3; explodeDir: THREE.Vector3 }[]
+  failureParticles: FailureParticle[]
+  frostMeshes: THREE.Object3D[]
+  brokenTiltParts: { obj: THREE.Object3D; baseRot: THREE.Euler; brokenRot: THREE.Euler }[]
+  materials: THREE.Material[]
+  clippingPlane: THREE.Plane
+  failureEpicenter: THREE.Vector3
+}
+
+export function createEmptyMovingPartsState(): MovingPartsState {
+  return {
+    rotorsZ: [],
+    rotorsY: [],
+    rotorsX: [],
+    contraRotorsZ: [],
+    camRingsZ: [],
+    pistons: [],
+    rockerArms: [],
+    sparkFlashes: [],
+    combustionKernels: [],
+    flameRings: [],
+    windWaves: [],
+    droplets: [],
+    algoBars: [],
+    algoPointers: [],
+    algoNodes: [],
+    cylinderHeads: [],
+    highlightGroups: {},
+    explodables: [],
+    failureParticles: [],
+    frostMeshes: [],
+    brokenTiltParts: [],
+    materials: [],
+    clippingPlane: new THREE.Plane(new THREE.Vector3(0, -1, 0), 0.15),
+    failureEpicenter: new THREE.Vector3(0, 0.3, 0),
+  }
+}

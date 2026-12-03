@@ -256,15 +256,18 @@
   /* --- 4. Ligne Claire Isometric Object Palette (Flat & Pastel-Punchy) --- */
   --iso-sky: #A6C8F0;               /* App nodes, compute blocks, neutral highlight */
   --iso-lavender: #D6C4EE;          /* Databases, storage cylinders, auth stores */
-  --iso-sage: #B8DFB0;              /* Healthy state, active nav, success badges */
+  --iso-sage: #B8DFB0;              /* Healthy status / verified pass badges only */
   --iso-amber: #F5C378;             /* Services, hubs, thermal/warning blocks */
   --iso-coral: #F2A8A8;             /* Hotspots, overloaded nodes, fault alerts */
   --iso-terracotta: #DF6347;        /* Diagonal hatch stripes, high-contrast focus */
+  --iso-claude-orange: #EC8B53;     /* Primary active state: bright warm sandy orange */
+  --iso-claude-orange-hover: #E27A3F;
   --iso-cobalt: #2358C7;            /* Electric wires, active links, neutral cables */
   --iso-copper: #BC6929;            /* Live conduits, wooden bases, warm hardware */
-  --iso-teal: #0F827D;              /* Active power pill, verified status */
+  --iso-teal: #0F827D;              /* Telemetry indicator, verified status */
 
   /* --- 5. Semantic Status & Tint Wells --- */
+  --tint-sand-orange: #FDF0E6;      /* Active warm sandy orange callout tint */
   --tint-sage: #EBF5E8;             /* Success / "What Happens" / Safe callout */
   --tint-coral: #FDECEC;            /* Hotspot / Fault / "Make Something Go Wrong" */
   --tint-amber: #FEF5E0;            /* Caution / Thermal / Rate-limit badge */
@@ -290,11 +293,9 @@
   --font-sans: 'IBM Plex Sans', 'Inter', sans-serif;
 }
 
-/* Base Body Application */
+/* Base Body Typography (respects Light, Dark, and Sand theme tokens) */
 body {
-  background-color: var(--bg-canvas) !important;
-  color: var(--ink-primary) !important;
-  font-family: var(--font-sans) !important;
+  font-family: var(--font-sans);
 }
 
 /* Tactile Hard-Shadow Button */
@@ -332,19 +333,26 @@ body {
 }
 
 .btn-tactile-primary {
-  background: var(--iso-sage);
+  background: var(--iso-claude-orange);
   color: var(--ink-primary);
 }
 
 .btn-tactile-primary:hover {
-  background: #a2d497;
+  background: var(--iso-claude-orange-hover);
 }
 
+.btn-tactile-accent {
+  background: var(--tint-sand-orange);
+  color: var(--ink-primary);
+}
+
+.btn-tactile-coral,
 .btn-tactile-danger {
   background: var(--iso-coral);
   color: var(--ink-primary);
 }
 
+.btn-tactile-coral:hover,
 .btn-tactile-danger:hover {
   background: #eb9494;
 }
@@ -354,34 +362,38 @@ body {
   color: var(--ink-primary);
 }
 
-/* Light Ink-Outlined Pill */
+/* Light Ink-Outlined Capsule Pill */
 .pill-ligne-claire {
   background: var(--bg-surface);
   border: 1.5px solid var(--ink-primary);
   border-radius: var(--radius-pill);
   box-shadow: 1.5px 1.5px 0 var(--ink-primary);
-  padding: 4px 10px;
+  padding: 5px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--ink-primary);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
-/* Dark Ink Leader Callout */
+/* Dark Ink Capsule Callout (matches .pill-ligne-claire geometry) */
 .leader-callout-dark {
   background: var(--ink-primary);
+  border: 1.5px solid var(--ink-primary);
   color: var(--ink-inverse);
-  border-radius: var(--radius-xs);
-  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  box-shadow: 1.5px 1.5px 0 rgba(26, 32, 44, 0.35);
+  padding: 5px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
 }
 
 /* Faint 30° Diamond Isometric Stage Background */
@@ -425,4 +437,12 @@ body {
     #1A202C 5px,
     #1A202C 7px
   );
+}
+
+/* Crisp KaTeX Engineering Textbook Formula Rendering */
+.katex-formula .katex-display {
+  margin: 0.25rem 0;
+}
+.katex-formula .katex {
+  font-size: 1.08em;
 }
