@@ -21,6 +21,14 @@ Before writing code, visualize the scene after three seconds:
 - **Explode (`E`) & Cutaway (`C`)**: Exploding a B-tree lifts root and internal nodes upward to expose the underlying leaf blocks and disk block offsets.
 - **2D Companion Visual**: Pressing `D` reveals a live 2D tree diagram, hash circle projection, or binary search interval timeline.
 
+## DSA Catalog Architecture
+
+- Keep Data Structures & Algorithms as one catalog destination labeled **DSA**. Put each lesson (Binary Search, Quick Sort, Merge Sort, BFS, Dijkstra, A*, and others) in its own data file and its own selectable tab within the DSA lesson page. The catalog and page tabs must derive from the same shared lesson list.
+- Every algorithm tab needs a recognizable visualization of its own data and state transitions. Sorting tabs show array changes; graph tabs show visited/frontier/cost state; search tabs show the active interval or path. Never route unrelated algorithms through one generic spinning assembly.
+- Every lesson needs a complete explanation: origin/history, preconditions, invariant, time and space complexity, practical uses, readable sample code, and step-by-step trace details.
+- A lesson's step controls change the displayed state and explanation together. Show its preconditions, invariant, time complexity, and space complexity beside the trace.
+- Reset the trace when switching tabs. Previous/next controls stop at the trace boundaries, and the active tab is exposed as a button with its selected state.
+
 ---
 
 ## Workflow

@@ -22,6 +22,7 @@ Most real-world technical systems span multiple engineering layers. Use this mat
 | **"How Kubernetes works"** | `cloud-infrastructure`, `system-design` | `protocols-networks`, `visual-explainer` | 42U Server Rack + Worker Node Chassis + Pod Containers | Control Plane (etcd, scheduler, kube-proxy) Loop |
 | **"How TLS 1.3 / HTTPS works"** | `protocols-networks` | `data-structures-algorithms`, `visual-explainer` | Client Chip + Server Blade + Flying Cryptographic Packets | 1-RTT Diffie-Hellman Key Exchange Ladder Sequence |
 | **"How Redis / Memcached works"** | `system-design`, `data-structures-algorithms` | `protocols-networks` | Consistent Hashing Lathe Ring + RAM Memory Hash Slab | Consistent Hash Key Ring Lookup & LRU Eviction |
+| **"How an Air Conditioner / Heat Pump works"** | `machine`, `system-design` | `protocols-networks`, `visual-explainer` | Multi-Unit Split System (Outdoor Condenser + Copper Lines + Indoor Evaporator) + Outdoor Heat Plume & Indoor Dehumidification Droplets | Refrigeration P-h Mollier Loop + Psychrometric Dehumidification (Q_H / Q_C / COP) |
 
 ---
 
@@ -31,7 +32,7 @@ When a query arrives:
 
 ### Step 1: Dissect Architectural Layers (No Code, 2 Minutes)
 Break the system into its physical hardware and algorithmic reality:
-1. **Compute / Host Fabric**: Where does the code run? (CPU, V8 Isolate, GPU HBM, microVM) $\rightarrow$ select physical chassis, chip, or tensor grid from `GEO.*`.
+1. **Compute / Host Fabric & Multi-Unit Physical Decomposition**: Where does the machine or code run? If the system has distinct physical stations (e.g. Split AC with Outdoor Condenser $\leftrightarrow$ Lines $\leftrightarrow$ Indoor Evaporator; or EV Motor $\leftrightarrow$ Battery $\leftrightarrow$ Inverter), establish the **Macro Multi-Unit Layout** with interconnect conduits, plus independent **Outer Shell vs. Inner Machinery Cutaways** for each station.
 2. **Data Structure & Storage**: How is data ordered on disk or memory? (LSM-Tree, B-Tree, Append-only WAL, Hash Ring) $\rightarrow$ select memory slab, spool, or torus.
 3. **Transport & Network**: How do bytes travel between clients and nodes? (Anycast BGP, QUIC UDP, TCP AIMD, TLS) $\rightarrow$ route optical conduits and packet streams.
 4. **Algorithmic Solver**: What is the mathematical law? ($M/M/c$ queuing delay, Zipfian cache hits, KV Cache VRAM calculation, Roofline model).
@@ -65,21 +66,33 @@ To prevent battery drain, high fan speeds, and GPU throttling on user machines:
 
 ---
 
-## 4. Minute Structural Details & Micro-Animations
+## 4. CAD-Grade Craftsmanship, Direct 3D Interaction & Micro-Animations
 
-- **Never Generic Shapes**: Explanations must feature concrete physical components: fasteners, hardware latches, transceiver cages, fiber jackets, rocker arms, valve springs, spark arcs, memory channels, and bus conduits.
-- **Kinetic Micro-Animations**: Continuous physical motion reflecting underlying rates (packet streams, rotating reduction gears, oscillating linkages, expanding combustion kernels).
-- **Interactive Scrubber**: Dedicated degree ($0^\circ \to 720^\circ$) or timestamp scrubber enabling slow-motion micro-frame inspection.
+- **Anti-"Random Blender Model" Standard**: Never generate crude primitive cubes, stacked raw cylinders, or flat boxes. Every model must exhibit industrial-design craftsmanship: contoured `LatheGeometry` profiles, beveled `ExtrudeGeometry` frames/flanges, smooth `CatmullRomCurve3` conduits/hoses, true twisted airfoils, helical coil springs, hex bolt circles, chamfered edges, grounded plinths/brackets, and a curated **60-30-10 editorial color hierarchy** (`#EAE3D4`/`#CAC4B8` base, functional pastels, `#EC8B53` bright sandy Claude orange active focal accents).
+- **Direct 3D Raycast Manipulation (Not Just Buttons!)**: Users must interact directly with the 3D scene:
+  - **Hover-to-Inspect** any sub-part for a sandy-orange highlight + live telemetry tooltip.
+  - **Click-to-Focus & Textbook Sync** to smoothly zoom onto the clicked part and auto-open its exact chapter/figure plate on the right.
+  - **Click-to-Peel Outer Casings** to unbolt/slide covers open and inspect internal machinery.
+  - **Direct 3D Drag Handles** (draggable levers, flywheels, louvers, or cutaway slice planes) and **Localized Click-to-Fault** directly on any clicked node/cylinder/component.
+- **Strict Collision Handling & Clearance Mathematics**: Before creating geometry, map disjoint Z/Y axial layer bands ($\delta \ge 0.02$), always parent radial linkages to unrotated `THREE.Group` pivots (never rotated `CylinderGeometry` meshes that swap Y/Z axes), and verify 360° swept-volume clearance above base plinths ($y_{\text{center}} - R_{\text{swept\_max}} \ge y_{\text{plinth\_top}} + 0.08$) and concentric housings so zero parts clip or interpenetrate.
+- **Fluid Aerodynamics, Wind & Atmosphere**: Never use stiff spheres or clunky capsules for wind/air! Build silky, continuous curved **streamline ribbons** (`CatmullRomCurve3` tubes/ribbons with UV-scrolled alpha-tapered wind-tunnel streaks), helical fan swirl vorticity, buoyant rising thermal convection plumes with smooth temperature gradients (`#7BB8F0` $\to$ `#F5C378` $\to$ `#EC8B53` $\to$ `#DF6347`), and delicate atmospheric mist/dew-point micro-droplets coupled live to solver telemetry.
+- **Live Calibrated Dynamic Scale Bar**: Every 3D stage MUST display a real mathematically calibrated alternating CAD scale bar (`0` $\to$ midpoint $\to$ metric length + zoom `1.0×`) dynamically computed from camera FOV, distance, and real physical dimensions as the user zooms.
+- **Kinetic Micro-Animations & Scrubber**: Continuous physical motion reflecting live solver rates plus a dedicated degree ($0^\circ \to 720^\circ$) or timestamp scrubber.
 
 ---
 
-## 5. Textbook Pedagogical Layout (Isometric Ligne Claire Standard)
+## 5. Textbook Pedagogical Layout (Collapsible Left Nav + 3D Stage + Right Manual)
 
-- **Two-Column Workbench Architecture**:
-  - **Left Stage (60%)**: 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, and zero-blur offset shadows.
-  - **Right Manual Folio (40%)**: Editorial textbook manual with numbered sections (`§`), mathematical derivation wells with live parametric calculators, interactive 2D diagrams, and 4-question comprehension quizzes.
-- **Interactive Figure Plates**: Clickable callout badges linking directly to 3D meshes.
-- **"Make Something Go Wrong" Chaos Sandbox**: Authentic failure modes with dynamic solver degradation.
+- **Three-Zone Workbench Architecture (Zero Blank Voids)**:
+  - **Collapsible Left Navigation Rail (`w-60` expanded / `w-13` compact icon rail)**: Replaces standalone `← Index` header buttons with an integrated collapsible warm-paper navigation bar (`#FAF7F0`, `border-r-[1.5px] border-[#1A202C]`) linking to Home/Catalog and all explainers/mechanisms with bright sandy Claude orange (`#EC8B53`) active highlights.
+  - **Center-Left 3D Stage (Flex-1)**: Full-frame 3D Isometric Workbench on warm drafting paper (`#FAF7F0`) with 1.5px dark ink outlines (`#1A202C`), flat 3-tone cel shading, zero-blur offset shadows, and direct 3D raycast interaction.
+  - **Right Manual Folio (40–44%)**: Continuous, scrollable, densely illustrated textbook chapter (never 1-paragraph paginated stubs leaving empty screen!) with quick-jump section rail (`§1 Principle`, `§2 Embedded 2D SVG Plate`, `§3 KaTeX Typeset Equations`, `§4 Inline Mini-Lab`, `§5 Failure Mode`), numbered figure plates, and 4-question quizzes. **All mathematical formulas MUST be rendered via KaTeX LaTeX typesetting** (stacked fractions, Greek symbols, dot notation—NEVER raw ASCII code strings!).
+- **Active State Color Rule**: Use **bright warm sandy Claude orange (`#EC8B53`, hover `#E27A3F`, tint `#FDF0E6`)** for ALL active tabs, view modes, speed toggles, selected plates, and sliders—never green for active controls!
+- **Zero-Overlap Unified HUD**: All KPI chips, view switchers, and active inspection pills live in a single parent-owned Flexbox HUD stack (`flex-col gap-2`); child canvases must NEVER render independent corner badges that collide with parent KPI bars.
+- **Interactive Figure Plates**: Clickable callout badges linking directly to 3D meshes with sandy orange pulse highlights.
+- **Catastrophic Multi-Effect Failure VFX (Never Shake-Only!)**: Failure modes must emit rising billowing smoke clouds, flickering fire flames, ballistic electrical sparks, physically fractured/detached parts, or frost crystal accretion—never mere camera shaking.
+- **Live Parameter-Substituted KaTeX Formulas**: Every governing equation renders both its symbolic KaTeX form AND a live `= <substituted slider values> = <bold solved output>` KaTeX line underneath.
+- **Strict Modularity (<300 Lines Per File)**: Separate every 3D model, dedicated engine page, reusable mechanical/VFX component (`fan`, `wire-pipe`, `wind-waves`, `failure-vfx`), schematic SVG (zero arrow/label overlap), and utility into focused files under 300 lines.
 
 ---
 
