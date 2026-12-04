@@ -18,11 +18,18 @@ export function buildQuickSortModel(scene: THREE.Scene, parts: MovingPartsState)
   const root = new THREE.Group()
   scene.add(root)
 
-  // --- 1. MACHINED BASE PLINTH (y in [-0.84, -0.62]) ---
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.35, 0.22, 1.25), pal.cream)
+  // --- 1. MACHINED BASE PLINTH + END BRACKETS & SCALE TICKS (y in [-0.84, -0.62]) ---
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.38, 0.22, 1.26), pal.cream)
   plinth.position.set(0, -0.73, 0)
   attachInkOutline(plinth, 20)
   root.add(plinth)
+
+  for (const xEnd of [-2.06, 2.06]) {
+    const railBlock = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.14), pal.slate)
+    railBlock.position.set(xEnd, -0.52, 0.44)
+    attachInkOutline(railBlock, 18)
+    root.add(railBlock)
+  }
 
   // --- 2. 12 CALIBRATED ELEMENT BARS (Base sits flush on y = -0.62) ---
   const spacing = 0.31
@@ -86,10 +93,16 @@ export function buildQuickSortModel(scene: THREE.Scene, parts: MovingPartsState)
   parts.algoPointers.push({ mesh: rightCaliper, baseX: rightCaliper.position.x, role: "right" })
   tagPart(parts, "caliper-pointers", rightCaliper)
 
-  // --- 5. SIDE RECURSION CALL-STACK TOWER (x = +2.55, Zero Overlap!) ---
+  // --- 5. SIDE RECURSION CALL-STACK TOWER + DUAL GUIDE RODS (x = +2.55, Zero Overlap!) ---
   const stackGroup = new THREE.Group()
   stackGroup.position.set(2.55, -0.62, 0)
   root.add(stackGroup)
+
+  for (const zRod of [-0.22, 0.22]) {
+    const guideRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.05, 8), pal.steel)
+    guideRod.position.set(0, 0.50, zRod)
+    stackGroup.add(guideRod)
+  }
 
   for (let f = 0; f < 4; f++) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.16, 0.58), f === 3 ? pal.terracotta : pal.amber)

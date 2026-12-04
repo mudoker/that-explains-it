@@ -23,11 +23,21 @@ export function buildAStarModel(scene: THREE.Scene, parts: MovingPartsState) {
   const half = (8 * cellSize) / 2 - cellSize / 2
 
   // Grounded Machined Drafting Plinth strictly BELOW tiles (y in [-0.36, -0.14])
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.22, 3.72), pal.cream)
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(3.76, 0.22, 3.76), pal.cream)
   plinth.position.y = -0.25
   attachInkOutline(plinth, 20)
   root.add(plinth)
   tagPart(parts, "terrain-grid", plinth)
+
+  // Corner Brass Leveling Feet & Chamfered Perimeter Trim Brackets
+  for (const sx of [-1.80, 1.80]) {
+    for (const sz of [-1.80, 1.80]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.26, 6), pal.amber)
+      bolt.position.set(sx, -0.25, sz)
+      attachInkOutline(bolt, 16)
+      root.add(bolt)
+    }
+  }
 
   const pathSet = new Set(OPTIMAL_PATH.map(([x, z]) => `${x},${z}`))
   let nodeIdx = 0
@@ -71,7 +81,13 @@ export function buildAStarModel(scene: THREE.Scene, parts: MovingPartsState) {
         beacon.position.set(wx, 0.22, wz)
         attachInkOutline(beacon, 18)
         root.add(beacon)
+        const crown = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 16), pal.amber)
+        crown.rotation.x = Math.PI / 2
+        crown.position.set(wx, 0.48, wz)
+        attachInkOutline(crown, 16)
+        root.add(crown)
         tagPart(parts, "start-goal-beacons", beacon)
+        tagPart(parts, "start-goal-beacons", crown)
       } else if (!isPath && (gx + gz) % 3 === 0) {
         // Animated Open-Set Frontier Priority Column
         const col = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), pal.skyBlue)

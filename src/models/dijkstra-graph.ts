@@ -29,11 +29,20 @@ export function buildDijkstraModel(scene: THREE.Scene, parts: MovingPartsState) 
   const root = new THREE.Group()
   scene.add(root)
 
-  // Grounded Machined Board strictly below pedestals (y in [-0.46, -0.26])
-  const board = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.20, 3.0), pal.cream)
+  // Grounded Machined Board + Corner Brass Feet strictly below pedestals (y in [-0.46, -0.26])
+  const board = new THREE.Mesh(new THREE.BoxGeometry(4.42, 0.20, 3.02), pal.cream)
   board.position.y = -0.36
   attachInkOutline(board, 20)
   root.add(board)
+
+  for (const sx of [-2.08, 2.08]) {
+    for (const sz of [-1.38, 1.38]) {
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 6), pal.amber)
+      bolt.position.set(sx, -0.36, sz)
+      attachInkOutline(bolt, 16)
+      root.add(bolt)
+    }
+  }
 
   // 8 Octagonal Vertex Pedestals sitting flush on y = -0.26
   NODE_COORDS.forEach(([x, z], idx) => {
@@ -46,6 +55,11 @@ export function buildDijkstraModel(scene: THREE.Scene, parts: MovingPartsState) 
     attachInkOutline(pedestal, 18)
     root.add(pedestal)
     tagPart(parts, "graph-nodes", pedestal)
+
+    const baseCollar = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.022, 6, 16), pal.darkInk)
+    baseCollar.rotation.x = Math.PI / 2
+    baseCollar.position.set(x, -0.25, z)
+    root.add(baseCollar)
 
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 8), pal.whiteShell)
     cap.position.set(x, 0.16, z)
