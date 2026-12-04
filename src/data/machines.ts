@@ -1,4 +1,5 @@
 import type { MachineDefinition } from "@/types/machine"
+import { DSA_MACHINES } from "@/data/algorithms"
 
 export const MACHINES: MachineDefinition[] = [
   {
@@ -17,10 +18,15 @@ export const MACHINES: MachineDefinition[] = [
     },
     operatingPoint: "Take-off rating at N1 100%, OPR 42, TIT 1,750 K, 338 kN static thrust",
     breakScenario: {
-      title: "Fan Blade Off (FBO) Imbalance",
-      consequence: "Sudden release of titanium blade root produces 450 kN rotor eccentricity force.",
-      solverImpact: "Vibration telemetry spikes, containment ring absorbs ballistic debris, fuel cutoff engaged.",
+      title: "Fan Blade Off (FBO) & Core Fire",
+      consequence: "Sudden blade root fracture ejects debris into the Kevlar shroud, igniting compressor stall fire & dense exhaust smoke.",
+      solverImpact: "Vibration spikes to 450 kN imbalance, containment ring absorbs impact, fuel cutoff & fire suppression engaged.",
     },
+    failureModes: [
+      { id: "fan-blade-off", title: "Fan blade release", shortName: "Fan blade", cause: "A blade root cracks under cyclic loading and separates from the fan disk.", consequence: "The released blade strikes the containment case and leaves the rotor badly unbalanced.", solverImpact: "Thrust is cut to zero; vibration and local smoke rise while the engine shuts down.", affectedPartId: "fan-rotor", effect: "fire", origin: [0, 0.12, -0.82] },
+      { id: "combustor-overtemp", title: "Combustor over-temperature", shortName: "Combustor", cause: "Uneven fuel delivery creates a hot streak that exceeds the liner temperature limit.", consequence: "The combustor liner overheats and damages nearby turbine hardware.", solverImpact: "The model enters a hot-section shutdown with zero delivered thrust.", affectedPartId: "combustor", effect: "fire", origin: [0.62, 0.05, 0] },
+      { id: "shaft-bearing-seizure", title: "Spool bearing seizure", shortName: "Bearing seizure", cause: "Loss of bearing lubrication increases friction until the spool can no longer rotate freely.", consequence: "The shaft slows sharply and heat builds around the bearing support.", solverImpact: "Rotor speed and thrust collapse; the local effect shows mechanical sparks.", affectedPartId: "lpt-shaft", effect: "mechanical", origin: [-0.38, 0, 0] },
+    ],
     heroMetric: {
       label: "Thrust Output",
       unit: "kN",
@@ -32,8 +38,8 @@ export const MACHINES: MachineDefinition[] = [
           return {
             value: 0,
             formatted: "0.0",
-            state: "Containment Engaged",
-            subText: "Rotor decoupled • Fire loop triggered • Imbalance 450 kN",
+            state: "FBO Fire & Smoke",
+            subText: "Blade detached • Core flameout fire • Imbalance 450 kN",
             isWarning: true,
           }
         }
@@ -52,18 +58,46 @@ export const MACHINES: MachineDefinition[] = [
     equations: [
       {
         name: "Brayton Thermal Efficiency",
-        formula: "eta_th = 1 - (1 / (r_p)^((gamma - 1) / gamma))",
+        formula: "\\eta_{\\text{th}} = 1 - \\frac{1}{r_p^{\\,\\frac{\\gamma - 1}{\\gamma}}}",
         description: "Pressure ratio exponent determines baseline cycle thermodynamic boundary efficiency.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= 1 - \\frac{1}{{\\color{#DF6347}1.0}^{\\,0.286}} = {\\color{#DF6347}\\mathbf{0.0\\%\\;(\\text{Flameout})}}"
+          const throttle = (inputs["throttle"] ?? 85) / 100
+          const rp = Number((12 + throttle * 30).toFixed(1))
+          const eta = (1 - 1 / Math.pow(rp, 0.4 / 1.4)) * 100
+          return `= 1 - \\frac{1}{{\\color{#D96D36}${rp}}^{\\,\\frac{1.4 - 1}{1.4}}} = \\mathbf{${eta.toFixed(1)}\\%}`
+        },
       },
       {
         name: "Gross Momentum Thrust",
-        formula: "F_gross = m_core * v_core + m_bypass * v_bypass + (P_exit - P_amb) * A_exit",
+        formula: "F_{\\text{gross}} = \\dot{m}_{\\text{core}} v_{\\text{core}} + \\dot{m}_{\\text{bypass}} v_{\\text{bypass}} + (P_{\\text{exit}} - P_{\\text{amb}}) A_{\\text{exit}}",
         description: "Sum of cold bypass momentum and hot core expansion stream thrust.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0 \\cdot 0 + 0 \\cdot 0 + 0 = \\mathbf{0.0\\text{ kN}\\;(\\text{FBO Cutoff})}}"
+          const throttle = (inputs["throttle"] ?? 85) / 100
+          const bpr = inputs["bypass"] ?? 10
+          const mTotal = throttle * 1250
+          const mCore = mTotal / (1 + bpr)
+          const mBypass = mTotal - mCore
+          const vCore = Math.round(280 + throttle * 340)
+          const vBypass = Math.round(140 + throttle * 145)
+          const thrust = 338 * Math.pow(throttle, 2.2)
+          return `= {\\color{#D96D36}${mCore.toFixed(0)}}(${vCore}) + {\\color{#D96D36}${mBypass.toFixed(0)}}(${vBypass}) + \\Delta P A = \\mathbf{${thrust.toFixed(1)}\\text{ kN}}`
+        },
       },
       {
-        name: "High Pressure Compressor Pressure Ratio",
-        formula: "OPR = Pi_fan * Pi_LPC * Pi_HPC = 42:1",
+        name: "Overall Pressure Ratio (OPR)",
+        formula: "\\text{OPR} = \\Pi_{\\text{fan}} \\cdot \\Pi_{\\text{LPC}} \\cdot \\Pi_{\\text{HPC}}",
         description: "Total overall compression ratio across 16 stages of blisks and stators.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}1.0 \\times 1.0 \\times 1.0 = \\mathbf{1.0 : 1\\;(\\text{Surge})}}"
+          const throttle = (inputs["throttle"] ?? 85) / 100
+          const pFan = Number((1.2 + throttle * 0.45).toFixed(2))
+          const pLpc = Number((1.8 + throttle * 0.9).toFixed(2))
+          const pHpc = Number((5.5 + throttle * 4.0).toFixed(2))
+          const opr = pFan * pLpc * pHpc
+          return `= {\\color{#D96D36}${pFan}} \\times {\\color{#D96D36}${pLpc}} \\times {\\color{#D96D36}${pHpc}} = \\mathbf{${opr.toFixed(1)} : 1}`
+        },
       },
     ],
     parts: [
@@ -81,221 +115,6 @@ export const MACHINES: MachineDefinition[] = [
     colorAccent: "text-amber-500",
   },
   {
-    id: "tourbillon",
-    name: "Flying Tourbillon Chronometer",
-    shortName: "Tourbillon Escapement",
-    category: "Horology",
-    tagline: "Single-axis gravitational compensation carriage revolving at 1 revolution per minute.",
-    description:
-      "An horological complication invented by Abraham-Louis Breguet. The balance wheel, hairspring, and escapement cage rotate continuously through 360 degrees, nullifying gravitational positional errors across horizontal and vertical orientations.",
-    dimensions: {
-      length: "14.2 mm",
-      diameter: "13.6 mm",
-      height: "4.8 mm",
-      weight: "0.45 g",
-      scale: "10:1 Magnified",
-    },
-    operatingPoint: "Frequency 3.0 Hz (21,600 vph), Amplitude 285 deg, 1 RPM carriage period",
-    breakScenario: {
-      title: "Hairspring Magnetization & Shaking Shock",
-      consequence: "Coils stick under electromagnetic stray fields; effective active spring length drops 30%.",
-      solverImpact: "Frequency leaps to 32,000 vph, rate gains +25 minutes/day, balance amplitude dampens.",
-    },
-    heroMetric: {
-      label: "Oscillator Rate",
-      unit: "vph",
-      max: 36000,
-      initial: 21600,
-      compute: (inputs, isBroken) => {
-        const drive = (inputs["drive"] ?? 100) / 100
-        if (isBroken) {
-          return {
-            value: 31200,
-            formatted: "31,200",
-            state: "Isochronism Failure",
-            subText: "Magnetized coils • Amplitude 145 deg • Positional delta +1,480 s/d",
-            isWarning: true,
-          }
-        }
-        const rate = Math.round(21600 * Math.sqrt(drive))
-        const amp = Math.round(220 + drive * 75)
-        return {
-          value: rate,
-          formatted: rate.toLocaleString(),
-          state: drive >= 0.9 ? "Chronometer Certified" : "Depleted Reserve",
-          subText: `Carriage: 1.00 RPM • Balance Amplitude: ${amp}° • Lift Angle: 52°`,
-          isWarning: false,
-        }
-      },
-    },
-    equations: [
-      {
-        name: "Oscillation Period (Euler-Bernoulli)",
-        formula: "T = 2 * pi * sqrt(I_balance / K_hairspring)",
-        description: "Rotational inertia of balance rim divided by spring angular restoring torque rate.",
-      },
-      {
-        name: "Escapement Impulse Transfer",
-        formula: "Delta_E = 0.5 * J_cage * (omega_max^2 - omega_min^2) + E_loss",
-        description: "Kinetic energy injection per pallet stone disengagement cycle.",
-      },
-    ],
-    parts: [
-      { id: "cage", name: "Titanium Flying Cage", material: "Grade 5 Polished Titanium", count: 1, role: "1 RPM Revolving Carriage", massKg: 0.00018 },
-      { id: "balance", name: "Glucydur Variable Inertia Wheel", material: "Beryllium Bronze Alloy", count: 1, role: "Resonant Oscillator", massKg: 0.00012 },
-      { id: "hairspring", name: "Breguet Terminal Curve Spring", material: "Silinvar (Monocrystalline Silicon)", count: 1, role: "Elastic Restoring Torque", massKg: 0.00001 },
-      { id: "escape-wheel", name: "Swiss Lever Escape Wheel", material: "Hardened Carbon Steel", count: 1, role: "Impulse Metering", massKg: 0.00004 },
-      { id: "pallet-stones", name: "Synthetic Corundum Jewels", material: "Single-Crystal Ruby", count: 2, role: "Frictionless Locking", massKg: 0.00001 },
-    ],
-    inputs: [
-      { id: "drive", label: "Mainspring Tension", min: 30, max: 100, defaultVal: 100, unit: "%", step: 1 },
-      { id: "temp", label: "Ambient Temp", min: 0, max: 50, defaultVal: 22, unit: "°C", step: 1 },
-    ],
-    colorAccent: "text-rose-500",
-  },
-  {
-    id: "lvad-pump",
-    name: "HeartMate 3 Axial Blood Pump",
-    shortName: "LVAD Blood Pump",
-    category: "Biomedical",
-    tagline: "Full magnetically levitated (Full MagLev) centrifugal-axial left ventricular assist device.",
-    description:
-      "A life-sustaining mechanical circulatory support pump implanted in congestive heart failure patients. Its rotor is levitated magnetically with wide blood flow paths to eliminate mechanical friction, prevent platelet shearing, and minimize hemolytic thrombosis.",
-    dimensions: {
-      length: "68 mm",
-      diameter: "50 mm",
-      weight: "200 g",
-      scale: "3:1 Magnified",
-    },
-    operatingPoint: "Nominal speed 5,400 RPM, flow rate 5.2 L/min against 85 mmHg mean arterial pressure",
-    breakScenario: {
-      title: "Pump Inflow Cannula Suction Collapse",
-      consequence: "Ventricular suction event occurs if patient preload drops suddenly below threshold.",
-      solverImpact: "Artificial pulse sequence drops speed to 4,000 RPM automatically to release ventricular septum.",
-    },
-    heroMetric: {
-      label: "Volumetric Perfusion",
-      unit: "L/min",
-      max: 10,
-      initial: 5.2,
-      compute: (inputs, isBroken) => {
-        const rpm = inputs["rpm"] ?? 5400
-        if (isBroken) {
-          return {
-            value: 1.4,
-            formatted: "1.4",
-            state: "Suction Event Warning",
-            subText: "Septal contact detected • Low preload • Speed reduced to prevent cavitation",
-            isWarning: true,
-          }
-        }
-        const flow = 0.5 + (rpm / 6000) * 5.1
-        const powerWatts = (flow * 0.95).toFixed(1)
-        return {
-          value: flow,
-          formatted: flow.toFixed(2),
-          state: flow > 4.5 ? "Physiologic Perfusion" : "Rest Mode",
-          subText: `Power: ${powerWatts} W • Levitation Gap: 0.50 mm • Hemolysis Index: 0.002 g/100L`,
-          isWarning: false,
-        }
-      },
-    },
-    equations: [
-      {
-        name: "Navier-Stokes Centrifugal Pressure Head",
-        formula: "Delta_P = rho * (u_2 * c_u2 - u_1 * c_u1) - Delta_P_losses",
-        description: "Euler turbomachinery equation for dynamic pressure rise through spinning rotor channels.",
-      },
-      {
-        name: "Normalized Index of Hemolysis (NIH)",
-        formula: "NIH = Delta_Hb * V * (100 - Hct) / (Q * T)",
-        description: "Biochemical measure of red blood cell shear membrane rupture per 100 liters pumped.",
-      },
-    ],
-    parts: [
-      { id: "rotor", name: "MagLev Impeller Disc", material: "Titanium Ti-6Al-4V Medical Grade", count: 1, role: "Rotary Fluid Acceleration", massKg: 0.045 },
-      { id: "bearingless-stator", name: "Active Electromagnet Stator", material: "Polyimide Insulated Copper Coils", count: 6, role: "Non-Contact Magnetic Suspension", massKg: 0.082 },
-      { id: "housing", name: "Hermetic Inflow Conduit", material: "Bio-Inert Pure Titanium", count: 1, role: "Blood Boundary Housing", massKg: 0.065 },
-      { id: "outflow-graft", name: "Ascending Aorta Dacron Conduit", material: "Woven Gelatin Sealed Polyester", count: 1, role: "Systemic Arterial Coupling", massKg: 0.012 },
-    ],
-    inputs: [
-      { id: "rpm", label: "Pump Rotor Speed", min: 4000, max: 7000, defaultVal: 5400, unit: "RPM", step: 50 },
-      { id: "map", label: "Mean Arterial Pressure", min: 60, max: 120, defaultVal: 85, unit: "mmHg", step: 5 },
-    ],
-    colorAccent: "text-emerald-500",
-  },
-  {
-    id: "planetary-gearbox",
-    name: "Epicyclic Planetary Gearbox",
-    shortName: "Planetary Gearbox",
-    category: "Robotics",
-    tagline: "High-torque compact coaxial reduction drivetrain with zero-backlash carrier architecture.",
-    description:
-      "A planetary transmission mechanism consisting of a central sun gear, three revolving planet gears held in a precision rigid carrier, and an outer internal ring gear. Provides massive torque density in surgical robotics and high-performance electric powertrains.",
-    dimensions: {
-      length: "140 mm",
-      diameter: "180 mm",
-      weight: "4.8 kg",
-      scale: "1:1 Real Scale",
-    },
-    operatingPoint: "Reduction ratio 4.0:1, Input 3,000 RPM, Output 750 RPM, 98.4% transmission efficiency",
-    breakScenario: {
-      title: "Involute Tooth Root Bending Fatigue",
-      consequence: "Shock torque overloading causes micro-spalling on sun gear tooth flank.",
-      solverImpact: "Vibration resonance escalates, tooth shearing disconnects stage, efficiency drops to 65%.",
-    },
-    heroMetric: {
-      label: "Output Torque",
-      unit: "Nm",
-      max: 600,
-      initial: 380,
-      compute: (inputs, isBroken) => {
-        const inputTorque = inputs["inputTorque"] ?? 95
-        const ratio = 4.0
-        if (isBroken) {
-          return {
-            value: 40,
-            formatted: "40.0",
-            state: "Tooth Shear Fatigue",
-            subText: "Stage slipped • Backlash 42 arcmin • Acoustic emission 98 dB",
-            isWarning: true,
-          }
-        }
-        const outTorque = inputTorque * ratio * 0.984
-        return {
-          value: outTorque,
-          formatted: outTorque.toFixed(1),
-          state: "Synchronized Mesh",
-          subText: `Gear Ratio: 4.0:1 • Input Speed: 3,000 RPM • Mesh Efficiency: 98.4%`,
-          isWarning: false,
-        }
-      },
-    },
-    equations: [
-      {
-        name: "Willis Kinematic Kinematic Ratio",
-        formula: "i = 1 + (Z_ring / Z_sun)",
-        description: "Planetary transmission speed reduction ratio with stationary internal ring gear.",
-      },
-      {
-        name: "Lewis Bending Tooth Stress",
-        formula: "sigma_bending = (F_tangential) / (b * m * Y)",
-        description: "Root bending stress of spur gear teeth based on module and face width.",
-      },
-    ],
-    parts: [
-      { id: "sun-gear", name: "Precision Sun Gear (Z=18)", material: "Case-Hardened 20MnCr5 Alloy Steel", count: 1, role: "High-Speed Central Drive", massKg: 0.42 },
-      { id: "planet-gears", name: "Triple Planet Gears (Z=27, 3x)", material: "Nitrided Nitralloy 135M", count: 3, role: "Load Sharing Epicyclic Elements", massKg: 0.94 },
-      { id: "ring-gear", name: "Internal Ring Gear (Z=72)", material: "Quenched & Tempered 42CrMo4", count: 1, role: "Stationary Annulus Reaction", massKg: 1.85 },
-      { id: "planet-carrier", name: "Symmetric Cage Carrier", material: "Billet 7075-T6 Aerospace Aluminum", count: 1, role: "Output Shaft Torque Collector", massKg: 0.78 },
-    ],
-    inputs: [
-      { id: "inputTorque", label: "Input Motor Torque", min: 10, max: 150, defaultVal: 95, unit: "Nm", step: 5 },
-      { id: "inputRpm", label: "Input Motor Speed", min: 500, max: 6000, defaultVal: 3000, unit: "RPM", step: 100 },
-    ],
-    colorAccent: "text-blue-500",
-  },
-  {
     id: "radial-engine",
     name: "9-Cylinder Aircraft Radial Engine",
     shortName: "Radial Engine",
@@ -311,10 +130,15 @@ export const MACHINES: MachineDefinition[] = [
     },
     operatingPoint: "Displacement 1,820 cu in (29.8 L), 2,300 RPM redline, 1,200 BHP power output",
     breakScenario: {
-      title: "Master Rod Knuckle Pin Seizure",
-      consequence: "Lubrication starvation at cylinder 1 master bearing creates thermal welding.",
-      solverImpact: "Connecting rod snaps, piston punches through combustion wall, severe catastrophic lockup.",
+      title: "Master Rod Knuckle Pin Seizure & Cylinder Fire",
+      consequence: "Lubrication starvation thermally welds the master bearing, fracturing Cylinder #4 rod and erupting oil fire & dark smoke.",
+      solverImpact: "Oil pressure plunges to 0 psi, reciprocating torque locks up, exhaust manifold sparks and smokes heavily.",
     },
+    failureModes: [
+      { id: "master-rod-fracture", title: "Master connecting-rod fracture", shortName: "Rod fracture", cause: "Fatigue or oil starvation cracks the master rod at its crankpin bearing.", consequence: "The rod breaks the crankcase and the crankshaft loses its load path.", solverImpact: "Crankshaft speed and indicated power collapse; debris and sparks mark the crankcase.", affectedPartId: "master-rod", effect: "mechanical", origin: [0, 0.12, 0] },
+      { id: "cylinder-overheat", title: "Cylinder head over-temperature", shortName: "Cylinder overheat", cause: "Restricted cooling airflow drives one finned cylinder beyond its thermal limit.", consequence: "The head distorts and combustion becomes unstable in that cylinder.", solverImpact: "Power falls and localized smoke appears at the overheated head.", affectedPartId: "cylinders", effect: "smoke", origin: [0, 1.65, 0] },
+      { id: "ignition-misfire", title: "Ignition misfire", shortName: "Ignition misfire", cause: "A fouled plug or failed lead prevents the scheduled spark near top dead center.", consequence: "The affected cylinder misses a firing event and sends unburned mixture into the exhaust.", solverImpact: "Power becomes uneven and a brief exhaust puff marks the affected cylinder.", affectedPartId: "cylinders", effect: "smoke", origin: [1.3, 0.9, 0] },
+    ],
     heroMetric: {
       label: "Brake Horsepower",
       unit: "BHP",
@@ -327,8 +151,8 @@ export const MACHINES: MachineDefinition[] = [
           return {
             value: 0,
             formatted: "0",
-            state: "Crankpin Lockup",
-            subText: "Connecting rod severed • Loss of oil pressure • Crankshaft seized",
+            state: "Rod Fracture & Oil Fire",
+            subText: "Knuckle pin welded • Cylinder #4 smoke/fire • Oil 0 psi",
             isWarning: true,
           }
         }
@@ -337,7 +161,7 @@ export const MACHINES: MachineDefinition[] = [
           value: bhp,
           formatted: bhp.toLocaleString(),
           state: rpm > 2000 ? "Takeoff Manifold Pressure" : "Cruise Power",
-          subText: `Firing Order: 1-3-5-7-9-2-4-6-8 • BMEP: 195 psi • Fuel Flow: 82 gal/h`,
+          subText: `Firing Order: 1-3-5-7-9-2-4-6-8 • BMEP: ${Math.round(135 + (manifold - 29.9) * 5.8)} psi • Fuel Flow: 82 gal/h`,
           isWarning: false,
         }
       },
@@ -345,13 +169,34 @@ export const MACHINES: MachineDefinition[] = [
     equations: [
       {
         name: "Four-Stroke Power Equation",
-        formula: "BHP = (BMEP * L * A * N * k) / (33,000 * 2)",
+        formula: "\\text{BHP} = \\frac{\\text{BMEP} \\cdot L \\cdot A \\cdot N \\cdot k}{33{,}000 \\times 2}",
         description: "Brake mean effective pressure across cylinder displacement at angular speed.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= \\frac{{\\color{#DF6347}0} \\cdot 0.50 \\cdot 24.85 \\cdot {\\color{#DF6347}0} \\cdot 9}{66{,}000} = {\\color{#DF6347}\\mathbf{0\\text{ BHP}\\;(\\text{Seized})}}"
+          const rpm = inputs["rpm"] ?? 2100
+          const manifold = inputs["manifold"] ?? 38
+          const bmep = Math.round(135 + (manifold - 29.9) * 5.8)
+          const bhp = Math.round((rpm / 2300) * (manifold / 40) * 1250)
+          return `= \\frac{{\\color{#D96D36}${bmep}} \\cdot 0.50 \\cdot 24.85 \\cdot {\\color{#D96D36}${rpm}} \\cdot 9}{66{,}000} = \\mathbf{${bhp.toLocaleString()}\\text{ BHP}}`
+        },
       },
       {
         name: "Radial Kinematic Rod Angle",
-        formula: "theta_n = theta_master + (n - 1) * (2 * pi / 9)",
+        formula: "\\theta_n = \\theta_{\\text{master}} + (n - 1) \\cdot \\frac{2\\pi}{9}",
         description: "Even angular spatial offset for four-stroke odd cylinder firing cadence.",
+        evaluateLatex: () =>
+          "= 0^\\circ + (n - 1) \\cdot {\\color{#D96D36}40^\\circ} \\implies \\Delta\\theta_{\\text{fire}} = \\frac{720^\\circ}{9} = \\mathbf{80^\\circ}",
+      },
+      {
+        name: "4-Lobe Planetary Cam Ring Ratio",
+        formula: "N_{\\text{cam}} = -\\frac{N_{\\text{crank}}}{2 \\cdot L_{\\text{lobes}}}",
+        description: "Reverse-rotating coaxial cam ring actuates all 9 cylinder valves once every 720°.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= -\\frac{{\\color{#DF6347}0}}{8} = {\\color{#DF6347}\\mathbf{0\\text{ RPM}}}"
+          const rpm = inputs["rpm"] ?? 2100
+          const nCam = (rpm / 8).toFixed(1)
+          return `= -\\frac{{\\color{#D96D36}${rpm}}}{2 \\times 4} = \\mathbf{-${nCam}\\text{ RPM}\\;(\\text{Reverse})}`
+        },
       },
     ],
     parts: [
@@ -367,217 +212,125 @@ export const MACHINES: MachineDefinition[] = [
     colorAccent: "text-orange-500",
   },
   {
-    id: "piston-pump",
-    name: "Axial Swashplate Hydraulic Pump",
-    shortName: "Swashplate Pump",
-    category: "Hydraulics",
-    tagline: "Variable displacement axial piston pump with electro-proportional swashplate inclination.",
+    id: "split-air-conditioner",
+    name: "Split-System Air Conditioner & Heat Pump",
+    shortName: "Split Air Conditioner",
+    category: "HVAC / Thermal",
+    tagline: "Multi-unit vapor-compression heat pump: Outdoor Condenser ↔ Copper Refrigerant Loop ↔ Indoor Evaporator.",
     description:
-      "The workhorse of aerospace flight controls and heavy construction machinery. Nine reciprocating pistons slide inside a rotating cylinder barrel against an inclined swashplate; varying the swashplate tilt angle dynamically meters fluid displacement from zero to 350 bar.",
+      "A two-unit thermodynamic heat pump moving thermal energy from indoors to outdoors via R-32 refrigerant phase transitions. The outdoor rotary compressor pressurizes hot vapor into the condenser coil where ambient wind rejects heat (Q_H), while the indoor expansion valve flashes cold liquid across the evaporator fins to chill and dehumidify room air (Q_C).",
     dimensions: {
-      length: "280 mm",
-      diameter: "190 mm",
-      weight: "22 kg",
-      scale: "1:1 Real Scale",
+      length: "3.2 m",
+      diameter: "0.85 m",
+      weight: "64 kg",
+      scale: "1:1 Architectural",
     },
-    operatingPoint: "Displacement 75 cc/rev, 2,200 RPM, 350 bar (5,075 psi) rated continuous pressure",
+    operatingPoint: "Cooling Capacity 3.5 kW (12,000 BTU/h), COP 4.1, Outdoor 35°C → Supply Air 14°C",
     breakScenario: {
-      title: "Slipper Retainer Separation & Cavitation",
-      consequence: "Sudden aeration creates micro-implosion jets eroding bronze slipper hydrostatic pads.",
-      solverImpact: "Pressure pulsation surges 400 bar, bronze wash fills return filter, volumetric leak 35%.",
+      title: "Compressor Winding Burnout & Evaporator Freeze-Up",
+      consequence: "Locked outdoor rotor overheats compressor coils into electrical fire & dense smoke while starved indoor evaporator freezes solid in ice.",
+      solverImpact: "COP drops to 0.0, outdoor fan stalls & wobbles, indoor coil frost blocks airflow, thermal breaker trips.",
     },
+    failureModes: [
+      { id: "compressor-burnout", title: "Compressor winding burnout", shortName: "Compressor burnout", cause: "A locked rotor or sustained over-current overheats the compressor motor winding.", consequence: "The compressor stops circulating refrigerant and heat transfer ceases.", solverImpact: "Cooling output and COP fall to zero; a localized smoke plume marks the compressor.", affectedPartId: "outdoor-compressor", effect: "smoke", origin: [-0.83, -0.12, -0.02] },
+      { id: "refrigerant-leak", title: "Refrigerant line leak", shortName: "Line leak", cause: "A vibration crack opens at a flare or copper line bend.", consequence: "Refrigerant charge and suction pressure fall, reducing mass flow through both coils.", solverImpact: "Cooling capacity falls sharply; a pale mist marks the leaking service-line joint.", affectedPartId: "refrigerant-lines", effect: "mist", origin: [-0.66, -0.28, 0.45] },
+      { id: "evaporator-ice", title: "Evaporator coil icing", shortName: "Coil icing", cause: "Low airflow or a low refrigerant charge keeps the evaporator surface below freezing.", consequence: "Frost bridges the fins and blocks room-air flow across the coil.", solverImpact: "Cooling airflow and condensate drainage fall; frost gathers at the indoor coil.", affectedPartId: "indoor-evaporator", effect: "mist", origin: [0.9, 0.78, -0.15] },
+    ],
     heroMetric: {
-      label: "Hydraulic Power",
+      label: "Cooling Power (Q_C)",
       unit: "kW",
-      max: 120,
-      initial: 85,
+      max: 6.0,
+      initial: 3.5,
       compute: (inputs, isBroken) => {
-        const angle = inputs["angle"] ?? 15
-        const pressure = inputs["pressure"] ?? 280
+        const outdoorTemp = inputs["outdoorTemp"] ?? 35
+        const targetTemp = inputs["targetTemp"] ?? 22
+        const fanSpeed = (inputs["fanSpeed"] ?? 80) / 100
         if (isBroken) {
           return {
-            value: 12,
-            formatted: "12.0",
-            state: "Cavitation Surge",
-            subText: "Slipper plate unseated • High pressure pulsation • Case drain spiked",
+            value: 0,
+            formatted: "0.00",
+            state: "Compressor Fire & Coil Freeze",
+            subText: "Motor burnout smoke • Evaporator frosted solid • COP: 0.0",
             isWarning: true,
           }
         }
-        const displacementCc = (angle / 18) * 75
-        const flowLpm = (displacementCc * 2000) / 1000
-        const kw = (flowLpm * pressure) / 600
+        const deltaT = Math.max(4, outdoorTemp - targetTemp)
+        const cop = Math.max(1.8, 5.4 - deltaT * 0.095)
+        const qCool = Math.max(0.8, (1.2 + fanSpeed * 2.8) * (1 - (outdoorTemp - 30) * 0.012))
+        const wComp = qCool / cop
+        const qReject = qCool + wComp
+        const supplyTemp = Math.max(9, targetTemp - 8.5 * fanSpeed)
         return {
-          value: kw,
-          formatted: kw.toFixed(1),
-          state: angle > 12 ? "Full Stroke Displacement" : "Destroked Standby",
-          subText: `Swash Angle: ${angle.toFixed(1)}° • Delivery: ${flowLpm.toFixed(0)} L/min @ ${pressure} bar`,
+          value: qCool,
+          formatted: qCool.toFixed(2),
+          state: `COP ${cop.toFixed(2)} · Supply ${supplyTemp.toFixed(1)}°C`,
+          subText: `Q_H Rejected: ${qReject.toFixed(2)} kW • Comp Work: ${wComp.toFixed(2)} kW • Dew Drain: ${(fanSpeed * 1.4).toFixed(1)} L/h`,
           isWarning: false,
         }
       },
     },
     equations: [
       {
-        name: "Axial Stroke Length",
-        formula: "Stroke = D_pitch * tan(alpha_swashplate)",
-        description: "Piston linear stroke as a function of pitch circle diameter and swashplate inclination.",
+        name: "Coefficient of Performance (Cooling)",
+        formula: "\\text{COP}_{\\text{cool}} = \\frac{\\dot{Q}_C}{\\dot{W}_{\\text{comp}}} = \\frac{h_1 - h_4}{h_2 - h_1}",
+        description: "Ratio of indoor heat absorbed in the evaporator to electrical shaft work consumed by the compressor.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= \\frac{{\\color{#DF6347}0.00\\text{ kW}}}{{\\color{#DF6347}2.40\\text{ kW}}} = {\\color{#DF6347}\\mathbf{0.00\\;(\\text{Burnout})}}"
+          const outT = inputs["outdoorTemp"] ?? 35
+          const setT = inputs["targetTemp"] ?? 22
+          const fan = (inputs["fanSpeed"] ?? 80) / 100
+          const deltaT = Math.max(4, outT - setT)
+          const cop = Math.max(1.8, 5.4 - deltaT * 0.095)
+          const qCool = Math.max(0.8, (1.2 + fan * 2.8) * (1 - (outT - 30) * 0.012))
+          const wComp = qCool / cop
+          return `= \\frac{{\\color{#D96D36}${qCool.toFixed(2)}\\text{ kW}}}{{\\color{#D96D36}${wComp.toFixed(2)}\\text{ kW}}} = \\mathbf{${cop.toFixed(2)}}`
+        },
       },
       {
-        name: "Hydraulic Power Delivery",
-        formula: "P_hydraulic = (Q_flow * Delta_P) / 600",
-        description: "Effective continuous fluid power output in kilowatts from flow rate and bar differential.",
+        name: "First Law Condenser Heat Rejection",
+        formula: "\\dot{Q}_H = \\dot{Q}_C + \\dot{W}_{\\text{comp}} = \\dot{m}_{\\text{air}} c_p (T_{\\text{exhaust}} - T_{\\text{amb}})",
+        description: "Total outdoor thermal plume equals indoor heat removed plus compressor electrical heat.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0.00 + 2.40 = \\mathbf{2.40\\text{ kW}\\;(\\text{Overheat})}}"
+          const outT = inputs["outdoorTemp"] ?? 35
+          const setT = inputs["targetTemp"] ?? 22
+          const fan = (inputs["fanSpeed"] ?? 80) / 100
+          const deltaT = Math.max(4, outT - setT)
+          const cop = Math.max(1.8, 5.4 - deltaT * 0.095)
+          const qCool = Math.max(0.8, (1.2 + fan * 2.8) * (1 - (outT - 30) * 0.012))
+          const wComp = qCool / cop
+          const qReject = qCool + wComp
+          const tExhaust = outT + 8.5 + fan * 4.5
+          return `= {\\color{#D96D36}${qCool.toFixed(2)}} + {\\color{#D96D36}${wComp.toFixed(2)}} = \\mathbf{${qReject.toFixed(2)}\\text{ kW}} \\;\\; (T_{\\text{exh}} = {\\color{#D96D36}${tExhaust.toFixed(1)}^\\circ\\text{C}})`
+        },
+      },
+      {
+        name: "Psychrometric Dehumidification Rate",
+        formula: "\\dot{m}_{\\text{water}} = \\dot{m}_{\\text{air}} (W_{\\text{room}} - W_{\\text{supply}})",
+        description: "Water vapor condensed into droplets as humid indoor air drops below dew point across cold fins.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0.00 \\times (12.8 - 12.8) = \\mathbf{0.00\\text{ L/h}\\;(\\text{Coil Frozen})}}"
+          const fan = (inputs["fanSpeed"] ?? 80) / 100
+          const mAir = (0.14 + fan * 0.16).toFixed(2)
+          const drainLh = (fan * 1.4).toFixed(2)
+          return `= {\\color{#D96D36}${mAir}\\text{ kg/s}} \\cdot (0.0128 - 0.0096) = \\mathbf{${drainLh}\\text{ L/h}}`
+        },
       },
     ],
     parts: [
-      { id: "swashplate", name: "Hardened Swashplate Cradle", material: "Forged Alloy Steel with PTFE Coating", count: 1, role: "Variable Stroke Angle Cam", massKg: 4.2 },
-      { id: "cylinder-barrel", name: "Rotary Cylinder Block", material: "Nodular Cast Iron with Sintered Bronze", count: 1, role: "Piston Bore Carrier", massKg: 6.8 },
-      { id: "pistons", name: "Hydrostatic Slipper Pistons (9x)", material: "Case-Hardened Steel + Lead Bronze Shoe", count: 9, role: "Reciprocating Fluid Compression", massKg: 3.1 },
-      { id: "valve-plate", name: "Bimetallic Port Valve Plate", material: "Steel Backed Phosphor Bronze", count: 1, role: "Suction / Discharge Separation", massKg: 1.4 },
+      { id: "outdoor-compressor", name: "Hermetic Rotary Compressor", material: "Cast Iron Shell / Copper Stator", count: 1, role: "Isentropic Vapor Compression", massKg: 14.5 },
+      { id: "outdoor-condenser", name: "Outdoor Condenser Fin Coil & Fan", material: "Copper U-Tubes / Hydrophilic Aluminum", count: 1, role: "Ambient Heat Rejection (Q_H)", massKg: 19.0 },
+      { id: "refrigerant-lines", name: "Insulated Refrigerant Line Set", material: "Seamless ACR Copper + Elastomeric Foam", count: 2, role: "Liquid & Suction Phase Transport", massKg: 4.2 },
+      { id: "expansion-valve", name: "Electronic Expansion Valve (EEV)", material: "Machined Brass Needle Orifice", count: 1, role: "Isenthalpic Pressure Drop", massKg: 0.6 },
+      { id: "indoor-evaporator", name: "Indoor Slanted Evaporator & Blower", material: "Aluminum Fin Matrix + Cross-Flow Wheel", count: 1, role: "Room Cooling & Dehumidification", massKg: 11.4 },
+      { id: "condensate-pan", name: "Condensate Drain Pan & Louvers", material: "Antimicrobial ABS Polymer", count: 1, role: "Dew-Point Water Extraction & Coandă Jet", massKg: 2.8 },
     ],
     inputs: [
-      { id: "angle", label: "Swashplate Angle", min: 0, max: 18, defaultVal: 15, unit: "deg", step: 0.5 },
-      { id: "pressure", label: "System Pressure", min: 50, max: 350, defaultVal: 280, unit: "bar", step: 10 },
+      { id: "outdoorTemp", label: "Outdoor Ambient", min: 22, max: 46, defaultVal: 35, unit: "°C", step: 1 },
+      { id: "targetTemp", label: "Room Setpoint", min: 16, max: 28, defaultVal: 22, unit: "°C", step: 1 },
+      { id: "fanSpeed", label: "Blower & Inverter", min: 25, max: 100, defaultVal: 80, unit: "%", step: 5 },
     ],
-    colorAccent: "text-purple-500",
+    colorAccent: "text-sky-500",
   },
-  {
-    id: "transformer-attention",
-    name: "Transformer Multi-Head Self-Attention",
-    shortName: "Transformer Attention",
-    category: "Deep Learning",
-    tagline: "QKV dot-product projection matrices, causal attention mask, and KV Cache memory footprint.",
-    description:
-      "The architectural core of modern foundation models. Token embeddings are linearly projected into Query, Key, and Value vector spaces, generating volumetric attention weights that allow every token to dynamically contextualize against the full sequence.",
-    dimensions: {
-      length: "8,192 Tokens Context",
-      diameter: "4,096 Hidden Dim",
-      weight: "32 Attention Heads",
-      scale: "Tensor Matrix Space",
-    },
-    operatingPoint: "32 Heads • d_k=128 • GQA Ratio 4:1 • bfloat16 Precision",
-    breakScenario: {
-      title: "KV Cache Context Window OOM Saturation",
-      consequence: "Context length exceeds available HBM SRAM footprint, triggering latency spikes and memory eviction.",
-      solverImpact: "Active KV cache memory jumps to 100% capacity; memory bandwidth throttles compute pipeline.",
-    },
-    heroMetric: {
-      label: "Attention Compute",
-      unit: "TFLOPs",
-      max: 120,
-      initial: 48,
-      compute: (inputs, isBroken) => {
-        const seqLen = inputs["seqLen"] ?? 4096
-        const heads = inputs["heads"] ?? 32
-        if (isBroken) {
-          return {
-            value: 4.2,
-            formatted: "4.2",
-            state: "KV Cache OOM Saturation",
-            subText: "Context overflow • Memory bandwidth choked • Token latency degraded",
-            isWarning: true,
-          }
-        }
-        const tflops = (2 * heads * Math.pow(seqLen / 1000, 2) * 0.45)
-        return {
-          value: tflops,
-          formatted: tflops.toFixed(1),
-          state: seqLen > 6000 ? "Long-Context Quadratic Scaling" : "Optimal Matrix Multiply Throughput",
-          subText: `Context: ${seqLen} Tokens • 32 Heads @ d_k=128 • Rotary Embeddings (RoPE)`,
-          isWarning: false,
-        }
-      },
-    },
-    equations: [
-      {
-        name: "Scaled Dot-Product Attention",
-        formula: "Attention(Q, K, V) = softmax(Q * K^T / sqrt(d_k)) * V",
-        description: "Quadratic token compatibility score normalized across sequence length by the square root of projection head dimension.",
-      },
-      {
-        name: "KV Cache Memory Footprint",
-        formula: "Memory_KV = 2 * n_layers * n_heads * d_head * n_tokens * bytes_per_elem",
-        description: "Cumulative memory footprint required to retain Key and Value states during autoregressive decoding generation.",
-      },
-    ],
-    parts: [
-      { id: "query-matrix", name: "Query Linear Projection Tensor (W_q)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Token Intent Representation", massKg: 0.1 },
-      { id: "key-matrix", name: "Key Linear Projection Tensor (W_k)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Context Index Vector Space", massKg: 0.1 },
-      { id: "value-matrix", name: "Value Vector Tensor (W_v)", material: "FP8 Matmul Systolic Tensor Array", count: 1, role: "Content Information Vector", massKg: 0.1 },
-      { id: "softmax-mask", name: "Causal Softmax Upper-Triangular Mask", material: "SRAM Attention Buffer", count: 1, role: "Autoregressive Time Causality", massKg: 0.05 },
-    ],
-    inputs: [
-      { id: "seqLen", label: "Context Sequence Length", min: 512, max: 8192, defaultVal: 4096, unit: "tokens", step: 512 },
-      { id: "heads", label: "Multi-Head Count", min: 8, max: 64, defaultVal: 32, unit: "heads", step: 8 },
-    ],
-    colorAccent: "text-emerald-500",
-  },
-  {
-    id: "raft-consensus",
-    name: "Raft Distributed Consensus Engine",
-    shortName: "Raft Consensus",
-    category: "Distributed Systems",
-    tagline: "Leader election, term heartbeat quorums, and replicated log state machine consistency.",
-    description:
-      "The distributed coordination protocol powering modern cloud infrastructure. Nodes elect a single stable leader through randomized election timers, establishing majority quorums before committing transitions to local replicated state machines.",
-    dimensions: {
-      length: "5 Node Cluster",
-      diameter: "Quorum = 3 Nodes",
-      weight: "Replicated WAL",
-      scale: "Distributed Network Graph",
-    },
-    operatingPoint: "Term 4 • Leader Node-1 • Heartbeat 50ms • Quorum 3/5 Majority",
-    breakScenario: {
-      title: "Split-Brain Network Partition",
-      consequence: "Network splits 3 nodes from 2 nodes; minority partition rejected while majority continues commit quorum.",
-      solverImpact: "Minority nodes enter term election loop; commit latency surges as heartbeats drop across partition boundary.",
-    },
-    heroMetric: {
-      label: "Quorum Commit Latency",
-      unit: "ms",
-      max: 100,
-      initial: 4.8,
-      compute: (inputs, isBroken) => {
-        const clusterNodes = inputs["nodes"] ?? 5
-        const networkJitter = inputs["jitter"] ?? 5
-        if (isBroken) {
-          return {
-            value: 84.5,
-            formatted: "84.5",
-            state: "Split-Brain Partition Active",
-            subText: "Minority nodes unreachable • Term election loop in sub-cluster • Quorum degraded",
-            isWarning: true,
-          }
-        }
-        const latency = networkJitter * 0.95 + (clusterNodes - 3) * 0.6
-        return {
-          value: latency,
-          formatted: latency.toFixed(1),
-          state: "Quorum Majority Established",
-          subText: `${clusterNodes} Active Nodes • Quorum = ${Math.floor(clusterNodes / 2) + 1} • AppendEntries Heartbeat Synchronized`,
-          isWarning: false,
-        }
-      },
-    },
-    equations: [
-      {
-        name: "Majority Quorum Condition",
-        formula: "Quorum = floor(N_nodes / 2) + 1",
-        description: "Minimum count of node acknowledgments required before an entry is marked committed in the replicated log.",
-      },
-      {
-        name: "Election Timeout Randomization",
-        formula: "Timeout_election in [T_min, 2 * T_min]",
-        description: "Randomized timer spread ensuring single leader election without recurring split-vote deadlocks.",
-      },
-    ],
-    parts: [
-      { id: "leader-node", name: "Cluster Leader Node (Term 4)", material: "Active State Machine Processor", count: 1, role: "Log Sequence Orchestrator", massKg: 1.0 },
-      { id: "follower-nodes", name: "Follower Replica Nodes", material: "Passive Replicated State Machine", count: 4, role: "Log Append Acknowledgment", massKg: 4.0 },
-      { id: "wal-log", name: "Write-Ahead Replicated Log (WAL)", material: "Crash-Resilient Append-Only File", count: 5, role: "Deterministic State Transition History", massKg: 0.5 },
-    ],
-    inputs: [
-      { id: "nodes", label: "Cluster Node Count", min: 3, max: 9, defaultVal: 5, unit: "nodes", step: 2 },
-      { id: "jitter", label: "Network Round-Trip Ping", min: 2, max: 40, defaultVal: 5, unit: "ms", step: 1 },
-    ],
-    colorAccent: "text-amber-500",
-  },
+  ...DSA_MACHINES,
 ]

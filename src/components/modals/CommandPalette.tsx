@@ -1,18 +1,18 @@
 import * as React from "react"
 import {
-  Compass,
-  LayoutGrid,
+  LayoutDashboard,
   Settings,
-  Box,
-  Wind,
-  Watch,
-  Activity,
-  Cog,
   Flame,
-  Droplets,
   Sun,
   Moon,
   Laptop,
+  BarChart3,
+  GitCommitHorizontal,
+  GitFork,
+  Sparkles,
+  Terminal,
+  Wrench,
+  Layers,
 } from "lucide-react"
 import {
   CommandDialog,
@@ -23,31 +23,32 @@ import {
   CommandItem,
   CommandSeparator,
 } from "@/components/ui/command"
-import { MACHINES } from "@/data/machines"
 import type { MachineDefinition } from "@/types/machine"
-import type { NavView } from "@/components/layout/AppSidebar"
+import { getCategoryIcon } from "@/data/category-icons"
+import type {
+  DashboardSectionId,
+  DevelopmentSectionId,
+  NavView,
+} from "@/components/layout/AppSidebar"
 import { useTheme } from "@/components/theme-provider"
 
 interface CommandPaletteProps {
+  machines: MachineDefinition[]
   open: boolean
   onOpenChange: (open: boolean) => void
   onNavigate: (view: NavView) => void
+  onNavigateDashboardSection: (section: DashboardSectionId) => void
+  onNavigateDevelopmentSection: (section: DevelopmentSectionId) => void
   onSelectMachine: (machine: MachineDefinition) => void
 }
 
-const MACHINE_ICONS: Record<string, React.ElementType> = {
-  turbofan: Wind,
-  tourbillon: Watch,
-  "lvad-pump": Activity,
-  "planetary-gearbox": Cog,
-  "radial-engine": Flame,
-  "piston-pump": Droplets,
-}
-
 export function CommandPalette({
+  machines,
   open,
   onOpenChange,
   onNavigate,
+  onNavigateDashboardSection,
+  onNavigateDevelopmentSection,
   onSelectMachine,
 }: CommandPaletteProps) {
   const { setTheme } = useTheme()
@@ -68,32 +69,96 @@ export function CommandPalette({
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Mechanism Command Palette"
-      description="Quickly navigate pages or launch engineering simulations."
+      title="Engineering Studio Command Palette"
+      description="Jump to dashboard sections, development telemetry, 3D simulations, or themes."
     >
-      <CommandInput placeholder="Search mechanisms, pages, or themes..." />
+      <CommandInput placeholder="Search pages, mechanisms, commits, or themes..." />
       <CommandList>
         <CommandEmpty>No matching commands found.</CommandEmpty>
 
-        <CommandGroup heading="Platform Pages">
+        <CommandGroup heading="Website Dashboard">
           <CommandItem
             onSelect={() => {
-              onNavigate("landing")
+              onNavigate("dashboard")
               onOpenChange(false)
             }}
           >
-            <Compass className="size-4 mr-2" />
-            <span>Landing Showcase</span>
+            <LayoutDashboard className="mr-2 size-4" />
+            <span>Dashboard · Platform Overview</span>
           </CommandItem>
 
           <CommandItem
             onSelect={() => {
-              onNavigate("home")
+              onNavigateDashboardSection("charts")
               onOpenChange(false)
             }}
           >
-            <LayoutGrid className="size-4 mr-2" />
-            <span>Mechanism Workbench (Home)</span>
+            <BarChart3 className="mr-2 size-4" />
+            <span>Dashboard · Catalog Analytics</span>
+          </CommandItem>
+
+          <CommandItem
+            onSelect={() => {
+              onNavigateDashboardSection("diagrams")
+              onOpenChange(false)
+            }}
+          >
+            <GitFork className="mr-2 size-4" />
+            <span>Dashboard · Domain Maps</span>
+          </CommandItem>
+
+          <CommandItem
+            onSelect={() => {
+              onNavigateDashboardSection("directory")
+              onOpenChange(false)
+            }}
+          >
+            <Wrench className="mr-2 size-4" />
+            <span>Dashboard · Simulation Directory</span>
+          </CommandItem>
+        </CommandGroup>
+
+        <CommandSeparator />
+
+        <CommandGroup heading="Development & System">
+          <CommandItem
+            onSelect={() => {
+              onNavigate("development")
+              onOpenChange(false)
+            }}
+          >
+            <Terminal className="mr-2 size-4" />
+            <span>Development Telemetry</span>
+          </CommandItem>
+
+          <CommandItem
+            onSelect={() => {
+              onNavigateDevelopmentSection("charts")
+              onOpenChange(false)
+            }}
+          >
+            <Sparkles className="mr-2 size-4" />
+            <span>Development · Velocity &amp; Churn</span>
+          </CommandItem>
+
+          <CommandItem
+            onSelect={() => {
+              onNavigateDevelopmentSection("architecture")
+              onOpenChange(false)
+            }}
+          >
+            <Layers className="mr-2 size-4" />
+            <span>Development · Architecture &amp; Skills</span>
+          </CommandItem>
+
+          <CommandItem
+            onSelect={() => {
+              onNavigateDevelopmentSection("commits")
+              onOpenChange(false)
+            }}
+          >
+            <GitCommitHorizontal className="mr-2 size-4" />
+            <span>Development · Commit History</span>
           </CommandItem>
 
           <CommandItem
@@ -102,26 +167,25 @@ export function CommandPalette({
               onOpenChange(false)
             }}
           >
-            <Settings className="size-4 mr-2" />
+            <Settings className="mr-2 size-4" />
             <span>System Settings</span>
           </CommandItem>
         </CommandGroup>
 
         <CommandSeparator />
 
-        <CommandGroup heading="Engineering Mechanisms">
-          {MACHINES.map((m) => {
-            const IconComp = MACHINE_ICONS[m.id] ?? Box
+        <CommandGroup heading={`3D Mechanism Simulations (${machines.length})`}>
+          {machines.map((m) => {
+            const IconComp = getCategoryIcon(m.category)
             return (
               <CommandItem
                 key={m.id}
                 onSelect={() => {
                   onSelectMachine(m)
-                  onNavigate("mechanism")
                   onOpenChange(false)
                 }}
               >
-                <IconComp className="size-4 mr-2" />
+                <IconComp className="mr-2 size-4" />
                 <span>{m.name}</span>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">
                   {m.category}
@@ -140,7 +204,7 @@ export function CommandPalette({
               onOpenChange(false)
             }}
           >
-            <Sun className="size-4 mr-2" />
+            <Sun className="mr-2 size-4" />
             <span>Switch to Light Theme</span>
           </CommandItem>
           <CommandItem
@@ -149,7 +213,7 @@ export function CommandPalette({
               onOpenChange(false)
             }}
           >
-            <Moon className="size-4 mr-2" />
+            <Moon className="mr-2 size-4" />
             <span>Switch to Dark Theme</span>
           </CommandItem>
           <CommandItem
@@ -158,7 +222,7 @@ export function CommandPalette({
               onOpenChange(false)
             }}
           >
-            <Flame className="size-4 mr-2 text-amber-600" />
+            <Flame className="mr-2 size-4 text-amber-600" />
             <span>Switch to Warm Sandy Theme</span>
           </CommandItem>
           <CommandItem
@@ -167,7 +231,7 @@ export function CommandPalette({
               onOpenChange(false)
             }}
           >
-            <Laptop className="size-4 mr-2" />
+            <Laptop className="mr-2 size-4" />
             <span>Sync with System Theme</span>
           </CommandItem>
         </CommandGroup>
