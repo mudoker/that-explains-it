@@ -1,4 +1,5 @@
 import * as THREE from "three"
+import type { FailureMode } from "@/types/machine"
 import type { MovingPartsState } from "./types"
 import { updateFluidWindWaves } from "./components/wind-waves"
 import { updateFailureVfx } from "./components/failure-vfx"
@@ -13,6 +14,7 @@ export interface AnimationTickParams {
   crankAngle: number
   inputFactor: number
   isBroken: boolean
+  failureMode?: FailureMode | null
   highlightedPartId: string | null
 }
 
@@ -26,6 +28,7 @@ export function stepMechanismAnimation({
   crankAngle,
   inputFactor,
   isBroken,
+  failureMode,
   highlightedPartId,
 }: AnimationTickParams) {
   parts.rotorsZ.forEach((r) => (r.rotation.z = -rotSpeed))
@@ -96,7 +99,7 @@ export function stepMechanismAnimation({
     })
   })
 
-  updateFailureVfx(parts, dt, isBroken)
+  updateFailureVfx(parts, dt, isBroken, failureMode)
   scene.position.set(
     isBroken ? (Math.random() - 0.5) * 0.028 : 0,
     isBroken ? (Math.random() - 0.5) * 0.028 : 0,

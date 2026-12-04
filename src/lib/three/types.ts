@@ -3,20 +3,21 @@ import * as THREE from "three"
 export interface WindWaveStrip {
   mesh: THREE.Mesh
   basePositions: Float32Array
+  length: number
   phase: number
   amplitude: number
   wavelength: number
   speed: number
-  axis: "x" | "y" | "z"
-  waveAxis: "x" | "y" | "z"
+  texture: THREE.CanvasTexture
 }
 
 export interface FailureParticle {
-  mesh: THREE.Mesh
+  mesh: THREE.Sprite
   origin: THREE.Vector3
   velocity: THREE.Vector3
   life: number
   maxLife: number
+  seed: number
   kind: "smoke" | "fire" | "spark"
 }
 
@@ -45,6 +46,7 @@ export interface MovingPartsState {
   cylinderHeads: THREE.Mesh[]
   highlightGroups: Record<string, THREE.Object3D[]>
   explodables: { mesh: THREE.Object3D; basePos: THREE.Vector3; explodeDir: THREE.Vector3 }[]
+  cutawayShells: THREE.Object3D[]
   failureParticles: FailureParticle[]
   frostMeshes: THREE.Object3D[]
   brokenTiltParts: { obj: THREE.Object3D; baseRot: THREE.Euler; brokenRot: THREE.Euler }[]
@@ -73,6 +75,7 @@ export function createEmptyMovingPartsState(): MovingPartsState {
     cylinderHeads: [],
     highlightGroups: {},
     explodables: [],
+    cutawayShells: [],
     failureParticles: [],
     frostMeshes: [],
     brokenTiltParts: [],

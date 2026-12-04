@@ -6,6 +6,7 @@ export interface LigneClairePalette {
   copper: THREE.MeshLambertMaterial
   amber: THREE.MeshLambertMaterial
   sandyOrange: THREE.MeshLambertMaterial
+  claudeOrange: THREE.MeshLambertMaterial
   terracotta: THREE.MeshLambertMaterial
   lavender: THREE.MeshLambertMaterial
   sage: THREE.MeshLambertMaterial
@@ -15,6 +16,7 @@ export interface LigneClairePalette {
   darkInk: THREE.MeshLambertMaterial
   teal: THREE.MeshLambertMaterial
   silver: THREE.MeshLambertMaterial
+  steel: THREE.MeshLambertMaterial
   iceBlue: THREE.MeshLambertMaterial
   sparkGlow: THREE.MeshBasicMaterial
   flameCore: THREE.MeshBasicMaterial
@@ -35,6 +37,7 @@ export function createLigneClairePalette(partsState: MovingPartsState): LigneCla
     copper: make(0xbc6929),
     amber: make(0xf5c378),
     sandyOrange: make(0xec8b53),
+    claudeOrange: make(0xec8b53),
     terracotta: make(0xdf6347),
     lavender: make(0xd6c4ee),
     sage: make(0xb8dfb0),
@@ -44,6 +47,7 @@ export function createLigneClairePalette(partsState: MovingPartsState): LigneCla
     darkInk: make(0x1a202c),
     teal: make(0x0f827d),
     silver: make(0xcac4b8),
+    steel: make(0x929ba8),
     iceBlue: make(0xbae6fd),
     sparkGlow: new THREE.MeshBasicMaterial({ color: 0x38bdf8 }),
     flameCore: new THREE.MeshBasicMaterial({ color: 0xff8c32, transparent: true, opacity: 0.9 }),
