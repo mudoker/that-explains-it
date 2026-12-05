@@ -1,0 +1,162 @@
+import * as React from "react"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+import type { MachineDefinition } from "@/types/machine"
+import { playMechanicalClick } from "@/lib/audio"
+import { MACHINE_WALKTHROUGHS, type MechanismStep } from "./how-it-works-data"
+
+interface HowItWorksStepsProps {
+  machine: MachineDefinition
+  highlightedPartId: string | null
+  onSelectPart: (partId: string | null) => void
+}
+
+const STEPS_PER_PAGE = 3
+
+/**
+ * Cleanly connected card-to-card vertical flow arrow (touches bottom of card N and top of card N+1!)
+ */
+function StepConnectorArrow() {
+  return (
+    <div className="flex justify-center" aria-hidden="true">
+      <svg width="16" height="18" viewBox="0 0 16 18" className="block overflow-visible">
+        <line x1="8" y1="0" x2="8" y2="12" stroke="#D96D36" strokeWidth="2" />
+        <polygon points="3.5,11 12.5,11 8,18" fill="#D96D36" />
+      </svg>
+    </div>
+  )
+}
+
+export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: HowItWorksStepsProps) {
+  const [pageState, setPageState] = React.useState({ machineId: machine.id, page: 0 })
+  const page = pageState.machineId === machine.id ? pageState.page : 0
+  const setPage = (next: number | ((prev: number) => number)) =>
+    setPageState((p) => ({
+      machineId: machine.id,
+      page: typeof next === "function" ? next(p.machineId === machine.id ? p.page : 0) : next,
+    }))
+
+  const steps: MechanismStep[] =
+    MACHINE_WALKTHROUGHS[machine.id] ??
+    machine.parts.map((p, idx) => ({
+      step: idx + 1,
+      title: p.name,
+      plainSummary: p.role,
+      whatHappens: `Constructed from ${p.material} (Qty ×${p.count}). Hover or click to inspect this sub-assembly on the 3D stage.`,
+      partId: p.id,
+      stateBadge: `Stage ${idx + 1}`,
+    }))
+
+  const totalPages = Math.max(1, Math.ceil(steps.length / STEPS_PER_PAGE))
+  const safePage = Math.min(page, totalPages - 1)
+  const startIdx = safePage * STEPS_PER_PAGE
+  const visibleSteps = steps.slice(startIdx, startIdx + STEPS_PER_PAGE)
+
+  return (
+    <section id="sec-how-it-works" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+            § 1.2
+          </span>
+          <h2 className="font-display text-lg font-bold text-[#1A202C]">
+            Step-by-Step: How It Works
+          </h2>
+        </div>
+        <span className="font-mono text-[10px] text-[#7C776B]">Hover or click to highlight in 3D</span>
+      </div>
+
+      <div className="flex flex-col">
+        {visibleSteps.map((s, idx) => {
+          const active = highlightedPartId === s.partId
+          return (
+            <div key={s.step} className="flex flex-col">
+              <button
+                type="button"
+                onMouseEnter={() => onSelectPart(s.partId)}
+                onMouseLeave={() => onSelectPart(null)}
+                onClick={() => {
+                  playMechanicalClick()
+                  onSelectPart(active ? null : s.partId)
+                }}
+                className={`w-full rounded-md border-[1.5px] border-[#1A202C] p-3.5 text-left transition-all cursor-pointer ${
+                  active
+                    ? "bg-[#FDF0E6] shadow-[3px_3px_0_#EC8B53]"
+                    : "bg-[#FFFFFF] shadow-[2px_2px_0_#1A202C] hover:bg-[#FAF7F0]"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#1A202C] bg-[#EC8B53] font-mono text-[10px] font-bold text-[#1A202C]">
+                      {s.step}
+                    </span>
+                    <span className="font-display text-sm font-bold text-[#1A202C]">{s.title}</span>
+                  </div>
+                  <span className="rounded-xs border border-[#1A202C] bg-[#FAF7F0] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#D96D36]">
+                    {s.stateBadge}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs font-semibold text-[#1A202C]">{s.plainSummary}</p>
+                <p className="mt-1 text-xs leading-relaxed text-[#4A5260]">{s.whatHappens}</p>
+              </button>
+              {idx < visibleSteps.length - 1 && <StepConnectorArrow />}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Pagination Bar Right Below (Keeps Section Height Compact!) */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-2 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[1.5px_1.5px_0_#1A202C]">
+          <button
+            type="button"
+            disabled={safePage === 0}
+            onClick={() => {
+              playMechanicalClick()
+              setPage((p) => Math.max(0, p - 1))
+            }}
+            className="btn-tactile py-1 px-2 text-[11px] font-mono font-bold disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <ChevronLeft className="size-3.5" />
+            <span>Prev</span>
+          </button>
+
+          <div className="flex items-center gap-1.5 font-mono text-[11px]">
+            {Array.from({ length: totalPages }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => {
+                  playMechanicalClick()
+                  setPage(i)
+                }}
+                className={`flex size-6 items-center justify-center rounded-xs border font-bold transition-colors cursor-pointer ${
+                  i === safePage
+                    ? "border-[#1A202C] bg-[#EC8B53] text-[#1A202C]"
+                    : "border-[#C8BDA9] bg-[#FAF7F0] text-[#4A5260] hover:bg-[#FDF0E6]"
+                }`}
+              >
+                {i + 1}
+              </button>
+            ))}
+            <span className="ml-1 hidden sm:inline text-[10px] text-[#7C776B]">
+              Steps {startIdx + 1}–{Math.min(startIdx + STEPS_PER_PAGE, steps.length)} of {steps.length}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={safePage >= totalPages - 1}
+            onClick={() => {
+              playMechanicalClick()
+              setPage((p) => Math.min(totalPages - 1, p + 1))
+            }}
+            className="btn-tactile py-1 px-2 text-[11px] font-mono font-bold disabled:opacity-40 disabled:pointer-events-none"
+          >
+            <span>Next</span>
+            <ChevronRight className="size-3.5" />
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -1,23 +1,25 @@
-import { AlertTriangle, HelpCircle } from "lucide-react"
 import type { MachineDefinition } from "@/types/machine"
 import { MathFormula } from "@/components/ui/math-formula"
 import { TurbofanSchematic } from "./schematics/TurbofanSchematic"
 import { SplitAcSchematic } from "./schematics/SplitAcSchematic"
 import { RadialFiringMatrix } from "./schematics/RadialFiringMatrix"
 import { AlgorithmSchematic } from "./schematics/AlgorithmSchematic"
-import { playMechanicalClick, playModeSwitch, playFailureWarning } from "@/lib/audio"
+import { HowItWorksSteps } from "./HowItWorksSteps"
+import { FailureModeCard } from "./FailureModeCard"
+import { playMechanicalClick, playModeSwitch } from "@/lib/audio"
 
 interface TextbookManualProps {
   machine: MachineDefinition
   inputs: Record<string, number>
   isBroken: boolean
+  activeFailureId: string | null
   cycleDegree: number
   highlightedPartId: string | null
   metricResult: { formatted: string; state: string; value: number }
   onInputChange: (id: string, val: number) => void
   onSelectPart: (partId: string | null) => void
   onSeekAngle: (deg: number) => void
-  onToggleBroken: () => void
+  onSelectFailure: (failureId: string | null) => void
   onOpenTab: (tab: "plates" | "quiz") => void
 }
 
@@ -25,13 +27,14 @@ export function TextbookManual({
   machine,
   inputs,
   isBroken,
+  activeFailureId,
   cycleDegree,
   highlightedPartId,
   metricResult,
   onInputChange,
   onSelectPart,
   onSeekAngle,
-  onToggleBroken,
+  onSelectFailure,
   onOpenTab,
 }: TextbookManualProps) {
   const throttleFrac = (inputs["throttle"] ?? 85) / 100
@@ -69,10 +72,11 @@ export function TextbookManual({
         <div className="flex flex-wrap items-center gap-1.5 pt-2">
           {[
             { id: "sec-principle", label: "§1 Principle" },
-            { id: "sec-schematic", label: "§2 Flow Plate" },
-            { id: "sec-equations", label: "§3 Live Equations" },
-            { id: "sec-minilab", label: "§4 Live Lab" },
-            { id: "sec-failure", label: "§5 Failure Mode" },
+            { id: "sec-how-it-works", label: "§2 How It Works" },
+            { id: "sec-schematic", label: "§3 Flow Plate" },
+            { id: "sec-equations", label: "§4 Live Equations" },
+            { id: "sec-minilab", label: "§5 Live Lab" },
+            { id: "sec-failure", label: "§6 Fault Modes" },
           ].map((s) => (
             <button
               key={s.id}
@@ -115,12 +119,19 @@ export function TextbookManual({
         </div>
       </section>
 
-      {/* §2 EMBEDDED INTERACTIVE SCHEMATIC */}
+      {/* §2 STEP-BY-STEP HOW IT WORKS (PLAIN ENGLISH + 3D HIGHLIGHT) */}
+      <HowItWorksSteps
+        machine={machine}
+        highlightedPartId={highlightedPartId}
+        onSelectPart={onSelectPart}
+      />
+
+      {/* §3 EMBEDDED INTERACTIVE SCHEMATIC */}
       <section id="sec-schematic" className="flex flex-col gap-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
-              § 1.2
+              § 1.3
             </span>
             <h2 className="font-display text-lg font-bold text-[#1A202C]">Interactive System Schematic</h2>
           </div>
@@ -162,11 +173,11 @@ export function TextbookManual({
         )}
       </section>
 
-      {/* §3 GOVERNING EQUATIONS WITH LIVE NUMERIC SUBSTITUTION */}
+      {/* §4 GOVERNING EQUATIONS WITH LIVE NUMERIC SUBSTITUTION */}
       <section id="sec-equations" className="flex flex-col gap-3.5">
         <div className="flex items-center gap-2">
           <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
-            § 1.3
+            § 1.4
           </span>
           <h2 className="font-display text-lg font-bold text-[#1A202C]">
             Governing Equations & Live Substitution
@@ -211,11 +222,11 @@ export function TextbookManual({
         </div>
       </section>
 
-      {/* §4 INLINE PARAMETRIC MINI-LAB */}
+      {/* §5 INLINE PARAMETRIC MINI-LAB */}
       <section id="sec-minilab" className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
-            § 1.4
+            § 1.5
           </span>
           <h2 className="font-display text-lg font-bold text-[#1A202C]">Interactive Parameter Lab</h2>
         </div>
@@ -254,51 +265,14 @@ export function TextbookManual({
         </div>
       </section>
 
-      {/* §5 FAILURE MODE ANALYSIS */}
-      <section id="sec-failure" className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <span className="rounded-sm border border-[#1A202C] bg-[#F2A8A8] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
-            § 1.5
-          </span>
-          <h2 className="font-display text-lg font-bold text-[#1A202C]">
-            Failure Mode: {machine.breakScenario.title}
-          </h2>
-        </div>
-
-        <div className="rounded-md border-[1.5px] border-[#1A202C] bg-[#FDECEC] p-4 shadow-[2px_2px_0_#1A202C] flex flex-col gap-2.5">
-          <p className="text-xs text-[#1A202C] leading-relaxed">
-            <strong>Physical Consequence:</strong> {machine.breakScenario.consequence}
-          </p>
-          <p className="text-xs text-[#4A5260] leading-relaxed">
-            <strong>Telemetry Impact:</strong> {machine.breakScenario.solverImpact}
-          </p>
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <button
-              onClick={() => {
-                playFailureWarning()
-                onToggleBroken()
-              }}
-              className={`btn-tactile py-1.5 px-3 text-xs font-bold ${
-                isBroken ? "btn-tactile-primary" : "btn-tactile-coral"
-              }`}
-            >
-              <AlertTriangle className="size-3.5" />
-              <span>{isBroken ? "Restore Nominal System" : "Trigger Fire / Smoke Failure"}</span>
-            </button>
-
-            <button
-              onClick={() => {
-                playModeSwitch()
-                onOpenTab("quiz")
-              }}
-              className="btn-tactile btn-tactile-primary py-1.5 px-3 text-xs font-bold"
-            >
-              <HelpCircle className="size-3.5" />
-              <span>Take Chapter Quiz →</span>
-            </button>
-          </div>
-        </div>
-      </section>
+      {/* §5 OPERATING & FAILURE MODES (1-CLICK NORMAL / FAULT BAR) */}
+      <FailureModeCard
+        machine={machine}
+        isBroken={isBroken}
+        activeFailureId={activeFailureId}
+        onSelectFailure={onSelectFailure}
+        onOpenQuiz={() => onOpenTab("quiz")}
+      />
     </>
   )
 }
