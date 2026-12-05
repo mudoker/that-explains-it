@@ -8,7 +8,7 @@ interface StageHudProps {
   viewMode: ViewMode
   isPaused: boolean
   speedMultiplier: number
-  isBroken: boolean
+  activeFailureId: string | null
   scrubAngle: number | null
   cycleDegree: number
   highlightedPartId: string | null
@@ -17,7 +17,7 @@ interface StageHudProps {
   onTogglePause: () => void
   onSpeedChange: (s: number) => void
   onClearScrub: () => void
-  onToggleBroken: () => void
+  onSelectFailure: (failureId: string | null) => void
   onClearHighlight: () => void
 }
 
@@ -27,7 +27,7 @@ export function StageHud({
   viewMode,
   isPaused,
   speedMultiplier,
-  isBroken,
+  activeFailureId,
   scrubAngle,
   cycleDegree,
   highlightedPartId,
@@ -36,10 +36,20 @@ export function StageHud({
   onTogglePause,
   onSpeedChange,
   onClearScrub,
-  onToggleBroken,
+  onSelectFailure,
   onClearHighlight,
 }: StageHudProps) {
   const activePart = machine.parts.find((p) => p.id === highlightedPartId)
+  const failureOptions = machine.failureModes?.length
+    ? machine.failureModes
+    : [
+        {
+          id: "default-fault",
+          shortName: "Inject Fault",
+          title: machine.breakScenario.title,
+          affectedPartId: machine.parts[0]?.id ?? "",
+        },
+      ]
 
   return (
     <>
@@ -108,6 +118,15 @@ export function StageHud({
             })}
           </div>
         </div>
+
+        {/* ROW 1.5: COMPACT LIVE TELEMETRY SUB-BAR (Zero bottom-bar collision!) */}
+        {metricResult.subText && (
+          <div className="flex items-center">
+            <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/95 px-2.5 py-1 font-mono text-[10.5px] text-[#4A5260] shadow-[1.5px_1.5px_0_#1A202C]">
+              {metricResult.subText}
+            </div>
+          </div>
+        )}
 
         {/* ROW 2: CLICKED 3D PART ANNOTATION CARD (Name + Role + Material Spec) */}
         {activePart && (
@@ -180,23 +199,41 @@ export function StageHud({
           )}
         </div>
 
-        <div className="hidden xl:flex items-center rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/95 px-3 py-1.5 font-mono text-[11px] text-[#4A5260] shadow-[1.5px_1.5px_0_#1A202C]">
-          {metricResult.subText}
-        </div>
-
-        <div className="pointer-events-auto">
+        {/* 1-CLICK SEGMENTED OPERATING MODE BAR: [● Normal] [Fault 1] [Fault 2] */}
+        <div className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
           <button
             onClick={() => {
-              playFailureWarning()
-              onToggleBroken()
+              playMechanicalClick()
+              onSelectFailure(null)
             }}
-            className={`btn-tactile py-1.5 px-3 text-xs font-mono font-bold ${
-              isBroken ? "btn-tactile-coral animate-pulse" : ""
+            className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
+              activeFailureId === null ? "btn-tactile-primary" : ""
             }`}
+            title="Normal Nominal Operation (No Highlight)"
           >
-            <AlertTriangle className="size-3.5" />
-            <span>{isBroken ? "FAILURE ACTIVE" : "INJECT STRESS"}</span>
+            <span className="size-2 rounded-full bg-[#0F827D] border border-[#1A202C]" />
+            <span>Normal</span>
           </button>
+
+          {failureOptions.map((fm) => {
+            const isActive = activeFailureId === fm.id
+            return (
+              <button
+                key={fm.id}
+                onClick={() => {
+                  playFailureWarning()
+                  onSelectFailure(isActive ? null : fm.id)
+                }}
+                className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
+                  isActive ? "btn-tactile-coral animate-pulse" : ""
+                }`}
+                title={fm.title}
+              >
+                <AlertTriangle className="size-3" />
+                <span>{fm.shortName}</span>
+              </button>
+            )
+          })}
         </div>
       </div>
     </>

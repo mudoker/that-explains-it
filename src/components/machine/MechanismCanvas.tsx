@@ -6,13 +6,15 @@ import { createEmptyMovingPartsState, type MovingPartsState } from "@/lib/three/
 import { computeLiveScaleBar, parseMeters } from "@/lib/three/scale-utils"
 import { stepMechanismAnimation } from "@/lib/three/animator"
 import { StageScaleBar } from "./StageScaleBar"
+import { StageCameraBar, getPresetAngles, type CameraPresetId } from "./StageCameraBar"
+import { PartCalloutOverlay, type HoverCalloutInfo } from "./PartCalloutOverlay"
 
 export interface MechanismCanvasProps {
   machine: MachineDefinition
   viewMode: ViewMode
   inputs: Record<string, number>
   isBroken: boolean
-  failureMode?: FailureMode
+  failureMode?: FailureMode | null
   activeCylinderIndex?: number
   isPaused: boolean
   speedMultiplier: number
@@ -27,6 +29,7 @@ export function MechanismCanvas({
   viewMode,
   inputs,
   isBroken,
+  failureMode = null,
   isPaused,
   speedMultiplier,
   highlightedPartId = null,
@@ -49,17 +52,22 @@ export function MechanismCanvas({
   }, [machine, modelConfig.sceneSpanUnits])
 
   const camAngleRef = React.useRef({ ...modelConfig.camera })
+  const autoRotateRef = React.useRef(false)
+  const [autoRotate, setAutoRotate] = React.useState(false)
+  const [activePreset, setActivePreset] = React.useState<CameraPresetId | null>("iso")
   const dragRef = React.useRef({ active: false, moved: false, x: 0, y: 0 })
-  const [hoverInfo, setHoverInfo] = React.useState<{ partName: string; x: number; y: number } | null>(null)
+  const [hoverInfo, setHoverInfo] = React.useState<HoverCalloutInfo | null>(null)
   const [scaleInfo, setScaleInfo] = React.useState(() =>
     computeLiveScaleBar(baseDist, 36, 720, metersPerSceneUnit, baseDist)
   )
 
+  const effectiveHighlightId = hoverInfo?.partId ?? highlightedPartId
+
   // Latest props in refs for 60fps loop
-  const propsRef = React.useRef({ inputs, isBroken, isPaused, speedMultiplier, highlightedPartId, scrubAngle, onAngleChange })
+  const propsRef = React.useRef({ inputs, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
   React.useEffect(() => {
-    propsRef.current = { inputs, isBroken, isPaused, speedMultiplier, highlightedPartId, scrubAngle, onAngleChange }
-  }, [inputs, isBroken, isPaused, speedMultiplier, highlightedPartId, scrubAngle, onAngleChange])
+    propsRef.current = { inputs, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange }
+  }, [inputs, isBroken, failureMode, isPaused, speedMultiplier, effectiveHighlightId, scrubAngle, onAngleChange])
 
   const syncScaleBar = React.useCallback(() => {
     const h = containerRef.current?.clientHeight || 720
@@ -122,7 +130,7 @@ export function MechanismCanvas({
       animId = requestAnimationFrame(animate)
       const dt = Math.min((now - lastTime) / 1000, 0.1)
       lastTime = now
-      const { inputs: inp, isBroken: broken, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
+      const { inputs: inp, isBroken: broken, failureMode: fm, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
 
       const inputFactor =
         (inp["throttle"] ? inp["throttle"] / 85 : 1) *
@@ -143,7 +151,10 @@ export function MechanismCanvas({
         }
       }
 
-      // Camera spherical orbit
+      // Full 360° spherical orbit + optional turntable auto-rotate
+      if (autoRotateRef.current && !dragRef.current.active) {
+        camAngleRef.current.az = (camAngleRef.current.az + dt * 28) % 360
+      }
       const { az, el, dist } = camAngleRef.current
       const phi = THREE.MathUtils.degToRad(90 - el)
       const theta = THREE.MathUtils.degToRad(az)
@@ -151,19 +162,7 @@ export function MechanismCanvas({
       camera.lookAt(0, 0, 0)
 
       // Mechanical Rotors, Kinematics, Wind Waves, Highlights & Multi-Effect Failure VFX
-      stepMechanismAnimation({
-        scene,
-        parts,
-        dt,
-        now,
-        elapsed,
-        rotSpeed,
-        crankAngle,
-        inputFactor,
-        isBroken: broken,
-        highlightedPartId: hlId,
-      })
-
+      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, failureMode: fm, highlightedPartId: hlId })
       renderer.render(scene, camera)
     }
 
@@ -187,17 +186,19 @@ export function MechanismCanvas({
     }
   }, [machine.id, modelConfig, syncScaleBar])
 
-  // ViewMode transitions (Solid, Cutaway, Exploded, X-Ray)
+  // ViewMode transitions (Solid = complete closed casing, Cutaway = open shells, Exploded, X-Ray)
   React.useEffect(() => {
     const parts = partsRef.current
+    const hasCustomCutaway = parts.cutawayShells.length > 0
+    parts.cutawayShells.forEach((shell) => (shell.visible = viewMode !== "cutaway"))
     parts.explodables.forEach(({ mesh, basePos, explodeDir }) => {
       mesh.position.copy(basePos)
       if (viewMode === "exploded") mesh.position.add(explodeDir)
     })
     parts.materials.forEach((m) => {
-      m.clippingPlanes = viewMode === "cutaway" ? [parts.clippingPlane] : []
+      m.clippingPlanes = viewMode === "cutaway" && !hasCustomCutaway ? [parts.clippingPlane] : []
       m.transparent = viewMode === "xray"
-      m.opacity = viewMode === "xray" ? 0.38 : 1.0
+      m.opacity = viewMode === "xray" ? 0.34 : 1.0
       m.needsUpdate = true
     })
   }, [viewMode, machine.id])
@@ -225,8 +226,9 @@ export function MechanismCanvas({
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragRef.current.moved = true
       dragRef.current.x = e.clientX
       dragRef.current.y = e.clientY
-      camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45) % 360
-      camAngleRef.current.el = Math.max(6, Math.min(82, camAngleRef.current.el - dy * 0.45))
+      camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45 + 360) % 360
+      camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
+      if (activePreset !== null) setActivePreset(null)
       return
     }
     const hitId = raycastPartId(e.clientX, e.clientY)
@@ -234,9 +236,13 @@ export function MechanismCanvas({
       const rect = containerRef.current!.getBoundingClientRect()
       const partObj = machine.parts.find((p) => p.id === hitId)
       setHoverInfo({
+        partId: hitId,
         partName: partObj?.name ?? hitId,
+        role: partObj?.role ?? "Interactive mechanical sub-assembly",
+        material: partObj?.material ?? "Engineered Alloy",
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,
+        containerWidth: rect.width,
       })
     } else if (hoverInfo) {
       setHoverInfo(null)
@@ -252,9 +258,26 @@ export function MechanismCanvas({
     }
   }
 
-  const adjustZoom = (delta: number) => {
-    camAngleRef.current.dist = Math.max(2.4, Math.min(11, camAngleRef.current.dist + delta))
+  const adjustZoom = (factor: number) => {
+    const maxDistance = baseDist * 8
+    camAngleRef.current.dist = Math.max(2.4, Math.min(maxDistance, camAngleRef.current.dist * factor))
     syncScaleBar()
+  }
+
+  const handleSelectPreset = (preset: CameraPresetId) => {
+    const next = getPresetAngles(preset, modelConfig.camera)
+    camAngleRef.current.az = next.az
+    camAngleRef.current.el = next.el
+    autoRotateRef.current = false
+    setAutoRotate(false)
+    setActivePreset(preset)
+  }
+
+  const handleToggleAutoRotate = () => {
+    const next = !autoRotateRef.current
+    autoRotateRef.current = next
+    setAutoRotate(next)
+    if (next) setActivePreset(null)
   }
 
   return (
@@ -264,32 +287,12 @@ export function MechanismCanvas({
       onMouseDown={(e) => (dragRef.current = { active: true, moved: false, x: e.clientX, y: e.clientY })}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={() => {
-        dragRef.current.active = false
-        setHoverInfo(null)
-      }}
-      onWheel={(e) => adjustZoom(e.deltaY * 0.005)}
+      onMouseLeave={() => { dragRef.current.active = false; setHoverInfo(null) }}
+      onWheel={(e) => adjustZoom(Math.exp(e.deltaY * 0.0012))}
     >
-      {/* Direct 3D Hover Micro-Tooltip */}
-      {hoverInfo && (
-        <div
-          className="pointer-events-none absolute z-30 rounded-sm border-[1.5px] border-[#1A202C] bg-[#1A202C] px-2.5 py-1 font-mono text-[10px] font-bold text-[#FAF7F0] shadow-[2px_2px_0_#EC8B53]"
-          style={{ left: `${hoverInfo.x + 14}px`, top: `${hoverInfo.y - 12}px` }}
-        >
-          {hoverInfo.partName} <span className="text-[#EC8B53]">· Click to inspect</span>
-        </div>
-      )}
-
-      {/* Live Calibrated CAD Scale Bar */}
-      <StageScaleBar
-        scaleInfo={scaleInfo}
-        onZoomIn={() => adjustZoom(-0.6)}
-        onZoomOut={() => adjustZoom(0.6)}
-        onResetZoom={() => {
-          camAngleRef.current.dist = baseDist
-          syncScaleBar()
-        }}
-      />
+      <PartCalloutOverlay info={hoverInfo} />
+      <StageCameraBar autoRotate={autoRotate} activePreset={activePreset} onSelectPreset={handleSelectPreset} onToggleAutoRotate={handleToggleAutoRotate} />
+      <StageScaleBar scaleInfo={scaleInfo} onZoomIn={() => adjustZoom(1 / 1.25)} onZoomOut={() => adjustZoom(1.25)} onResetZoom={() => { camAngleRef.current.dist = baseDist; syncScaleBar() }} />
     </div>
   )
 }
