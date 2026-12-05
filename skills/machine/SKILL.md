@@ -197,6 +197,12 @@ The page runs in film mode (`?film=1`): its clock only moves when the recorder s
 
 The page is editorial, not a dashboard: a prompt bar, a serif title with an italic subtitle, one huge number with italic units and a thin bar, one line of supporting numbers, one slider. Write like a good caption: short, concrete, no hype, real units with a space (`338 kN`, `1,750 K`, `4.2 L/min`), thousands separated. Beat captions are a bold sentence and a grey sentence.
 
+## Failure Modes & Modular Sub-Assembly Granularity
+
+- **1-Click Normal / Fault Segmented Bar**: Always include an explicit **`Normal`** mode (which clears all part highlights and restores nominal operation) alongside concise 1-click fault pills (`[● Normal] [⚠ Fault 1] [⚠ Fault 2]`). Never use a dropdown + separate trigger button. Clicking a fault highlights its affected sub-assembly and shifts multi-effect VFX (fire, buoyant charcoal smoke, ballistic sparks, frost/mist, and fractured/tilted parts) directly to that fault's 3D origin.
+- **Sub-Assembly Decomposition Over Simplification**: Never sacrifice mechanical granularity (individual bladed stages, copper U-bend hairpins, coiled valve springs, flange bolts, acoustic chevrons, cross-flow squirrel-cage blades) to fit a `<300` lines/file limit. Split complex machines into dedicated sub-assembly modules (`models/<machine>/{index,part-a,part-b}.ts`) and share reusable VFX/geometry helpers (`fan`, `wire-pipe`, `wind-waves`, `failure-vfx`).
+- **Fluid Airflow & Zero Collisions**: Model airflow with undulating sinusoidal wind-wave ribbons (never stiff capsules/worms) and verify disjoint axial/radial coordinate envelopes in both assembled and Exploded views.
+
 ## What to say when you hand it over
 
 Give the path of the HTML file, the film command, the operating point the solver reaches against the public figure, and anything you simplified. Offer the next machine.

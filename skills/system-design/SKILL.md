@@ -137,3 +137,11 @@ After authoring `<name>.html`, run:
 node kit/inline.mjs <name>.html
 ```
 This embeds `system-kit.js` directly, creating a 100% portable, offline, single-file explainer.
+
+---
+
+## 6. Workbench UX, Formula & Modularity Standards
+
+- **1-Click Normal / Fault Segmented Bar**: Replace any dropdown + trigger button with a single `[● Normal] [⚠ Fault 1] [⚠ Fault 2]` control. `Normal` explicitly clears all part highlights (`highlightedPartId = null`); clicking a fault highlights its affected component and moves multi-effect VFX (fire, smoke, sparks, tilt) to that fault's 3D `origin`.
+- **Active Accent & Live KaTeX**: Use bright warm sandy Claude orange (`#EC8B53` / `#E27A3F`) for all active UI states, and render all formulas with KaTeX plus a live parameter-substituted numeric line (`= <substituted values> = <output>`).
+- **Sub-Assembly Folder Decomposition (`<300 Lines/File`)**: Never simplify 3D geometry to stay under 300 lines/file—split rich assemblies into `models/<id>/{index,part-a,part-b}.ts` with shared reusable components and zero-collision layouts.

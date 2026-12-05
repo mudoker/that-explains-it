@@ -103,3 +103,8 @@ Always ensure the final explainer is portable and zero-dependency:
 node kit/inline.mjs <name>.html
 ```
 This inlines `system-kit.js` into the HTML file so it runs in any browser, offline, or embedded inside an iframe.
+
+## UX & Modularity Standards for Multi-Machine Workbenches
+
+- **1-Click Operating Mode Bar (`[● Normal] [⚠ Fault 1] [⚠ Fault 2]`)**: Never clutter the HUD with a dropdown + trigger button. Normal mode explicitly clears all part highlights (`highlightedPartId = null`), while clicking any fault pill activates its specific multi-effect VFX (`fire`, `smoke`, `sparks`, `frost/mist`, fractured part tilt) at that fault's 3D origin and highlights its affected assembly.
+- **Sub-Assembly Folder Decomposition (`<300 Lines/File`)**: Keep every file under 300 lines without ever sacrificing mechanical detail—decompose complex machines into dedicated sub-assembly folders (`models/<id>/{index,part-a,part-b}.ts`) and share reusable components (`fan`, `wire-pipe`, `wind-waves`, `failure-vfx`).

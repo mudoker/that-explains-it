@@ -143,3 +143,11 @@ Bundle the final page into a zero-dependency HTML file:
 ```bash
 node kit/inline.mjs <name>.html
 ```
+
+---
+
+## 6. Workbench UX, Formula & Modularity Standards
+
+- **1-Click Normal / Fault Segmented Bar**: Replace any dropdown + trigger button with a single `[● Normal] [⚠ Fault 1] [⚠ Fault 2]` control. `Normal` explicitly clears all part highlights (`highlightedPartId = null`); clicking a fault highlights the impacted node/link and shifts multi-effect VFX to that fault's 3D `origin`.
+- **Active Accent & Live KaTeX**: Use bright warm sandy Claude orange (`#EC8B53` / `#E27A3F`) for all active UI states, and render all protocol formulas with KaTeX plus live parameter-substituted numeric evaluation (`= <values> = <output>`).
+- **Sub-Assembly Folder Decomposition (`<300 Lines/File`)**: Never simplify 3D hardware details to stay under 300 lines/file—decompose complex assemblies into `models/<id>/{index,part-a,part-b}.ts` with direct raycast click-to-highlight and zero-collision layouts.

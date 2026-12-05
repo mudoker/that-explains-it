@@ -263,7 +263,7 @@ A thermal, fluid, or aerodynamic system is incomplete without simulating its act
 Every generated workbench MUST pass two strict visual quality gates before being considered complete: **Zero Blank Voids** and **Zero Colliding Overlays**.
 
 ### 7.1 Zero-Blank-Void Policy (Dense Textbook & Dense 3D Stage)
-- **Never Ship Paginated 1-Paragraph Stubs**: Locking a textbook chapter behind tiny single-paragraph steps leaves 60–75% of the right column as empty beige space. Always render a **complete, rich, continuously scrollable engineering chapter** equipped with a compact top Quick-Jump Section Rail (`§1 Principle`, `§2 Flow Plate`, `§3 Derivations`, `§4 Live Lab`, `§5 Failure Mode`):
+- **Never Ship Paginated 1-Paragraph Stubs or Collapsed `<details>` Voids**: Locking a textbook chapter behind tiny single-paragraph steps or hiding Preconditions, Invariants, Caveats, and Origin/Uses inside collapsed `<details>` accordions leaves 60–75% of the viewport as empty beige space. Always render dense, open-by-default engineering/algorithm cards, align left/right column heights cleanly (never force oversized `min-h` on short code blocks), and anchor the lower canvas with an interactive **Live KaTeX Complexity / Parameter Lab** equipped with a compact Quick-Jump Rail (`§1 Principle`, `§2 Flow Plate`, `§3 Derivations`, `§4 Live Lab`, `§5 Failure Mode`):
   - **§1 Architectural Principle + 4-Cell Physical Dimension Grid + Operating Point Callout**.
   - **§2 Embedded Interactive 2D SVG Technical Schematic** (e.g. Turbofan Station-by-Station Gas Path, Refrigeration P-h Loop, Radial 720° Matrix) with clickable cross-reference chips that highlight 3D parts.
   - **§3 Full Governing Equations Stack** in dark-slate math wells (`#1F242D`) with live solved outputs.
@@ -337,3 +337,18 @@ Buttons, KPI chips, and inspection banners MUST NEVER overlap or stack behind ea
 - Mesh materials: 3-tone cel shading using light pastel fills (`--iso-sky`, `--iso-claude-orange`, `--iso-copper`, `--iso-amber`, `--iso-lavender`).
 - Outlines: `EdgesGeometry` with dark charcoal ink line (`#1A202C`) for textbook clarity.
 - Ground shadow: Soft flat taupe shadow on warm paper (`rgba(92, 82, 66, 0.18)`), eliminating dark Blender grids.
+
+---
+
+## 9. 1-Click Normal/Fault Operating Bar & Sub-Assembly Modularity
+
+### 9.1 1-Click Segmented Operating Mode Bar (Never Dropdown + Trigger!)
+- **Forbidden UX**: Never put failure scenarios behind a `<select>` dropdown plus a separate "Fire / Trigger" button. Two-step fault activation adds unnecessary clicks and HUD clutter.
+- **Required UX**: Render a single compact **1-click Segmented Operating Mode Bar** in both the bottom-right Stage HUD and § 1.5 of the manual:
+  `[● Normal] [⚠ Fault 1] [⚠ Fault 2]`
+- **Explicit Normal Mode (Zero Highlight)**: Clicking `Normal` immediately restores nominal physics, stops all fire/smoke/frost/spark VFX, and sets `highlightedPartId = null` so **no part is highlighted** in Normal mode.
+- **Direct Fault Activation**: Clicking any fault pill immediately activates that specific failure mode, highlights its `affectedPartId` in pulsing Claude orange, and moves the multi-effect VFX epicenter (`smoke`, `fire`, `sparks`, `frost/mist`, `brokenTiltParts`) directly to that fault's 3D `origin`.
+
+### 9.2 Ultra-Granular Sub-Assembly Decomposition (`<300 Lines/File` Without Compromising Detail)
+- **Strict Modularity**: Keep every source file cleanly under `300` lines, with reusable 3D components (`fan.ts`, `wire-pipe.ts`, `wind-waves.ts`, `failure-vfx.ts`), dedicated per-engine pages, and strict disjoint coordinate planes / collision-free explode vectors.
+- **Never Sacrifice Detail for Line Count**: When a mechanical model requires museum-grade CAD detail (fastener studs, U-bend copper hairpins, coiled valve springs, bladed compressor/turbine stages, louver slats, inverter heatsinks, chevrons), decompose the model into a **sub-assembly folder** (`src/models/<machine-id>/index.ts`, `<sub-assembly-a>.ts`, `<sub-assembly-b>.ts`) instead of simplifying geometry. Every sub-assembly file stays `<260` lines while total scene granularity scales effortlessly.

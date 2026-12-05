@@ -153,3 +153,15 @@ Bundle the final page into a zero-dependency HTML file:
 ```bash
 node kit/inline.mjs <name>.html
 ```
+
+---
+
+## 6. Workbench UX, Formula & Modularity Standards
+
+- **1-Click Normal / Fault Segmented Bar**: Replace any dropdown + trigger button with a single `[● Normal] [⚠ Fault 1] [⚠ Fault 2]` control. `Normal` explicitly clears all part highlights (`highlightedPartId = null`); clicking a fault highlights its affected structure and moves multi-effect VFX to that fault's 3D `origin`.
+- **Active Accent & Live KaTeX**: Use bright warm sandy Claude orange (`#EC8B53` / `#E27A3F`) for all active UI states, and render all complexity/invariant equations with KaTeX plus live parameter-substituted numeric evaluation (`= <values> = <output>`).
+- **Sub-Assembly Folder Decomposition (`<300 Lines/File`)**: Never simplify 3D workbench details (corner bolts, rails, pointer carriages, index collars) to stay under 300 lines/file—split complex models into `models/<id>/{index,part-a,part-b}.ts` with direct raycast click-to-highlight and zero collisions.
+- **Zero-Void Algorithm Page Density (Never Hide Content in Collapsed `<details>`!)**:
+  - Never collapse Preconditions, Loop Invariants, Caveats, or Historical Origin/Uses into closed `<details>` accordions that leave 60–75% of the sidebar or page bottom blank. Render all 4 pedagogical cards open by default.
+  - Never apply oversized fixed `min-h` (e.g. `min-h-[680px]`) on short code blocks that create vertical voids beside the visualization. Stack the **Trace Visual + Step Dots + Full Explanation + Live Data Structure Board** in the left column flush alongside the **Synchronized Multi-Language Code** on the right.
+  - Always include **Auto-Play (`Play/Pause`) + Speed (`0.5× / 1× / 2×`)** step controls AND a full-width **Interactive KaTeX Complexity Scaling Lab** (with an `N` input-size slider, live parameter-substituted operation count, and 1-click `[● Normal] [⚠ Break Precondition]` stress toggle).
