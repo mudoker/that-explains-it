@@ -17,6 +17,7 @@ import { DashboardPage } from "@/components/dashboard/DashboardPage"
 import { DevelopmentPage } from "@/components/development/DevelopmentPage"
 import { MachinePageRouter } from "@/pages/machines/index.tsx"
 import { DsaPage } from "@/components/machine/DsaPage"
+import { CryptoPage } from "@/components/machine/CryptoPage"
 import { SettingsPage } from "@/components/settings/SettingsPage"
 import { CommandPalette } from "@/components/modals/CommandPalette"
 import {
@@ -340,6 +341,13 @@ export function App() {
                 {effectiveView === "mechanism" && activeMachine ? (
                   activeMachine.id.startsWith("dsa-") ? (
                     <DsaPage
+                      key={activeMachine.id}
+                      machine={activeMachine}
+                      machines={machines}
+                      onSelectMachine={handleSelectMachine}
+                    />
+                  ) : activeMachine.id.startsWith("crypto-") ? (
+                    <CryptoPage
                       key={activeMachine.id}
                       machine={activeMachine}
                       machines={machines}

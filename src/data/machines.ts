@@ -1,5 +1,6 @@
 import type { MachineDefinition } from "@/types/machine"
 import { DSA_MACHINES } from "@/data/algorithms"
+import { CRYPTO_MACHINES } from "@/data/crypto"
 import { CONSUMER_MACHINES } from "@/data/machines-consumer"
 import { SMART_HOME_MACHINES } from "@/data/machines-smart-home"
 import { FEATURED_MACHINES } from "@/data/machines-featured"
@@ -372,4 +373,5 @@ export const MACHINES: MachineDefinition[] = [
   ...SMART_HOME_MACHINES,
   ...FEATURED_MACHINES,
   ...DSA_MACHINES,
+  ...CRYPTO_MACHINES,
 ]
