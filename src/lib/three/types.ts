@@ -11,6 +11,14 @@ export interface WindWaveStrip {
   texture: THREE.CanvasTexture
 }
 
+export interface SoundWaveRing {
+  mesh: THREE.Mesh
+  phase: number
+  speed: number
+  maxDist: number
+  maxScale: number
+}
+
 export interface FailureParticle {
   mesh: THREE.Sprite
   origin: THREE.Vector3
@@ -26,6 +34,7 @@ export interface MovingPartsState {
   rotorsY: THREE.Object3D[]
   rotorsX: THREE.Object3D[]
   contraRotorsZ: THREE.Object3D[]
+  orbitingUprightZ: THREE.Object3D[]
   camRingsZ: THREE.Object3D[]
   pistons: { mesh: THREE.Object3D; angleOffset: number; basePos: THREE.Vector3; cylIdx: number }[]
   rockerArms: {
@@ -39,6 +48,7 @@ export interface MovingPartsState {
   combustionKernels: { mesh: THREE.Mesh; cylIdx: number }[]
   flameRings: THREE.Mesh[]
   windWaves: WindWaveStrip[]
+  soundWaves: SoundWaveRing[]
   droplets: { mesh: THREE.Mesh; basePos: THREE.Vector3; fallDist: number; phase: number }[]
   algoBars: { mesh: THREE.Mesh; baseH: number; idx: number }[]
   algoPointers: { mesh: THREE.Object3D; baseX: number; role: "pivot" | "left" | "right" }[]
@@ -61,6 +71,7 @@ export function createEmptyMovingPartsState(): MovingPartsState {
     rotorsY: [],
     rotorsX: [],
     contraRotorsZ: [],
+    orbitingUprightZ: [],
     camRingsZ: [],
     pistons: [],
     rockerArms: [],
@@ -68,6 +79,7 @@ export function createEmptyMovingPartsState(): MovingPartsState {
     combustionKernels: [],
     flameRings: [],
     windWaves: [],
+    soundWaves: [],
     droplets: [],
     algoBars: [],
     algoPointers: [],

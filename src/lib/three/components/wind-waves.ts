@@ -77,6 +77,7 @@ export function buildFluidWindWaves(
   const dir = (opts.direction ?? new THREE.Vector3(0, 0, -1)).clone().normalize()
 
   const flowGroup = new THREE.Group()
+  flowGroup.userData.frameEffect = true
   flowGroup.position.copy(opts.origin)
   flowGroup.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir)
   parent.add(flowGroup)

@@ -23,10 +23,10 @@ export interface LigneClairePalette {
 }
 
 export function createLigneClairePalette(partsState: MovingPartsState): LigneClairePalette {
-  const make = (hex: number, doubleSided = false) => {
+  const make = (hex: number) => {
     const mat = new THREE.MeshLambertMaterial({
       color: hex,
-      side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
+      side: THREE.DoubleSide,
     })
     partsState.materials.push(mat)
     return mat
@@ -41,8 +41,8 @@ export function createLigneClairePalette(partsState: MovingPartsState): LigneCla
     terracotta: make(0xdf6347),
     lavender: make(0xd6c4ee),
     sage: make(0xb8dfb0),
-    cream: make(0xeae3d4, true),
-    whiteShell: make(0xf7f4ec, true),
+    cream: make(0xeae3d4),
+    whiteShell: make(0xf7f4ec),
     slate: make(0x6b7485),
     darkInk: make(0x1a202c),
     teal: make(0x0f827d),

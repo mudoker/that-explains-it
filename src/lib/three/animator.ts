@@ -2,6 +2,7 @@ import * as THREE from "three"
 import type { FailureMode } from "@/types/machine"
 import type { MovingPartsState } from "./types"
 import { updateFluidWindWaves } from "./components/wind-waves"
+import { updateAcousticSoundWaves } from "./components/sound-waves"
 import { updateFailureVfx } from "./components/failure-vfx"
 
 export interface AnimationTickParams {
@@ -35,6 +36,7 @@ export function stepMechanismAnimation({
   parts.rotorsX.forEach((r) => (r.rotation.x = -rotSpeed * 1.4))
   parts.rotorsY.forEach((r) => (r.rotation.y = -rotSpeed))
   parts.contraRotorsZ.forEach((r) => (r.rotation.z = rotSpeed * 1.65))
+  parts.orbitingUprightZ.forEach((o) => (o.rotation.z = rotSpeed))
   parts.camRingsZ.forEach((c) => (c.rotation.z = rotSpeed * 0.125))
 
   parts.pistons.forEach((p) => {
@@ -73,6 +75,7 @@ export function stepMechanismAnimation({
     ring.scale.set(1, 1, 0.92 + 0.14 * Math.sin(now * 0.02))
   })
   updateFluidWindWaves(parts.windWaves, elapsed, inputFactor, !isBroken)
+  updateAcousticSoundWaves(parts.soundWaves, elapsed, inputFactor, !isBroken)
   parts.droplets.forEach((d) => {
     d.mesh.visible = !isBroken
     d.mesh.position.y = d.basePos.y - ((elapsed * 0.65 + d.phase) % 1) * d.fallDist
