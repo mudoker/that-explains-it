@@ -12,6 +12,7 @@ import {
   Network,
   Plane,
   Router,
+  Speaker,
   Thermometer,
   Watch,
   type LucideIcon,
@@ -22,6 +23,7 @@ import type { MachineCategory } from "@/types/machine"
 export const CATEGORY_ICONS: Record<MachineCategory, LucideIcon> = {
   Aerospace: Plane,
   "HVAC / Thermal": Thermometer,
+  "Consumer Tech": Speaker,
   Horology: Watch,
   Biomedical: HeartPulse,
   Automotive: Car,

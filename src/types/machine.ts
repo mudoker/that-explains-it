@@ -1,6 +1,7 @@
 export type MachineCategory =
   | "Aerospace"
   | "HVAC / Thermal"
+  | "Consumer Tech"
   | "Algorithms"
   | "Horology"
   | "Biomedical"
