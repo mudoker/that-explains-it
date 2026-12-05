@@ -11,7 +11,6 @@ import {
   GitFork,
   Sparkles,
   Terminal,
-  Wrench,
   Layers,
 } from "lucide-react"
 import {
@@ -105,16 +104,6 @@ export function CommandPalette({
           >
             <GitFork className="mr-2 size-4" />
             <span>Dashboard · Domain Maps</span>
-          </CommandItem>
-
-          <CommandItem
-            onSelect={() => {
-              onNavigateDashboardSection("directory")
-              onOpenChange(false)
-            }}
-          >
-            <Wrench className="mr-2 size-4" />
-            <span>Dashboard · Simulation Directory</span>
           </CommandItem>
         </CommandGroup>
 

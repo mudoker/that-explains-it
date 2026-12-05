@@ -6,11 +6,9 @@ import {
   Search,
   BarChart3,
   GitCommitHorizontal,
-  GitFork,
   Sparkles,
   ChevronsUpDown,
   Terminal,
-  Wrench,
   Layers,
 } from "lucide-react"
 import {
@@ -51,7 +49,7 @@ export type NavView =
   | "not-found"
   | "network-error"
 
-export type DashboardSectionId = "summary" | "charts" | "diagrams" | "directory"
+export type DashboardSectionId = "summary" | "charts" | "diagrams"
 export type DevelopmentSectionId = "summary" | "charts" | "architecture" | "commits"
 
 interface AppSidebarProps {
@@ -66,17 +64,6 @@ interface AppSidebarProps {
   onSelectMachine: (machine: MachineDefinition) => void
   onOpenCommand: () => void
 }
-
-const DASHBOARD_SECTIONS: {
-  id: DashboardSectionId
-  label: string
-  icon: React.ElementType
-}[] = [
-  { id: "summary", label: "Platform Overview", icon: Sparkles },
-  { id: "charts", label: "Catalog Analytics", icon: BarChart3 },
-  { id: "diagrams", label: "Domain Maps", icon: GitFork },
-  { id: "directory", label: "Simulation Directory", icon: Wrench },
-]
 
 const DEVELOPMENT_SECTIONS: {
   id: DevelopmentSectionId
@@ -93,8 +80,6 @@ export function AppSidebar({
   machines,
   currentView,
   onNavigate,
-  activeDashboardSection,
-  onNavigateDashboardSection,
   activeDevelopmentSection,
   onNavigateDevelopmentSection,
   activeMachine,
@@ -102,7 +87,6 @@ export function AppSidebar({
   onOpenCommand,
 }: AppSidebarProps) {
   const { state, setOpen } = useSidebar()
-  const [dashboardGroupOpen, setDashboardGroupOpen] = React.useState(true)
   const [devGroupOpen, setDevGroupOpen] = React.useState(false)
   const [collapsedDomains, setCollapsedDomains] = React.useState<
     Record<string, boolean>
@@ -179,64 +163,19 @@ export function AppSidebar({
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <Collapsible
-                open={dashboardGroupOpen}
-                onOpenChange={setDashboardGroupOpen}
-                className="group/collapsible"
-              >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      isActive={currentView === "dashboard"}
-                      onClick={() => {
-                        playMechanicalClick()
-                        onNavigate("dashboard")
-                        if (state === "collapsed") {
-                          setOpen(true)
-                        }
-                      }}
-                      tooltip="Dashboard Overview"
-                    >
-                      <LayoutDashboard className="size-4 shrink-0" />
-                      <span className="font-medium">Dashboard</span>
-                      <ChevronRight className="ml-auto size-3.5 text-sidebar-foreground/50 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {DASHBOARD_SECTIONS.map((section) => {
-                        const SectionIcon = section.icon
-                        const isSectionActive =
-                          currentView === "dashboard" &&
-                          activeDashboardSection === section.id
-
-                        return (
-                          <SidebarMenuSubItem key={section.id}>
-                            <SidebarMenuSubButton
-                              asChild
-                              size="sm"
-                              isActive={isSectionActive}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  playMechanicalClick()
-                                  onNavigateDashboardSection(section.id)
-                                }}
-                                className="w-full cursor-pointer text-left"
-                              >
-                                <SectionIcon className="size-3.5 shrink-0 opacity-75" />
-                                <span className="truncate">{section.label}</span>
-                              </button>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        )
-                      })}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={currentView === "dashboard"}
+                  onClick={() => {
+                    playMechanicalClick()
+                    onNavigate("dashboard")
+                  }}
+                  tooltip="Dashboard"
+                >
+                  <LayoutDashboard className="size-4 shrink-0" />
+                  <span className="font-medium">Dashboard</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

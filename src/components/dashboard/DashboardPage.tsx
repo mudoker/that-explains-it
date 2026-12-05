@@ -24,6 +24,8 @@ import {
 } from "recharts"
 import { groupMachinesByDomain } from "@/data/domains"
 import { getCategoryIcon } from "@/data/category-icons"
+import { computeDashboardMetrics } from "@/data/dashboard-metrics"
+import { KpiSparkline } from "@/components/dashboard/KpiSparkline"
 import type { MachineDefinition } from "@/types/machine"
 import {
   Card,
@@ -42,7 +44,6 @@ import {
 } from "@/components/ui/chart"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import { WebsiteDiagrams } from "./SystemDiagrams"
 import { playMechanicalClick } from "@/lib/audio"
@@ -102,43 +103,17 @@ export function DashboardPage({
   onSelectMachine,
   onOpenCommand,
 }: DashboardPageProps) {
-  const [domainFilter, setDomainFilter] = React.useState<string>("all")
-  const [directorySearch, setDirectorySearch] = React.useState("")
-
   // Dynamically derive domain groups directly from the live machines catalog
   const domains = React.useMemo(
     () => groupMachinesByDomain(machines),
     [machines]
   )
 
-  // Keep filter valid automatically if an entire domain is removed
-  const effectiveDomainFilter = React.useMemo(() => {
-    if (domainFilter === "all") return "all"
-    return domains.some((d) => d.id === domainFilter) ? domainFilter : "all"
-  }, [domainFilter, domains])
-
-  // Website catalog summary metrics (recomputed live on any addition/edit/deletion)
-  const siteStats = React.useMemo(() => {
-    const totalParts = machines.reduce((sum, m) => sum + m.parts.length, 0)
-    const totalEquations = machines.reduce(
-      (sum, m) => sum + m.equations.length,
-      0
-    )
-    const totalControls = machines.reduce((sum, m) => sum + m.inputs.length, 0)
-    const totalComponentInstances = machines.reduce(
-      (sum, m) => sum + m.parts.reduce((acc, p) => acc + p.count, 0),
-      0
-    )
-
-    return {
-      totalModels: machines.length,
-      totalParts,
-      totalEquations,
-      totalControls,
-      totalComponentInstances,
-      domainCount: domains.length,
-    }
-  }, [machines, domains.length])
+  // Centralized website catalog metrics & KPI sparkline data (single source of truth)
+  const { siteStats, kpiSparklines } = React.useMemo(
+    () => computeDashboardMetrics(machines, domains),
+    [machines, domains]
+  )
 
   // Domain distribution series for Donut chart & coverage bars
   const domainSeries = React.useMemo(() => {
@@ -169,24 +144,6 @@ export function DashboardPage({
       inputs: m.inputs.length,
     }))
   }, [machines])
-
-  // Filtered directory models
-  const filteredMachines = React.useMemo(() => {
-    const q = directorySearch.trim().toLowerCase()
-    const activeDomain = domains.find((d) => d.id === effectiveDomainFilter)
-
-    const source = activeDomain ? activeDomain.machines : machines
-    if (!q) return source
-
-    return source.filter(
-      (m) =>
-        m.name.toLowerCase().includes(q) ||
-        m.shortName.toLowerCase().includes(q) ||
-        m.category.toLowerCase().includes(q) ||
-        m.tagline.toLowerCase().includes(q) ||
-        m.breakScenario.title.toLowerCase().includes(q)
-    )
-  }, [machines, domains, effectiveDomainFilter, directorySearch])
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
@@ -259,16 +216,19 @@ export function DashboardPage({
 
         {/* Website KPI Grid */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <Card className="gap-1.5 border-border/80 py-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
               <CardTitle className="text-xs font-medium text-muted-foreground">
                 Interactive 3D Models
               </CardTitle>
               <Box className="size-4 text-amber-500" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                {siteStats.totalModels}
+            <CardContent className="pt-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-2xl font-bold tabular-nums">
+                  {siteStats.totalModels}
+                </div>
+                <KpiSparkline values={kpiSparklines.modelsCumulative} color="#f59e0b" label="Interactive models" />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 Across{" "}
@@ -281,16 +241,19 @@ export function DashboardPage({
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <Card className="gap-1.5 border-border/80 py-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
               <CardTitle className="text-xs font-medium text-muted-foreground">
                 Modeled Sub-Assemblies
               </CardTitle>
               <Wrench className="size-4 text-sky-500" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                {siteStats.totalParts}
+            <CardContent className="pt-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-2xl font-bold tabular-nums">
+                  {siteStats.totalParts}
+                </div>
+                <KpiSparkline values={kpiSparklines.partsCumulative} color="#0ea5e9" label="Modeled sub-assemblies" />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 <span className="font-mono text-foreground">
@@ -301,16 +264,19 @@ export function DashboardPage({
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <Card className="gap-1.5 border-border/80 py-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
               <CardTitle className="text-xs font-medium text-muted-foreground">
                 Governing Equations
               </CardTitle>
               <Cpu className="size-4 text-emerald-500" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                {siteStats.totalEquations}
+            <CardContent className="pt-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-2xl font-bold tabular-nums">
+                  {siteStats.totalEquations}
+                </div>
+                <KpiSparkline values={kpiSparklines.equationsCumulative} color="#10b981" label="Governing equations" />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 <span className="font-mono text-foreground">
@@ -321,19 +287,22 @@ export function DashboardPage({
             </CardContent>
           </Card>
 
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <Card className="gap-1.5 border-border/80 py-4">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
               <CardTitle className="text-xs font-medium text-muted-foreground">
                 Inspection &amp; Fault Labs
               </CardTitle>
               <Layers className="size-4 text-violet-500" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                4{" "}
-                <span className="text-sm font-normal text-muted-foreground">
-                  modes
-                </span>
+            <CardContent className="pt-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="text-2xl font-bold tabular-nums">
+                  4{" "}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    modes
+                  </span>
+                </div>
+                <KpiSparkline values={kpiSparklines.faultDepthPerModel} color="#8b5cf6" label="Inspection and fault labs" />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 Solid · Cutaway · Exploded · X-Ray + Chaos
@@ -510,24 +479,27 @@ export function DashboardPage({
             ) : (
               <ChartContainer
                 config={complexityChartConfig}
-                className="aspect-auto h-[250px] w-full"
+                className="aspect-auto h-[320px] w-full"
               >
                 <BarChart
                   data={mechanismProfileSeries}
-                  margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
+                  margin={{ top: 8, right: 16, left: 0, bottom: 12 }}
                 >
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
                   <XAxis
                     dataKey="name"
                     tickLine={false}
                     axisLine={false}
-                    tickMargin={8}
                     interval={0}
-                    tick={{ fontSize: 11 }}
+                    angle={-38}
+                    textAnchor="end"
+                    height={88}
+                    dy={4}
+                    tick={{ fontSize: 10 }}
                   />
                   <YAxis tickLine={false} axisLine={false} width={28} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
+                  <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pb-2" />} />
                   <Bar
                     dataKey="parts"
                     fill="var(--color-parts)"
@@ -630,157 +602,6 @@ export function DashboardPage({
           machines={machines}
           onSelectMachine={onSelectMachine}
         />
-      </section>
-
-      {/* =====================================================================
-          SECTION 4: COMPLETE SIMULATION DIRECTORY & SPECS
-          ===================================================================== */}
-      <section
-        id="dashboard-section-directory"
-        className="scroll-mt-20"
-        aria-label="Simulation Directory"
-      >
-        <Card className="border-border/80">
-          <CardHeader className="flex flex-col gap-3 pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <Wrench className="size-4 text-primary" />
-                <span>Simulation Directory &amp; Specifications</span>
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Browse every active simulation with its scale, hero telemetry metric, and stress-test scenario.
-              </CardDescription>
-            </div>
-
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={directorySearch}
-                onChange={(e) => setDirectorySearch(e.target.value)}
-                placeholder="Search models, physics, faults…"
-                className="h-8 pl-8 text-xs"
-              />
-            </div>
-          </CardHeader>
-
-          <CardContent className="space-y-4 pt-0">
-            <div className="flex flex-wrap [flex-wrap:balance] items-center gap-1.5">
-              <Button
-                type="button"
-                size="sm"
-                variant={effectiveDomainFilter === "all" ? "default" : "outline"}
-                className="h-7 px-2.5 text-xs"
-                onClick={() => setDomainFilter("all")}
-              >
-                All ({machines.length})
-              </Button>
-              {domains.map((domain) => (
-                <Button
-                  key={domain.id}
-                  type="button"
-                  size="sm"
-                  variant={
-                    effectiveDomainFilter === domain.id ? "default" : "outline"
-                  }
-                  className="h-7 px-2.5 text-xs"
-                  onClick={() => setDomainFilter(domain.id)}
-                >
-                  {domain.label} ({domain.machines.length})
-                </Button>
-              ))}
-            </div>
-
-            <div className="overflow-x-auto rounded-lg border border-border/70">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-muted/50 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                  <tr className="border-b border-border/70">
-                    <th scope="col" className="px-3 py-2.5 font-medium">
-                      Simulation
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">
-                      Category
-                    </th>
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 font-medium md:table-cell"
-                    >
-                      Hero Metric
-                    </th>
-                    <th
-                      scope="col"
-                      className="hidden px-3 py-2.5 font-medium lg:table-cell"
-                    >
-                      Stress / Chaos Scenario
-                    </th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">
-                      Action
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {filteredMachines.map((machine) => {
-                    const CategoryIcon = getCategoryIcon(machine.category)
-                    return <tr
-                      key={machine.id}
-                      className="transition-colors hover:bg-muted/35"
-                    >
-                      <td className="min-w-[210px] px-3 py-2.5">
-                        <div className="font-semibold text-foreground">
-                          {machine.name}
-                        </div>
-                        <div className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
-                          {machine.tagline}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2.5">
-                        <Badge variant="secondary" className="gap-1.5 font-mono text-[10px]">
-                          <CategoryIcon className="size-3" aria-hidden="true" />
-                          {machine.category}
-                        </Badge>
-                      </td>
-                      <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono text-[11px] md:table-cell">
-                        <span className="font-semibold text-foreground">
-                          {machine.heroMetric.initial} {machine.heroMetric.unit}
-                        </span>
-                        <span className="ml-1.5 text-muted-foreground">
-                          ({machine.heroMetric.label})
-                        </span>
-                      </td>
-                      <td className="hidden max-w-[240px] truncate px-3 py-2.5 text-[11px] text-muted-foreground lg:table-cell">
-                        {machine.breakScenario.title}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 text-right">
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          onClick={() => {
-                            playMechanicalClick()
-                            onSelectMachine(machine)
-                          }}
-                          className="cursor-pointer gap-1 font-mono text-[11px]"
-                        >
-                          <span>Launch</span>
-                          <ArrowUpRight className="size-3" />
-                        </Button>
-                      </td>
-                    </tr>
-                  })}
-                  {filteredMachines.length === 0 && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="px-4 py-8 text-center text-xs text-muted-foreground"
-                      >
-                        No simulations matched your filter.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </CardContent>
-        </Card>
       </section>
     </div>
   )
