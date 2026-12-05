@@ -23,6 +23,19 @@ export const DSA_MACHINES: MachineDefinition[] = DSA_LESSONS.map((lesson) => ({
     consequence: lesson.preconditions[0] ?? "The algorithm's assumptions are not met.",
     solverImpact: "The guarantee may fail or the result may be incorrect.",
   },
+  failureModes: [
+    {
+      id: `${lesson.id}-precondition`,
+      title: "Precondition Violation",
+      shortName: "Bad Precond",
+      cause: lesson.preconditions[0] ?? "Input violates required algorithm precondition.",
+      consequence: lesson.caveats[0] ?? "Correctness or optimality guarantee breaks down.",
+      solverImpact: "Complexity degrades or output path/order becomes non-optimal.",
+      affectedPartId: `${lesson.id}-use-0`,
+      effect: "mechanical",
+      origin: [0, 0.3, 0],
+    },
+  ],
   heroMetric: {
     label: "Trace Steps", unit: "steps", max: lesson.trace.length, initial: lesson.trace.length,
     compute: () => ({ value: lesson.trace.length, formatted: String(lesson.trace.length), state: "Guided Trace", subText: lesson.family }),
