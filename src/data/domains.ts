@@ -77,6 +77,13 @@ const DOMAIN_PRESETS: DomainPreset[] = [
     accentClass: "text-orange-500",
     categories: ["Algorithms"],
   },
+  {
+    id: "cryptography",
+    label: "Cryptography & Web3",
+    color: "#d97706",
+    accentClass: "text-amber-600",
+    categories: ["Cryptography"],
+  },
 ]
 
 const FALLBACK_COLORS = [

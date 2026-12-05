@@ -10,10 +10,12 @@ import {
   Fan,
   Flame,
   HeartPulse,
+  LockKeyhole,
   Monitor,
   Network,
   Plane,
   Router,
+  ShieldCheck,
   Speaker,
   Thermometer,
   Watch,
@@ -40,6 +42,7 @@ export const CATEGORY_ICONS: Record<MachineCategory, LucideIcon> = {
   "Distributed Systems": Network,
   Networking: Router,
   Algorithms: Binary,
+  Cryptography: ShieldCheck,
 }
 
 /** One icon per domain group (sidebar folders, domain maps). */
@@ -52,6 +55,7 @@ export const DOMAIN_ICONS: Record<string, LucideIcon> = {
   biomedical: Activity,
   "ai-systems": Cpu,
   dsa: Binary,
+  cryptography: LockKeyhole,
 }
 
 export function getCategoryIcon(category: string): LucideIcon {

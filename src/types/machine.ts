@@ -14,6 +14,7 @@ export type MachineCategory =
   | "Deep Learning"
   | "Distributed Systems"
   | "Networking"
+  | "Cryptography"
 
 export type ExplainerDomain =
   | "all"
@@ -23,6 +24,7 @@ export type ExplainerDomain =
   | "networks"
   | "dsa"
   | "cloud"
+  | "crypto"
 
 export type ViewMode = "solid" | "cutaway" | "xray"
 export type AssemblyMode = "assembled" | "exploded"
