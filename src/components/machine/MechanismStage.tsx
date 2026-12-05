@@ -20,7 +20,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("solid")
   const [isPaused, setIsPaused] = React.useState(false)
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
-  const [isBroken, setIsBroken] = React.useState(false)
+  const [activeFailureId, setActiveFailureId] = React.useState<string | null>(null)
   const [activeTab, setActiveTab] = React.useState<"folio" | "plates" | "quiz" | "sandbox" | "specs">("folio")
 
   const defaultInputs = React.useMemo(() => {
@@ -36,15 +36,31 @@ export function MechanismStage({ machine }: MechanismStageProps) {
   const [quizAnswers, setQuizAnswers] = React.useState<Record<number, number>>({})
   const [quizSubmitted, setQuizSubmitted] = React.useState(false)
 
+  const isBroken = activeFailureId !== null
+  const activeFailure = React.useMemo(
+    () => machine.failureModes?.find((f) => f.id === activeFailureId) ?? null,
+    [machine.failureModes, activeFailureId]
+  )
+
   const metricResult = machine.heroMetric.compute(inputs, isBroken)
   const activeQuiz = React.useMemo(() => getMachineQuiz(machine), [machine])
   const cycleDegree = (((scrubAngle !== null ? scrubAngle : liveCrankAngle) % 720) + 720) % 720
 
-  const handleToggleBroken = () => {
-    const next = !isBroken
-    setIsBroken(next)
-    toast.warning(next ? `Failure Active: ${machine.breakScenario.title}` : "Nominal Operating Envelope Restored", {
-      description: next ? machine.breakScenario.consequence : "All assemblies and thermal limits stabilized.",
+  const handleSelectFailure = (failureId: string | null) => {
+    setActiveFailureId(failureId)
+    if (failureId === null) {
+      setHighlightedPartId(null)
+      toast.success("Normal Operating Mode", {
+        description: "Nominal envelope restored — all part highlights and faults cleared.",
+      })
+      return
+    }
+    const fm = machine.failureModes?.find((f) => f.id === failureId)
+    if (fm?.affectedPartId) {
+      setHighlightedPartId(fm.affectedPartId)
+    }
+    toast.warning(`Fault Active: ${fm?.title ?? machine.breakScenario.title}`, {
+      description: fm?.consequence ?? machine.breakScenario.consequence,
     })
   }
 
@@ -120,7 +136,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
             viewMode={viewMode}
             isPaused={isPaused}
             speedMultiplier={speedMultiplier}
-            isBroken={isBroken}
+            activeFailureId={activeFailureId}
             scrubAngle={scrubAngle}
             cycleDegree={cycleDegree}
             highlightedPartId={highlightedPartId}
@@ -132,7 +148,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
             }}
             onSpeedChange={setSpeedMultiplier}
             onClearScrub={() => setScrubAngle(null)}
-            onToggleBroken={handleToggleBroken}
+            onSelectFailure={handleSelectFailure}
             onClearHighlight={() => setHighlightedPartId(null)}
           />
 
@@ -142,6 +158,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
               viewMode={viewMode}
               inputs={inputs}
               isBroken={isBroken}
+              failureMode={activeFailure}
               isPaused={isPaused}
               speedMultiplier={speedMultiplier}
               highlightedPartId={highlightedPartId}
@@ -162,6 +179,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
                 machine={machine}
                 inputs={inputs}
                 isBroken={isBroken}
+                activeFailureId={activeFailureId}
                 cycleDegree={cycleDegree}
                 highlightedPartId={highlightedPartId}
                 metricResult={metricResult}
@@ -171,7 +189,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
                   setIsPaused(true)
                   setScrubAngle(deg)
                 }}
-                onToggleBroken={handleToggleBroken}
+                onSelectFailure={handleSelectFailure}
                 onOpenTab={(tab) => setActiveTab(tab)}
               />
             ) : (
