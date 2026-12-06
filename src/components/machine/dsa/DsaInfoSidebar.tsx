@@ -27,41 +27,41 @@ export function DsaInfoSidebar({
   return (
     <aside className="flex flex-col gap-3">
       {/* § 1.1 Complexity Bounds */}
-      <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-3.5 shadow-[2px_2px_0_#1A202C]">
+      <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5 shadow-[2px_2px_0_var(--ink-primary)]">
         <div className="mb-2 flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase">
-            <Clock3 className="size-4 text-[#D96D36]" />
+            <Clock3 className="size-4 text-[var(--iso-claude-orange-hover)]" />
             Complexity
           </span>
-          <span className="rounded-xs border border-[#1A202C] bg-[#FDF0E6] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#D96D36]">
+          <span className="rounded-xs border border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)]">
             {lesson.family}
           </span>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-sm border border-[#E4D7C5] bg-[#FAF7F0] p-2">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-stage)] p-2">
             <span className="text-[10px] font-mono uppercase text-stone-500">Time</span>
-            <p className="mt-0.5 font-mono text-xs font-bold text-[#1A202C]">{lesson.time}</p>
+            <p className="mt-0.5 font-mono text-xs font-bold text-[var(--ink-primary)]">{lesson.time}</p>
           </div>
-          <div className="rounded-sm border border-[#E4D7C5] bg-[#FAF7F0] p-2">
+          <div className="rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-stage)] p-2">
             <span className="text-[10px] font-mono uppercase text-stone-500">Space</span>
-            <p className="mt-0.5 font-mono text-xs font-bold text-[#1A202C]">{lesson.space}</p>
+            <p className="mt-0.5 font-mono text-xs font-bold text-[var(--ink-primary)]">{lesson.space}</p>
           </div>
         </div>
       </section>
 
       {/* § 1.2 Preconditions & Loop Invariant (Always Open!) */}
-      <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-3.5 shadow-[2px_2px_0_#1A202C]">
-        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#1A202C]">
-          <ShieldCheck className="size-4 text-[#D96D36]" />
+      <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5 shadow-[2px_2px_0_var(--ink-primary)]">
+        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--ink-primary)]">
+          <ShieldCheck className="size-4 text-[var(--iso-claude-orange-hover)]" />
           Preconditions & Invariant
         </h3>
-        <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-slate-700">
+        <ul className="list-disc space-y-1.5 pl-4 text-xs leading-5 text-[var(--ink-secondary)]">
           {lesson.preconditions.map((text) => (
             <li key={text}>{text}</li>
           ))}
         </ul>
-        <div className="mt-2.5 rounded-sm border border-[#EC8B53] bg-[#FDF0E6] p-2.5 text-xs leading-5 text-[#1A202C]">
-          <strong className="font-mono text-[10px] uppercase tracking-wide text-[#D96D36] block mb-0.5">
+        <div className="mt-2.5 rounded-sm border border-[var(--iso-claude-orange)] bg-[var(--tint-sand-orange)] p-2.5 text-xs leading-5 text-[var(--ink-primary)]">
+          <strong className="font-mono text-[10px] uppercase tracking-wide text-[var(--iso-claude-orange-hover)] block mb-0.5">
             Loop Invariant
           </strong>
           {lesson.invariant}
@@ -69,12 +69,12 @@ export function DsaInfoSidebar({
       </section>
 
       {/* § 1.3 Caveats & Edge Cases (Always Open!) */}
-      <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-3.5 shadow-[2px_2px_0_#1A202C]">
-        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#1A202C]">
-          <AlertTriangle className="size-4 text-[#D96D36]" />
+      <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5 shadow-[2px_2px_0_var(--ink-primary)]">
+        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--ink-primary)]">
+          <AlertTriangle className="size-4 text-[var(--iso-claude-orange-hover)]" />
           Caveats & Pitfalls
         </h3>
-        <ul className="space-y-1.5 text-xs leading-5 text-slate-700">
+        <ul className="space-y-1.5 text-xs leading-5 text-[var(--ink-secondary)]">
           {lesson.caveats.map((note) => (
             <li key={note} className="border-l-2 border-[#F2A8A8] pl-2.5">
               {note}
@@ -84,15 +84,15 @@ export function DsaInfoSidebar({
       </section>
 
       {/* § 1.4 Historical Origin & Real-World Uses (Always Open!) */}
-      <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-3.5 shadow-[2px_2px_0_#1A202C]">
-        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[#1A202C]">
-          <BookOpen className="size-4 text-[#D96D36]" />
+      <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5 shadow-[2px_2px_0_var(--ink-primary)]">
+        <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase text-[var(--ink-primary)]">
+          <BookOpen className="size-4 text-[var(--iso-claude-orange-hover)]" />
           Origin & Real-World Uses
         </h3>
-        <p className="text-xs leading-5 text-slate-700">{lesson.origin}</p>
+        <p className="text-xs leading-5 text-[var(--ink-secondary)]">{lesson.origin}</p>
         {lesson.originReference && (
           <a
-            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#D96D36] underline underline-offset-2 hover:text-[#1A202C]"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--iso-claude-orange-hover)] underline underline-offset-2 hover:text-[var(--ink-primary)]"
             href={lesson.originReference.href}
             target="_blank"
             rel="noreferrer"
@@ -101,11 +101,11 @@ export function DsaInfoSidebar({
             <ArrowUpRight className="size-3 shrink-0" />
           </a>
         )}
-        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#E8DCCB] pt-2.5">
+        <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[var(--border-hairline)] pt-2.5">
           {lesson.uses.map((use) => (
             <span
               key={use}
-              className="rounded-xs border border-[#D8CEBD] bg-[#FAF7F0] px-2 py-0.5 text-[11px] font-medium text-[#1A202C]"
+              className="rounded-xs border border-[var(--border-medium)] bg-[var(--bg-stage)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-primary)]"
             >
               {use}
             </span>
@@ -128,7 +128,7 @@ export function DsaInfoSidebar({
             <span className="font-mono text-[9px] uppercase text-stone-500">
               {entry.id === prev.id ? "← Previous" : "Next →"}
             </span>
-            <span className="mt-0.5 text-xs font-bold text-[#1A202C]">{entry.shortName}</span>
+            <span className="mt-0.5 text-xs font-bold text-[var(--ink-primary)]">{entry.shortName}</span>
           </button>
         ))}
       </nav>

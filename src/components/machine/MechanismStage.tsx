@@ -74,20 +74,20 @@ export function MechanismStage({ machine }: MechanismStageProps) {
   }
 
   return (
-    <div className="flex h-dvh w-full flex-col bg-[#F7F3EA] text-[#1A202C] overflow-hidden select-none">
+    <div className="flex h-dvh w-full flex-col bg-[var(--bg-canvas)] text-[var(--ink-primary)] overflow-hidden select-none">
       {/* TOP EDITORIAL COMMAND HEADER */}
-      <header className="flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-[#1A202C] bg-[#FAF7F0] px-3.5 shadow-[0_2px_0_#1A202C] z-30">
+      <header className="flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] px-3.5 shadow-[0_2px_0_var(--ink-primary)] z-30">
         <div className="flex items-center gap-2.5 min-w-0">
-          <SidebarTrigger className="shrink-0 text-[#1A202C] hover:bg-[#FDF0E6] border border-[#1A202C] rounded-sm" />
-          <div className="h-4 w-px bg-[#C8BDA9] shrink-0" />
+          <SidebarTrigger className="shrink-0 text-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)] border border-[var(--ink-primary)] rounded-sm" />
+          <div className="h-4 w-px bg-[var(--border-medium)] shrink-0" />
           <div className="flex items-center gap-2 truncate">
-            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[#D96D36] shrink-0">
+            <span className="font-mono text-xs font-bold tracking-wider uppercase text-[var(--iso-claude-orange-hover)] shrink-0">
               {machine.category}
             </span>
-            <span className="font-display text-sm font-bold tracking-tight text-[#1A202C] truncate">
+            <span className="font-display text-sm font-bold tracking-tight text-[var(--ink-primary)] truncate">
               {machine.name}
             </span>
-            <span className="hidden xl:inline rounded-full border border-[#1A202C] bg-[#FDF0E6] px-2 py-0.5 font-mono text-[10px] font-bold shrink-0">
+            <span className="hidden xl:inline rounded-full border border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-2 py-0.5 font-mono text-[10px] font-bold shrink-0">
               TEXTBOOK MANUAL
             </span>
           </div>
@@ -121,7 +121,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
         </div>
 
         <div className="hidden lg:flex items-center shrink-0">
-          <span className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-2.5 py-1 font-mono text-[11px] font-bold shadow-[1.5px_1.5px_0_#1A202C]">
+          <span className="rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-bold shadow-[1.5px_1.5px_0_var(--ink-primary)]">
             {machine.dimensions.scale}
           </span>
         </div>
@@ -129,7 +129,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
 
       {/* TWO-COLUMN WORKBENCH: 3D STAGE (LEFT 56%) + TEXTBOOK FOLIO (RIGHT 44%) */}
       <div className="flex flex-1 overflow-hidden">
-        <main className="relative flex flex-1 flex-col overflow-hidden border-r-[1.5px] border-[#1A202C] bg-[#FAF7F0]">
+        <main className="relative flex flex-1 flex-col overflow-hidden border-r-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]">
           <StageHud
             machine={machine}
             inputs={inputs}
@@ -172,7 +172,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
           </div>
         </main>
 
-        <aside className="flex w-full md:w-[44%] flex-col overflow-y-auto bg-[#F7F3EA] p-6 text-[#1A202C] select-text">
+        <aside className="flex w-full md:w-[44%] flex-col overflow-y-auto bg-[var(--bg-canvas)] p-6 text-[var(--ink-primary)] select-text">
           <div className="flex flex-col gap-6 max-w-2xl mx-auto w-full pb-20">
             {activeTab === "folio" ? (
               <TextbookManual

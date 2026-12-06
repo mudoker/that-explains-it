@@ -104,10 +104,10 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
   return (
     <div className="grid gap-4 xl:grid-cols-[1.15fr_1fr]">
       {/* Left: Clickable Full Step-by-Step Trace Log */}
-      <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-4 shadow-[2px_2px_0_#1A202C]">
-        <div className="mb-2.5 flex items-center justify-between border-b border-[#E2DACB] pb-2">
-          <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[#1A202C]">
-            <ListOrdered className="size-4 text-[#D96D36]" />
+      <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
+        <div className="mb-2.5 flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+          <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+            <ListOrdered className="size-4 text-[var(--iso-claude-orange-hover)]" />
             Complete Execution Trace Log
           </h3>
           <span className="font-mono text-[10px] text-stone-500">Click any row to jump</span>
@@ -122,15 +122,15 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
                 onClick={() => onSelectStep(i)}
                 className={`flex w-full items-start gap-2.5 rounded-sm border px-2.5 py-2 text-left transition-colors cursor-pointer ${
                   active
-                    ? "border-[#1A202C] bg-[#FDF0E6] shadow-[1.5px_1.5px_0_#EC8B53]"
-                    : "border-[#E8DCCB] bg-[#FAF7F0] hover:bg-[#FDF0E6]/60"
+                    ? "border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] shadow-[1.5px_1.5px_0_var(--iso-claude-orange)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-stage)] hover:bg-[var(--tint-sand-orange)]/60"
                 }`}
               >
-                <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-bold ${active ? "border-[#1A202C] bg-[#EC8B53] text-[#1A202C]" : "border-[#C8BDA9] bg-white text-stone-600"}`}>
+                <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10px] font-bold ${active ? "border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]" : "border-[var(--border-medium)] bg-[var(--bg-surface)] text-[var(--ink-secondary)]"}`}>
                   {i + 1}
                 </span>
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-bold text-[#1A202C]">{tr.title}</p>
+                  <p className="font-mono text-[11px] font-bold text-[var(--ink-primary)]">{tr.title}</p>
                   <p className="mt-0.5 text-[11px] leading-4 text-slate-600">{tr.detail}</p>
                 </div>
               </button>
@@ -141,15 +141,15 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
 
       {/* Right: Peer Algorithm Comparison + Quick Concept Check */}
       <div className="flex flex-col gap-4">
-        <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-4 shadow-[2px_2px_0_#1A202C]">
-          <h3 className="mb-2.5 flex items-center gap-1.5 border-b border-[#E2DACB] pb-2 font-mono text-xs font-bold uppercase tracking-wide text-[#1A202C]">
-            <Scale className="size-4 text-[#D96D36]" />
+        <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
+          <h3 className="mb-2.5 flex items-center gap-1.5 border-b border-[var(--border-hairline)] pb-2 font-mono text-xs font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+            <Scale className="size-4 text-[var(--iso-claude-orange-hover)]" />
             Algorithm Trade-Off Comparison
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#D8CEBD] font-mono text-[10px] uppercase text-stone-500">
+                <tr className="border-b border-[var(--border-medium)] font-mono text-[10px] uppercase text-stone-500">
                   <th className="pb-1.5 pr-2">Algorithm</th>
                   <th className="pb-1.5 pr-2">Time</th>
                   <th className="pb-1.5 pr-2">Space</th>
@@ -158,10 +158,10 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
               </thead>
               <tbody className="divide-y divide-[#EFE7DA]">
                 {rows.map((r) => (
-                  <tr key={r.name} className={r.isCurrent ? "bg-[#FDF0E6]/80 font-semibold" : ""}>
-                    <td className="py-1.5 pr-2 text-[#1A202C]">{r.name}</td>
-                    <td className="py-1.5 pr-2 font-mono text-[11px] text-[#D96D36]">{r.time}</td>
-                    <td className="py-1.5 pr-2 font-mono text-[11px] text-slate-700">{r.space}</td>
+                  <tr key={r.name} className={r.isCurrent ? "bg-[var(--tint-sand-orange)]/80 font-semibold" : ""}>
+                    <td className="py-1.5 pr-2 text-[var(--ink-primary)]">{r.name}</td>
+                    <td className="py-1.5 pr-2 font-mono text-[11px] text-[var(--iso-claude-orange-hover)]">{r.time}</td>
+                    <td className="py-1.5 pr-2 font-mono text-[11px] text-[var(--ink-secondary)]">{r.space}</td>
                     <td className="py-1.5 text-[11px] text-slate-600">{r.bestFor}</td>
                   </tr>
                 ))}
@@ -170,24 +170,24 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
           </div>
         </section>
 
-        <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-4 shadow-[2px_2px_0_#1A202C]">
-          <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[#1A202C]">
-            <HelpCircle className="size-4 text-[#D96D36]" />
+        <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
+          <h3 className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+            <HelpCircle className="size-4 text-[var(--iso-claude-orange-hover)]" />
             Quick Concept Check
           </h3>
-          <p className="mb-2.5 text-xs font-semibold text-[#1A202C]">{quiz.q}</p>
+          <p className="mb-2.5 text-xs font-semibold text-[var(--ink-primary)]">{quiz.q}</p>
           <div className="space-y-1.5">
             {quiz.options.map((opt, idx) => {
               const picked = selectedAns === idx
               const isCorrect = idx === quiz.correct
               const style =
                 selectedAns === null
-                  ? "border-[#D8CEBD] bg-[#FAF7F0] hover:bg-[#FDF0E6]"
+                  ? "border-[var(--border-medium)] bg-[var(--bg-stage)] hover:bg-[var(--tint-sand-orange)]"
                   : isCorrect
                     ? "border-[#2F6B36] bg-[#B8DFB0]/70 font-semibold"
                     : picked
                       ? "border-[#C53030] bg-[#FDECEC]"
-                      : "border-[#E8DCCB] bg-[#FAF7F0] opacity-60"
+                      : "border-[var(--border-hairline)] bg-[var(--bg-stage)] opacity-60"
               return (
                 <button
                   key={opt}
@@ -195,14 +195,14 @@ export function DsaDeepDiveFooter({ lesson, shownStep, onSelectStep }: DsaDeepDi
                   onClick={() => setSelectedAns(idx)}
                   className={`flex w-full items-center gap-2 rounded-sm border px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${style}`}
                 >
-                  <CheckCircle2 className={`size-3.5 shrink-0 ${picked || (selectedAns !== null && isCorrect) ? "text-[#1A202C]" : "text-stone-400"}`} />
+                  <CheckCircle2 className={`size-3.5 shrink-0 ${picked || (selectedAns !== null && isCorrect) ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"}`} />
                   <span>{opt}</span>
                 </button>
               )
             })}
           </div>
           {selectedAns !== null && (
-            <p className="mt-2 rounded-sm border border-[#D8CEBD] bg-[#FAF7F0] px-2.5 py-1.5 text-[11px] leading-4 text-slate-700">
+            <p className="mt-2 rounded-sm border border-[var(--border-medium)] bg-[var(--bg-stage)] px-2.5 py-1.5 text-[11px] leading-4 text-[var(--ink-secondary)]">
               <strong>{selectedAns === quiz.correct ? "Correct! " : "Not quite — "}</strong>
               {quiz.why}
             </p>

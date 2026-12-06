@@ -9,6 +9,58 @@ import { StageScaleBar } from "./StageScaleBar"
 import { StageCameraBar, getPresetAngles, type CameraPresetId } from "./StageCameraBar"
 import { PartCalloutOverlay, type HoverCalloutInfo } from "./PartCalloutOverlay"
 
+function getFitFrame(bounds: THREE.Box3, focusBounds: THREE.Box3, azimuth: number, elevation: number, width: number, height: number, fovDegrees: number) {
+  const aspect = width / Math.max(1, height)
+  const verticalFov = THREE.MathUtils.degToRad(fovDegrees)
+  const horizontalFov = 2 * Math.atan(Math.tan(verticalFov / 2) * aspect)
+  const phi = THREE.MathUtils.degToRad(90 - elevation)
+  const theta = THREE.MathUtils.degToRad(azimuth)
+  const direction = new THREE.Vector3(Math.sin(phi) * Math.sin(theta), Math.cos(phi), Math.sin(phi) * Math.cos(theta)).normalize()
+  const forward = direction.clone().negate()
+  const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize()
+  const up = new THREE.Vector3().crossVectors(right, forward).normalize()
+  const corners = [
+    [bounds.min.x, bounds.min.y, bounds.min.z], [bounds.min.x, bounds.min.y, bounds.max.z],
+    [bounds.min.x, bounds.max.y, bounds.min.z], [bounds.min.x, bounds.max.y, bounds.max.z],
+    [bounds.max.x, bounds.min.y, bounds.min.z], [bounds.max.x, bounds.min.y, bounds.max.z],
+    [bounds.max.x, bounds.max.y, bounds.min.z], [bounds.max.x, bounds.max.y, bounds.max.z],
+  ]
+  const focusCorners = [
+    [focusBounds.min.x, focusBounds.min.y, focusBounds.min.z], [focusBounds.min.x, focusBounds.min.y, focusBounds.max.z],
+    [focusBounds.min.x, focusBounds.max.y, focusBounds.min.z], [focusBounds.min.x, focusBounds.max.y, focusBounds.max.z],
+    [focusBounds.max.x, focusBounds.min.y, focusBounds.min.z], [focusBounds.max.x, focusBounds.min.y, focusBounds.max.z],
+    [focusBounds.max.x, focusBounds.max.y, focusBounds.min.z], [focusBounds.max.x, focusBounds.max.y, focusBounds.max.z],
+  ]
+  const focusCenter = focusBounds.getCenter(new THREE.Vector3())
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const [x, y, z] of focusCorners) {
+    const relative = new THREE.Vector3(x, y, z).sub(focusCenter)
+    const projectedX = relative.dot(right)
+    const projectedY = relative.dot(up)
+    minX = Math.min(minX, projectedX)
+    maxX = Math.max(maxX, projectedX)
+    minY = Math.min(minY, projectedY)
+    maxY = Math.max(maxY, projectedY)
+  }
+  const target = focusCenter
+    .addScaledVector(right, (minX + maxX) / 2)
+    .addScaledVector(up, (minY + maxY) / 2)
+  let required = 0
+  for (const [x, y, z] of corners) {
+    const relative = new THREE.Vector3(x, y, z).sub(target)
+    const depth = relative.dot(direction)
+    required = Math.max(
+      required,
+      depth + Math.abs(relative.dot(right)) / Math.tan(horizontalFov / 2),
+      depth + Math.abs(relative.dot(up)) / Math.tan(verticalFov / 2)
+    )
+  }
+  return { distance: Math.max(0.1, required * 1.3), target }
+}
+
 export interface MechanismCanvasProps {
   machine: MachineDefinition
   viewMode: ViewMode
@@ -46,6 +98,11 @@ export function MechanismCanvas({
 
   const modelConfig = MODEL_REGISTRY[machine.id] ?? MODEL_REGISTRY["turbofan"]
   const baseDist = modelConfig.camera.dist
+  const fitDistanceRef = React.useRef(baseDist)
+  const maxDistanceRef = React.useRef(baseDist * 8)
+  const modelBoundsRef = React.useRef<THREE.Box3 | null>(null)
+  const focusBoundsRef = React.useRef<THREE.Box3 | null>(null)
+  const cameraTargetRef = React.useRef(new THREE.Vector3())
   const metersPerSceneUnit = React.useMemo(() => {
     const dim = machine.id === "radial-engine" ? machine.dimensions.diameter || machine.dimensions.length : machine.dimensions.length
     return parseMeters(dim) / modelConfig.sceneSpanUnits
@@ -71,8 +128,8 @@ export function MechanismCanvas({
 
   const syncScaleBar = React.useCallback(() => {
     const h = containerRef.current?.clientHeight || 720
-    setScaleInfo(computeLiveScaleBar(camAngleRef.current.dist, 36, h, metersPerSceneUnit, baseDist))
-  }, [metersPerSceneUnit, baseDist])
+    setScaleInfo(computeLiveScaleBar(camAngleRef.current.dist, 36, h, metersPerSceneUnit, fitDistanceRef.current))
+  }, [metersPerSceneUnit])
 
   React.useEffect(() => {
     camAngleRef.current = { ...modelConfig.camera }
@@ -117,7 +174,51 @@ export function MechanismCanvas({
 
     const parts = createEmptyMovingPartsState()
     partsRef.current = parts
+    const firstModelChild = scene.children.length
     modelConfig.builder(scene, parts)
+    const modelRoot = scene.children.slice(firstModelChild).find((child) => child instanceof THREE.Group)
+    modelBoundsRef.current = modelRoot ? new THREE.Box3().setFromObject(modelRoot) : null
+    focusBoundsRef.current = null
+    if (modelRoot) {
+      const focusBounds = new THREE.Box3().makeEmpty()
+      for (const child of modelRoot.children) {
+        if (child.userData.frameEffect) continue
+        focusBounds.union(new THREE.Box3().setFromObject(child))
+      }
+      focusBoundsRef.current = focusBounds.isEmpty() ? modelBoundsRef.current?.clone() ?? null : focusBounds
+    }
+    if (modelBoundsRef.current && parts.soundWaves.length) {
+      modelRoot?.updateWorldMatrix(true, true)
+      for (const wave of parts.soundWaves) {
+        const waveGroup = wave.mesh.parent
+        if (!waveGroup) continue
+        waveGroup.updateWorldMatrix(true, false)
+        wave.mesh.geometry.computeBoundingSphere()
+        const origin = waveGroup.getWorldPosition(new THREE.Vector3())
+        const direction = new THREE.Vector3(0, 0, 1).applyQuaternion(waveGroup.getWorldQuaternion(new THREE.Quaternion())).normalize()
+        const end = origin.clone().addScaledVector(direction, wave.maxDist)
+        const radius = (wave.mesh.geometry.boundingSphere?.radius ?? 0.5) * wave.maxScale
+        modelBoundsRef.current.union(new THREE.Box3().setFromPoints([origin, end]).expandByScalar(radius))
+      }
+    }
+
+    const fitToDrawPane = () => {
+      const bounds = modelBoundsRef.current
+      const width = container.clientWidth
+      const height = container.clientHeight
+      if (!bounds || width <= 0 || height <= 0) return
+      const focusBounds = focusBoundsRef.current ?? bounds
+      const fitFrame = getFitFrame(bounds, focusBounds, camAngleRef.current.az, camAngleRef.current.el, width, height, camera.fov)
+      cameraTargetRef.current.copy(fitFrame.target)
+      const fitDistance = fitFrame.distance
+      fitDistanceRef.current = fitDistance
+      maxDistanceRef.current = fitDistance * 8
+      camAngleRef.current.dist = fitDistance
+      camera.aspect = width / height
+      camera.updateProjectionMatrix()
+      renderer.setSize(width, height)
+      syncScaleBar()
+    }
 
     let animId = 0
     let lastTime = performance.now()
@@ -158,8 +259,8 @@ export function MechanismCanvas({
       const { az, el, dist } = camAngleRef.current
       const phi = THREE.MathUtils.degToRad(90 - el)
       const theta = THREE.MathUtils.degToRad(az)
-      camera.position.set(dist * Math.sin(phi) * Math.sin(theta), dist * Math.cos(phi), dist * Math.sin(phi) * Math.cos(theta))
-      camera.lookAt(0, 0, 0)
+      camera.position.set(cameraTargetRef.current.x + dist * Math.sin(phi) * Math.sin(theta), cameraTargetRef.current.y + dist * Math.cos(phi), cameraTargetRef.current.z + dist * Math.sin(phi) * Math.cos(theta))
+      camera.lookAt(cameraTargetRef.current)
 
       // Mechanical Rotors, Kinematics, Wind Waves, Highlights & Multi-Effect Failure VFX
       stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, failureMode: fm, highlightedPartId: hlId })
@@ -170,16 +271,16 @@ export function MechanismCanvas({
 
     const onResize = () => {
       if (!container || !rendererRef.current || !cameraRef.current) return
-      cameraRef.current.aspect = container.clientWidth / Math.max(1, container.clientHeight)
-      cameraRef.current.updateProjectionMatrix()
-      rendererRef.current.setSize(container.clientWidth, container.clientHeight)
-      syncScaleBar()
+      fitToDrawPane()
     }
-    syncScaleBar()
+    fitToDrawPane()
     window.addEventListener("resize", onResize)
+    const resizeObserver = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null
+    resizeObserver?.observe(container)
 
     return () => {
       window.removeEventListener("resize", onResize)
+      resizeObserver?.disconnect()
       cancelAnimationFrame(animId)
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement)
       renderer.dispose()
@@ -199,6 +300,7 @@ export function MechanismCanvas({
       m.clippingPlanes = viewMode === "cutaway" && !hasCustomCutaway ? [parts.clippingPlane] : []
       m.transparent = viewMode === "xray"
       m.opacity = viewMode === "xray" ? 0.34 : 1.0
+      m.depthWrite = viewMode !== "xray"
       m.needsUpdate = true
     })
   }, [viewMode, machine.id])
@@ -259,7 +361,7 @@ export function MechanismCanvas({
   }
 
   const adjustZoom = (factor: number) => {
-    const maxDistance = baseDist * 8
+    const maxDistance = maxDistanceRef.current
     camAngleRef.current.dist = Math.max(2.4, Math.min(maxDistance, camAngleRef.current.dist * factor))
     syncScaleBar()
   }
@@ -268,6 +370,17 @@ export function MechanismCanvas({
     const next = getPresetAngles(preset, modelConfig.camera)
     camAngleRef.current.az = next.az
     camAngleRef.current.el = next.el
+    const bounds = modelBoundsRef.current
+    const container = containerRef.current
+    if (bounds && container) {
+      const fitFrame = getFitFrame(bounds, focusBoundsRef.current ?? bounds, next.az, next.el, container.clientWidth, container.clientHeight, cameraRef.current?.fov ?? 36)
+      const fitDistance = fitFrame.distance
+      fitDistanceRef.current = fitDistance
+      maxDistanceRef.current = fitDistance * 8
+      camAngleRef.current.dist = fitDistance
+      cameraTargetRef.current.copy(fitFrame.target)
+      syncScaleBar()
+    }
     autoRotateRef.current = false
     setAutoRotate(false)
     setActivePreset(preset)
@@ -292,7 +405,7 @@ export function MechanismCanvas({
     >
       <PartCalloutOverlay info={hoverInfo} />
       <StageCameraBar autoRotate={autoRotate} activePreset={activePreset} onSelectPreset={handleSelectPreset} onToggleAutoRotate={handleToggleAutoRotate} />
-      <StageScaleBar scaleInfo={scaleInfo} onZoomIn={() => adjustZoom(1 / 1.25)} onZoomOut={() => adjustZoom(1.25)} onResetZoom={() => { camAngleRef.current.dist = baseDist; syncScaleBar() }} />
+      <StageScaleBar scaleInfo={scaleInfo} onZoomIn={() => adjustZoom(1 / 1.25)} onZoomOut={() => adjustZoom(1.25)} onResetZoom={() => { camAngleRef.current.dist = fitDistanceRef.current; syncScaleBar() }} />
     </div>
   )
 }

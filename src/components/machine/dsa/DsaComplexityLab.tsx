@@ -16,7 +16,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(n) = \\lceil \\log_2(n) \\rceil + 1",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Unsorted Array} \\implies O(n) = \\mathbf{${ops.toLocaleString()}\\text{ scans (Invalid!)}}}`
-        : `= \\lceil \\log_2({\\color{#D96D36}${n.toLocaleString()}}) \\rceil + 1 = \\mathbf{${ops + 1}\\text{ comparisons}}`,
+        : `= \\lceil \\log_2({\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}}) \\rceil + 1 = \\mathbf{${ops + 1}\\text{ comparisons}}`,
     }
   }
   if (visual === "quick") {
@@ -25,7 +25,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: isFault ? "T_{\\text{worst}}(n) = \\frac{n(n - 1)}{2}" : "T_{\\text{avg}}(n) \\approx n \\log_2(n)",
       substituted: isFault
         ? `= \\frac{{\\color{#DF6347}${n.toLocaleString()}} \\cdot {\\color{#DF6347}${(n - 1).toLocaleString()}}}{2} = {\\color{#DF6347}\\mathbf{${ops.toLocaleString()}\\text{ ops (O(n}^2\\text{)!})}}`
-        : `= {\\color{#D96D36}${n.toLocaleString()}} \\cdot {\\color{#D96D36}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ comparisons}}`,
+        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ comparisons}}`,
     }
   }
   if (visual === "merge") {
@@ -34,7 +34,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(n) = 2T\\!\\left(\\frac{n}{2}\\right) + O(n) = n \\log_2(n)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Aux Buffer OOM: } S(n) = ${n.toLocaleString()}\\text{ slots exceeded!}}`
-        : `= {\\color{#D96D36}${n.toLocaleString()}} \\cdot {\\color{#D96D36}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ merges}} \\;\\; (S = ${n.toLocaleString()})`,
+        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ merges}} \\;\\; (S = ${n.toLocaleString()})`,
     }
   }
   if (visual === "bfs") {
@@ -44,7 +44,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(V, E) = O(|V| + |E|)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Missing Visited Set} \\implies \\text{Cycle Loop } > \\mathbf{${ops.toLocaleString()}\\text{ visits!}}}`
-        : `= {\\color{#D96D36}${n.toLocaleString()}} + {\\color{#D96D36}${edges.toLocaleString()}} = \\mathbf{${ops.toLocaleString()}\\text{ queue ops}}`,
+        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} + {\\color{var(--iso-claude-orange-hover)}${edges.toLocaleString()}} = \\mathbf{${ops.toLocaleString()}\\text{ queue ops}}`,
     }
   }
   if (visual === "dijkstra") {
@@ -54,7 +54,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(V, E) = O\\big((|V| + |E|)\\log_2 |V|\\big)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Negative Edge Weight} \\implies \\text{Settled Node Suboptimal!}}`
-        : `= ({\\color{#D96D36}${n.toLocaleString()}} + {\\color{#D96D36}${edges.toLocaleString()}}) \\cdot {\\color{#D96D36}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ heap ops}}`,
+        : `= ({\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} + {\\color{var(--iso-claude-orange-hover)}${edges.toLocaleString()}}) \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ heap ops}}`,
     }
   }
   // A* Search
@@ -63,7 +63,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
     symbolic: "f(n) = g(n) + h(n), \\quad h(n) \\le h^*(n)",
     substituted: isFault
       ? `= {\\color{#DF6347}h(n) > h^*(n)\\;(\\text{Inadmissible}) \\implies \\text{Suboptimal Path!}}`
-      : `\\text{Grid } N=${n.toLocaleString()} \\implies {\\color{#D96D36}\\approx ${explored.toLocaleString()}\\text{ nodes expanded}} \\;(\\text{vs } ${n.toLocaleString()})`,
+      : `\\text{Grid } N=${n.toLocaleString()} \\implies {\\color{var(--iso-claude-orange-hover)}\\approx ${explored.toLocaleString()}\\text{ nodes expanded}} \\;(\\text{vs } ${n.toLocaleString()})`,
   }
 }
 
@@ -74,14 +74,14 @@ export function DsaComplexityLab({ lesson }: DsaComplexityLabProps) {
   const eq = computeComplexityLatex(lesson.visual, n, faultActive)
 
   return (
-    <section className="rounded-md border-[1.5px] border-[#1A202C] bg-white p-4 shadow-[2px_2px_0_#1A202C]">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2DACB] pb-2.5">
+    <section className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1A202C]">
+          <span className="rounded-sm border border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--ink-primary)]">
             LIVE LAB
           </span>
-          <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[#1A202C]">
-            <Gauge className="size-4 text-[#D96D36]" />
+          <h3 className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wide text-[var(--ink-primary)]">
+            <Gauge className="size-4 text-[var(--iso-claude-orange-hover)]" />
             Complexity Scaling & Precondition Stress
           </h3>
         </div>
@@ -119,21 +119,21 @@ export function DsaComplexityLab({ lesson }: DsaComplexityLabProps) {
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         {/* Symbolic + Live Parameter-Substituted KaTeX Formula */}
-        <div className={`rounded-sm border border-[#1A202C] p-3 ${faultActive ? "bg-[#FDECEC]" : "bg-[#FAF7F0]"}`}>
-          <div className="overflow-x-auto text-[14px] text-[#1A202C]">
+        <div className={`rounded-sm border border-[var(--ink-primary)] p-3 ${faultActive ? "bg-[#FDECEC]" : "bg-[var(--bg-stage)]"}`}>
+          <div className="overflow-x-auto text-[14px] text-[var(--ink-primary)]">
             <MathFormula latex={eq.symbolic} displayMode />
           </div>
-          <div className="mt-2 overflow-x-auto rounded-sm border border-[#E2DACB] bg-white px-3 py-1.5 text-[13px] text-[#1A202C]">
+          <div className="mt-2 overflow-x-auto rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[13px] text-[var(--ink-primary)]">
             <MathFormula latex={eq.substituted} displayMode />
           </div>
         </div>
 
         {/* Interactive Input Scale Slider + Fault Consequence */}
-        <div className="flex flex-col justify-between gap-2.5 rounded-sm border border-[#D8CEBD] bg-[#FAF7F0] p-3">
+        <div className="flex flex-col justify-between gap-2.5 rounded-sm border border-[var(--border-medium)] bg-[var(--bg-stage)] p-3">
           <div>
             <div className="mb-1 flex items-center justify-between font-mono text-xs">
-              <span className="font-bold text-[#1A202C]">Input Size (N / |V|)</span>
-              <span className="rounded-xs border border-[#1A202C] bg-[#FDF0E6] px-1.5 py-0.5 font-bold text-[#1A202C]">
+              <span className="font-bold text-[var(--ink-primary)]">Input Size (N / |V|)</span>
+              <span className="rounded-xs border border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-1.5 py-0.5 font-bold text-[var(--ink-primary)]">
                 {n.toLocaleString()} items
               </span>
             </div>
@@ -144,7 +144,7 @@ export function DsaComplexityLab({ lesson }: DsaComplexityLabProps) {
               step={8}
               value={n}
               onChange={(e) => setN(Number(e.target.value))}
-              className="w-full cursor-pointer accent-[#EC8B53]"
+              className="w-full cursor-pointer accent-[var(--iso-claude-orange)]"
             />
             <div className="flex justify-between font-mono text-[10px] text-stone-500">
               <span>N = 8</span>
@@ -153,8 +153,8 @@ export function DsaComplexityLab({ lesson }: DsaComplexityLabProps) {
             </div>
           </div>
 
-          <p className="border-t border-[#E2DACB] pt-2 text-xs leading-5 text-slate-700">
-            <strong className={faultActive ? "text-[#C53030]" : "text-[#D96D36]"}>
+          <p className="border-t border-[var(--border-hairline)] pt-2 text-xs leading-5 text-[var(--ink-secondary)]">
+            <strong className={faultActive ? "text-[#C53030]" : "text-[var(--iso-claude-orange-hover)]"}>
               {faultActive ? "Precondition Violated: " : "Invariant Guaranteed: "}
             </strong>
             {faultActive ? lesson.caveats[0] ?? lesson.preconditions[0] : lesson.invariant}

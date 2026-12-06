@@ -17,12 +17,12 @@ export function RadialFiringMatrix({ cycleDegree, onSeekAngle }: RadialFiringMat
   const liveFiringCyl = CYLINDER_ORDER[activeStepIdx]
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-xs font-bold uppercase text-[#1A202C]">
+        <span className="font-mono text-xs font-bold uppercase text-[var(--ink-primary)]">
           FIG. 1.1 — LIVE FIRING MATRIX (FIRING: CYL {liveFiringCyl})
         </span>
-        <span className="font-mono text-[10px] font-bold text-[#D96D36]">
+        <span className="font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)]">
           {cycleDegree}° / 720° · Click to Seek
         </span>
       </div>
@@ -37,10 +37,10 @@ export function RadialFiringMatrix({ cycleDegree, onSeekAngle }: RadialFiringMat
                 playMechanicalClick()
                 onSeekAngle(idx * 80)
               }}
-              className={`flex flex-col items-center justify-center p-2 rounded-sm border-[1.5px] border-[#1A202C] transition-all cursor-pointer ${
+              className={`flex flex-col items-center justify-center p-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] transition-all cursor-pointer ${
                 isFiringNow
-                  ? "bg-[#EC8B53] text-[#1A202C] shadow-[2px_2px_0_#1A202C] scale-[1.03]"
-                  : "bg-[#FFFFFF] text-[#1A202C] shadow-[1.5px_1.5px_0_#1A202C] hover:bg-[#FDF0E6]"
+                  ? "bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] shadow-[2px_2px_0_var(--ink-primary)] scale-[1.03]"
+                  : "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[1.5px_1.5px_0_var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
               }`}
             >
               <span className="font-mono text-[9px] uppercase opacity-75">#{idx + 1}</span>

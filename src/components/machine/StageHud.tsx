@@ -58,12 +58,12 @@ export function StageHud({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
             <div
-              className={`flex items-center gap-2 rounded-sm border-[1.5px] border-[#1A202C] px-3 py-1 shadow-[2px_2px_0_#1A202C] ${
-                metricResult.isWarning ? "bg-[#FDECEC]" : "bg-[#FFFFFF]"
+              className={`flex items-center gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] px-3 py-1 shadow-[2px_2px_0_var(--ink-primary)] ${
+                metricResult.isWarning ? "bg-[#FDECEC]" : "bg-[var(--bg-surface)]"
               }`}
             >
-              <span className="font-mono text-[10px] uppercase text-[#7C776B]">{machine.heroMetric.label}</span>
-              <span className="font-mono text-xs font-bold text-[#1A202C]">
+              <span className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">{machine.heroMetric.label}</span>
+              <span className="font-mono text-xs font-bold text-[var(--ink-primary)]">
                 {metricResult.formatted} {machine.heroMetric.unit}
               </span>
             </div>
@@ -71,30 +71,30 @@ export function StageHud({
             {machine.inputs.slice(0, 2).map((inp) => (
               <div
                 key={inp.id}
-                className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-2.5 py-1 shadow-[2px_2px_0_#1A202C]"
+                className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] px-2.5 py-1 shadow-[2px_2px_0_var(--ink-primary)]"
               >
-                <span className="font-mono text-[10px] uppercase text-[#7C776B]">
+                <span className="font-mono text-[10px] uppercase text-[var(--ink-muted)]">
                   {inp.label.split(" ").slice(-1)[0]}
                 </span>
-                <span className="font-mono text-xs font-bold text-[#1A202C]">
+                <span className="font-mono text-xs font-bold text-[var(--ink-primary)]">
                   {inputs[inp.id] ?? inp.defaultVal}
                   {inp.unit}
                 </span>
               </div>
             ))}
 
-            <div className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FDF0E6] px-2.5 py-1 shadow-[2px_2px_0_#1A202C]">
+            <div className="flex items-center gap-1.5 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] px-2.5 py-1 shadow-[2px_2px_0_var(--ink-primary)]">
               <span
                 className="size-2 rounded-full shrink-0"
-                style={{ backgroundColor: metricResult.isWarning ? "#DF6347" : "#EC8B53" }}
+                style={{ backgroundColor: metricResult.isWarning ? "#DF6347" : "var(--iso-claude-orange)" }}
               />
-              <span className="font-mono text-[11px] font-bold text-[#1A202C]">
+              <span className="font-mono text-[11px] font-bold text-[var(--ink-primary)]">
                 {machine.id === "radial-engine" ? `${cycleDegree}° · ${metricResult.state}` : metricResult.state}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
+          <div className="flex items-center gap-1 pointer-events-auto rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
             {[
               { id: "solid" as ViewMode, label: "Solid", icon: Box },
               { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
@@ -122,7 +122,7 @@ export function StageHud({
         {/* ROW 1.5: COMPACT LIVE TELEMETRY SUB-BAR (Zero bottom-bar collision!) */}
         {metricResult.subText && (
           <div className="flex items-center">
-            <div className="rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/95 px-2.5 py-1 font-mono text-[10.5px] text-[#4A5260] shadow-[1.5px_1.5px_0_#1A202C]">
+            <div className="rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]/95 px-2.5 py-1 font-mono text-[10.5px] text-[var(--ink-secondary)] shadow-[1.5px_1.5px_0_var(--ink-primary)]">
               {metricResult.subText}
             </div>
           </div>
@@ -130,31 +130,31 @@ export function StageHud({
 
         {/* ROW 2: CLICKED 3D PART ANNOTATION CARD (Name + Role + Material Spec) */}
         {activePart && (
-          <div className="pointer-events-auto max-w-md rounded-md border-[1.5px] border-[#1A202C] bg-[#FDF0E6]/95 p-3 shadow-[2.5px_2.5px_0_#1A202C]">
+          <div className="pointer-events-auto max-w-md rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--tint-sand-orange)]/95 p-3 shadow-[2.5px_2.5px_0_var(--ink-primary)]">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="size-2.5 rounded-full bg-[#EC8B53] border border-[#1A202C] shrink-0" />
-                <span className="font-display text-xs font-bold text-[#1A202C]">{activePart.name}</span>
+                <span className="size-2.5 rounded-full bg-[var(--iso-claude-orange)] border border-[var(--ink-primary)] shrink-0" />
+                <span className="font-display text-xs font-bold text-[var(--ink-primary)]">{activePart.name}</span>
               </div>
               <button
                 onClick={() => {
                   playMechanicalClick()
                   onClearHighlight()
                 }}
-                className="rounded-xs p-0.5 hover:bg-[#EC8B53]/40 cursor-pointer"
+                className="rounded-xs p-0.5 hover:bg-[var(--iso-claude-orange)]/40 cursor-pointer"
                 title="Close Annotation"
               >
                 <X className="size-3.5" />
               </button>
             </div>
-            <p className="mt-1 text-[11.5px] text-[#1A202C] leading-snug">
+            <p className="mt-1 text-[11.5px] text-[var(--ink-primary)] leading-snug">
               <strong>Role:</strong> {activePart.role}
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[#4A5260]">
-              <span className="rounded-xs border border-[#1A202C]/40 bg-[#FFFFFF] px-1.5 py-0.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px] text-[var(--ink-secondary)]">
+              <span className="rounded-xs border border-[var(--ink-primary)]/40 bg-[var(--bg-surface)] px-1.5 py-0.5">
                 {activePart.material}
               </span>
-              <span className="rounded-xs border border-[#1A202C]/40 bg-[#FFFFFF] px-1.5 py-0.5">
+              <span className="rounded-xs border border-[var(--ink-primary)]/40 bg-[var(--bg-surface)] px-1.5 py-0.5">
                 Qty ×{activePart.count}
               </span>
             </div>
@@ -164,7 +164,7 @@ export function StageHud({
 
       {/* BOTTOM PLAYBACK & CATASTROPHIC FAILURE BAR */}
       <div className="absolute bottom-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        <div className="flex items-center gap-2 pointer-events-auto rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1.5 shadow-[2px_2px_0_#1A202C]">
+        <div className="flex items-center gap-2 pointer-events-auto rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1.5 shadow-[2px_2px_0_var(--ink-primary)]">
           <button
             onClick={() => {
               playMechanicalClick()
@@ -176,7 +176,7 @@ export function StageHud({
             <span className="font-mono font-bold">{isPaused ? "RESUME" : "PAUSE"}</span>
           </button>
 
-          <div className="h-4 w-px bg-[#C8BDA9]" />
+          <div className="h-4 w-px bg-[var(--border-medium)]" />
 
           {[0.5, 1.0, 2.0].map((s) => (
             <button
@@ -200,7 +200,7 @@ export function StageHud({
         </div>
 
         {/* 1-CLICK SEGMENTED OPERATING MODE BAR: [● Normal] [Fault 1] [Fault 2] */}
-        <div className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] p-1 shadow-[2px_2px_0_#1A202C]">
+        <div className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
           <button
             onClick={() => {
               playMechanicalClick()
@@ -211,7 +211,7 @@ export function StageHud({
             }`}
             title="Normal Nominal Operation (No Highlight)"
           >
-            <span className="size-2 rounded-full bg-[#0F827D] border border-[#1A202C]" />
+            <span className="size-2 rounded-full bg-[#0F827D] border border-[var(--ink-primary)]" />
             <span>Normal</span>
           </button>
 

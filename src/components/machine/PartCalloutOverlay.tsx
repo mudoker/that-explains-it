@@ -29,35 +29,35 @@ export function PartCalloutOverlay({ info }: { info: HoverCalloutInfo | null }) 
         <polyline
           points={`${info.x},${info.y} ${elbowX},${elbowY} ${endX},${elbowY}`}
           fill="none"
-          stroke="#1A202C"
+          stroke="var(--ink-primary)"
           strokeWidth="1.75"
           strokeLinejoin="round"
         />
         <circle cx={info.x} cy={info.y} r="6.5" fill="rgba(236, 139, 83, 0.28)" />
-        <circle cx={info.x} cy={info.y} r="3.5" fill="#EC8B53" stroke="#1A202C" strokeWidth="1.5" />
-        <circle cx={endX} cy={elbowY} r="2.2" fill="#1A202C" />
+        <circle cx={info.x} cy={info.y} r="3.5" fill="var(--iso-claude-orange)" stroke="var(--ink-primary)" strokeWidth="1.5" />
+        <circle cx={endX} cy={elbowY} r="2.2" fill="var(--ink-primary)" />
       </svg>
 
       {/* Bordered Ligne Claire Drafting Callout Plate */}
       <div
-        className="absolute w-60 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/96 p-2.5 shadow-[2.5px_2.5px_0_#1A202C]"
+        className="absolute w-60 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]/96 p-2.5 shadow-[2.5px_2.5px_0_var(--ink-primary)]"
         style={{
           left: flipLeft ? `${Math.max(12, endX - 242)}px` : `${endX + 2}px`,
           top: `${Math.max(12, elbowY - 26)}px`,
         }}
       >
-        <div className="flex items-center justify-between gap-1.5 border-b border-[#D8CEBD] pb-1">
-          <span className="flex items-center gap-1.5 font-display text-xs font-bold text-[#1A202C] leading-tight">
-            <span className="size-2 rounded-full bg-[#EC8B53] border border-[#1A202C] shrink-0" />
+        <div className="flex items-center justify-between gap-1.5 border-b border-[var(--border-medium)] pb-1">
+          <span className="flex items-center gap-1.5 font-display text-xs font-bold text-[var(--ink-primary)] leading-tight">
+            <span className="size-2 rounded-full bg-[var(--iso-claude-orange)] border border-[var(--ink-primary)] shrink-0" />
             {info.partName}
           </span>
         </div>
-        <p className="mt-1 text-[11px] leading-snug text-[#1A202C]">{info.role}</p>
-        <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[9.5px] text-[#4A5260]">
-          <span className="truncate rounded-xs border border-[#D8CEBD] bg-white px-1.5 py-0.5">
+        <p className="mt-1 text-[11px] leading-snug text-[var(--ink-primary)]">{info.role}</p>
+        <div className="mt-1.5 flex items-center justify-between gap-2 font-mono text-[9.5px] text-[var(--ink-secondary)]">
+          <span className="truncate rounded-xs border border-[var(--border-medium)] bg-[var(--bg-surface)] px-1.5 py-0.5">
             {info.material}
           </span>
-          <span className="shrink-0 font-bold text-[#D96D36]">Click to pin</span>
+          <span className="shrink-0 font-bold text-[var(--iso-claude-orange-hover)]">Click to pin</span>
         </div>
       </div>
     </div>

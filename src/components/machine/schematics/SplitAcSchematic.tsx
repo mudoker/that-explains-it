@@ -18,17 +18,17 @@ export function SplitAcSchematic({
   qCoolKw,
 }: SplitAcSchematicProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] font-bold text-[#1A202C]">
+        <span className="font-mono text-[11px] font-bold text-[var(--ink-primary)]">
           FIG. 1.1 — VAPOR-COMPRESSION HEAT PUMP LOOP
         </span>
-        <span className="font-mono text-[10px] font-bold text-[#D96D36]">
+        <span className="font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)]">
           Heat moves Indoors → Outdoors
         </span>
       </div>
 
-      <div className="w-full rounded-sm border border-[#1A202C] bg-[#FFFFFF] p-2">
+      <div className="w-full rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-surface)] p-2">
         <svg viewBox="0 0 420 172" className="w-full h-auto">
           <defs>
             <marker id="arr-hot" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
@@ -54,33 +54,33 @@ export function SplitAcSchematic({
           />
 
           {/* Outdoor Unit Box */}
-          <rect x="18" y="42" width="136" height="84" rx="6" fill="#FAF7F0" stroke="#1A202C" strokeWidth="1.6" />
-          <text x="86" y="56" textAnchor="middle" fill="#1A202C" fontSize="8.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="18" y="42" width="136" height="84" rx="6" fill="var(--bg-stage)" stroke="var(--ink-primary)" strokeWidth="1.6" />
+          <text x="86" y="56" textAnchor="middle" fill="var(--ink-primary)" fontSize="8.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             OUTDOOR UNIT
           </text>
-          <rect x="28" y="64" width="52" height="40" rx="3" fill="#D6C4EE" stroke="#1A202C" strokeWidth="1.2" />
-          <text x="54" y="87" textAnchor="middle" fill="#1A202C" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="28" y="64" width="52" height="40" rx="3" fill="#D6C4EE" stroke="var(--ink-primary)" strokeWidth="1.2" />
+          <text x="54" y="87" textAnchor="middle" fill="var(--ink-primary)" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             COMPRESS
           </text>
-          <rect x="90" y="64" width="54" height="40" rx="3" fill="#F5C378" stroke="#1A202C" strokeWidth="1.2" />
-          <text x="117" y="87" textAnchor="middle" fill="#1A202C" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="90" y="64" width="54" height="40" rx="3" fill="#F5C378" stroke="var(--ink-primary)" strokeWidth="1.2" />
+          <text x="117" y="87" textAnchor="middle" fill="var(--ink-primary)" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             CONDENSE
           </text>
-          <text x="86" y="119" textAnchor="middle" fill="#D96D36" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <text x="86" y="119" textAnchor="middle" fill="var(--iso-claude-orange-hover)" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             Q_H Rejected: {qRejectKw} kW
           </text>
 
           {/* Indoor Unit Box */}
-          <rect x="266" y="42" width="136" height="84" rx="6" fill="#FAF7F0" stroke="#1A202C" strokeWidth="1.6" />
-          <text x="334" y="56" textAnchor="middle" fill="#1A202C" fontSize="8.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="266" y="42" width="136" height="84" rx="6" fill="var(--bg-stage)" stroke="var(--ink-primary)" strokeWidth="1.6" />
+          <text x="334" y="56" textAnchor="middle" fill="var(--ink-primary)" fontSize="8.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             INDOOR UNIT
           </text>
-          <rect x="276" y="64" width="54" height="40" rx="3" fill="#A6C8F0" stroke="#1A202C" strokeWidth="1.2" />
-          <text x="303" y="87" textAnchor="middle" fill="#1A202C" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="276" y="64" width="54" height="40" rx="3" fill="#A6C8F0" stroke="var(--ink-primary)" strokeWidth="1.2" />
+          <text x="303" y="87" textAnchor="middle" fill="var(--ink-primary)" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             EVAPORATE
           </text>
-          <rect x="340" y="64" width="52" height="40" rx="3" fill="#EC8B53" stroke="#1A202C" strokeWidth="1.2" />
-          <text x="366" y="87" textAnchor="middle" fill="#1A202C" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
+          <rect x="340" y="64" width="52" height="40" rx="3" fill="var(--iso-claude-orange)" stroke="var(--ink-primary)" strokeWidth="1.2" />
+          <text x="366" y="87" textAnchor="middle" fill="var(--ink-primary)" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
             EXPAND
           </text>
           <text x="334" y="119" textAnchor="middle" fill="#2358C7" fontSize="7.5" fontFamily="IBM Plex Mono" fontWeight="bold">
@@ -117,10 +117,10 @@ export function SplitAcSchematic({
               playMechanicalClick()
               onSelectPart(highlightedPartId === chip.id ? null : chip.id)
             }}
-            className={`rounded-sm border-[1.5px] border-[#1A202C] px-2 py-1.5 font-mono text-[10px] font-bold transition-all cursor-pointer ${
+            className={`rounded-sm border-[1.5px] border-[var(--ink-primary)] px-2 py-1.5 font-mono text-[10px] font-bold transition-all cursor-pointer ${
               highlightedPartId === chip.id
-                ? "bg-[#EC8B53] text-[#1A202C] shadow-[2px_2px_0_#1A202C]"
-                : "bg-[#FFFFFF] text-[#1A202C] shadow-[1px_1px_0_#1A202C] hover:bg-[#FDF0E6]"
+                ? "bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] shadow-[2px_2px_0_var(--ink-primary)]"
+                : "bg-[var(--bg-surface)] text-[var(--ink-primary)] shadow-[1px_1px_0_var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
             }`}
           >
             {chip.label}

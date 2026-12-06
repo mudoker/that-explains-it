@@ -41,7 +41,7 @@ export function StageCameraBar({
 }: StageCameraBarProps) {
   return (
     <div
-      className="pointer-events-auto absolute top-[56px] right-4 z-20 flex items-center gap-1 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FAF7F0]/95 p-1 shadow-[2px_2px_0_#1A202C]"
+      className="pointer-events-auto absolute top-[56px] right-4 z-20 flex items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)]/95 p-1 shadow-[2px_2px_0_var(--ink-primary)]"
       onMouseDown={(e) => e.stopPropagation()}
     >
       {PRESETS.map((p) => (
@@ -54,8 +54,8 @@ export function StageCameraBar({
           }}
           className={`rounded-xs border px-2 py-0.5 font-mono text-[10px] font-bold transition-colors cursor-pointer ${
             activePreset === p.id
-              ? "border-[#1A202C] bg-[#EC8B53] text-[#1A202C]"
-              : "border-transparent text-[#4A5260] hover:border-[#1A202C] hover:bg-[#FDF0E6] hover:text-[#1A202C]"
+              ? "border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]"
+              : "border-transparent text-[var(--ink-secondary)] hover:border-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)] hover:text-[var(--ink-primary)]"
           }`}
           title={`Snap camera to ${p.label} view`}
         >
@@ -63,7 +63,7 @@ export function StageCameraBar({
         </button>
       ))}
 
-      <div className="mx-0.5 h-4 w-px bg-[#C8BDA9]" />
+      <div className="mx-0.5 h-4 w-px bg-[var(--border-medium)]" />
 
       <button
         type="button"
@@ -73,8 +73,8 @@ export function StageCameraBar({
         }}
         className={`flex items-center gap-1 rounded-xs border px-2 py-0.5 font-mono text-[10px] font-bold transition-colors cursor-pointer ${
           autoRotate
-            ? "border-[#1A202C] bg-[#EC8B53] text-[#1A202C]"
-            : "border-[#1A202C]/40 bg-white text-[#1A202C] hover:bg-[#FDF0E6]"
+            ? "border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]"
+            : "border-[var(--ink-primary)]/40 bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
         }`}
         title="Toggle smooth 360° turntable rotation"
       >

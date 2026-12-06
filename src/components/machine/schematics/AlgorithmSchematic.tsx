@@ -13,12 +13,12 @@ export function AlgorithmSchematic({
   onSelectPart,
 }: AlgorithmSchematicProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+    <div className="flex flex-col gap-3 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[11px] font-bold text-[#1A202C]">
+        <span className="font-mono text-[11px] font-bold text-[var(--ink-primary)]">
           FIG. 1.1 — {machine.shortName.toUpperCase()} EXECUTION PIPELINE
         </span>
-        <span className="font-mono text-[10px] font-bold text-[#D96D36]">
+        <span className="font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)]">
           Click Component to Highlight
         </span>
       </div>
@@ -33,16 +33,16 @@ export function AlgorithmSchematic({
                 playMechanicalClick()
                 onSelectPart(isSelected ? null : part.id)
               }}
-              className={`text-left rounded-sm border-[1.5px] border-[#1A202C] p-2.5 transition-all cursor-pointer ${
+              className={`text-left rounded-sm border-[1.5px] border-[var(--ink-primary)] p-2.5 transition-all cursor-pointer ${
                 isSelected
-                  ? "bg-[#EC8B53] shadow-[2px_2px_0_#1A202C]"
-                  : "bg-[#FFFFFF] shadow-[1px_1px_0_#1A202C] hover:bg-[#FDF0E6]"
+                  ? "bg-[var(--iso-claude-orange)] shadow-[2px_2px_0_var(--ink-primary)]"
+                  : "bg-[var(--bg-surface)] shadow-[1px_1px_0_var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
               }`}
             >
-              <span className="font-mono text-[10px] font-bold block text-[#1A202C]">
+              <span className="font-mono text-[10px] font-bold block text-[var(--ink-primary)]">
                 0{idx + 1} · {part.name}
               </span>
-              <span className="text-[11px] text-[#4A5260]">{part.role}</span>
+              <span className="text-[11px] text-[var(--ink-secondary)]">{part.role}</span>
             </button>
           )
         })}
