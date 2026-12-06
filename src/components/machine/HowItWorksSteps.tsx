@@ -3,6 +3,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import type { MachineDefinition } from "@/types/machine"
 import { playMechanicalClick } from "@/lib/audio"
 import { MACHINE_WALKTHROUGHS, type MechanismStep } from "./how-it-works-data"
+import { SMART_HOME_WALKTHROUGHS } from "./how-it-works-smart-home"
+import { StepTechnicalSketch, getSketchKind } from "./StepTechnicalSketch"
 
 interface HowItWorksStepsProps {
   machine: MachineDefinition
@@ -19,8 +21,8 @@ function StepConnectorArrow() {
   return (
     <div className="flex justify-center" aria-hidden="true">
       <svg width="16" height="18" viewBox="0 0 16 18" className="block overflow-visible">
-        <line x1="8" y1="0" x2="8" y2="12" stroke="#D96D36" strokeWidth="2" />
-        <polygon points="3.5,11 12.5,11 8,18" fill="#D96D36" />
+        <line x1="8" y1="0" x2="8" y2="12" stroke="var(--iso-claude-orange-hover)" strokeWidth="2" />
+        <polygon points="3.5,11 12.5,11 8,18" fill="var(--iso-claude-orange-hover)" />
       </svg>
     </div>
   )
@@ -37,6 +39,7 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
 
   const steps: MechanismStep[] =
     MACHINE_WALKTHROUGHS[machine.id] ??
+    SMART_HOME_WALKTHROUGHS[machine.id] ??
     machine.parts.map((p, idx) => ({
       step: idx + 1,
       title: p.name,
@@ -55,14 +58,14 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
     <section id="sec-how-it-works" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="rounded-sm border border-[#1A202C] bg-[#EC8B53] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+          <span className="rounded-sm border border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
             § 1.2
           </span>
-          <h2 className="font-display text-lg font-bold text-[#1A202C]">
+          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
             Step-by-Step: How It Works
           </h2>
         </div>
-        <span className="font-mono text-[10px] text-[#7C776B]">Hover or click to highlight in 3D</span>
+        <span className="font-mono text-[10px] text-[var(--ink-muted)]">Hover or click to highlight in 3D</span>
       </div>
 
       <div className="flex flex-col">
@@ -78,25 +81,30 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
                   playMechanicalClick()
                   onSelectPart(active ? null : s.partId)
                 }}
-                className={`w-full rounded-md border-[1.5px] border-[#1A202C] p-3.5 text-left transition-all cursor-pointer ${
+                className={`w-full rounded-md border-[1.5px] border-[var(--ink-primary)] p-3.5 text-left transition-all cursor-pointer ${
                   active
-                    ? "bg-[#FDF0E6] shadow-[3px_3px_0_#EC8B53]"
-                    : "bg-[#FFFFFF] shadow-[2px_2px_0_#1A202C] hover:bg-[#FAF7F0]"
+                    ? "bg-[var(--tint-sand-orange)] shadow-[3px_3px_0_var(--iso-claude-orange)]"
+                    : "bg-[var(--bg-surface)] shadow-[2px_2px_0_var(--ink-primary)] hover:bg-[var(--bg-stage)]"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[#1A202C] bg-[#EC8B53] font-mono text-[10px] font-bold text-[#1A202C]">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] font-mono text-[10px] font-bold text-[var(--ink-primary)]">
                       {s.step}
                     </span>
-                    <span className="font-display text-sm font-bold text-[#1A202C]">{s.title}</span>
+                    <span className="font-display text-sm font-bold text-[var(--ink-primary)]">{s.title}</span>
                   </div>
-                  <span className="rounded-xs border border-[#1A202C] bg-[#FAF7F0] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#D96D36]">
+                  <span className="rounded-xs border border-[var(--ink-primary)] bg-[var(--bg-stage)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)]">
                     {s.stateBadge}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs font-semibold text-[#1A202C]">{s.plainSummary}</p>
-                <p className="mt-1 text-xs leading-relaxed text-[#4A5260]">{s.whatHappens}</p>
+                <div className="mt-2 grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_220px]">
+                  <div>
+                    <p className="text-xs font-semibold text-[var(--ink-primary)]">{s.plainSummary}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">{s.whatHappens}</p>
+                  </div>
+                  <StepTechnicalSketch kind={getSketchKind(machine.id, s.partId, s.title)} step={s.step} label={s.partId.replaceAll("-", " ")} active={active}/>
+                </div>
               </button>
               {idx < visibleSteps.length - 1 && <StepConnectorArrow />}
             </div>
@@ -106,7 +114,7 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
 
       {/* Pagination Bar Right Below (Keeps Section Height Compact!) */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between gap-2 rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] px-3 py-2 shadow-[1.5px_1.5px_0_#1A202C]">
+        <div className="flex items-center justify-between gap-2 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] px-3 py-2 shadow-[1.5px_1.5px_0_var(--ink-primary)]">
           <button
             type="button"
             disabled={safePage === 0}
@@ -131,14 +139,14 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
                 }}
                 className={`flex size-6 items-center justify-center rounded-xs border font-bold transition-colors cursor-pointer ${
                   i === safePage
-                    ? "border-[#1A202C] bg-[#EC8B53] text-[#1A202C]"
-                    : "border-[#C8BDA9] bg-[#FAF7F0] text-[#4A5260] hover:bg-[#FDF0E6]"
+                    ? "border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]"
+                    : "border-[var(--border-medium)] bg-[var(--bg-stage)] text-[var(--ink-secondary)] hover:bg-[var(--tint-sand-orange)]"
                 }`}
               >
                 {i + 1}
               </button>
             ))}
-            <span className="ml-1 hidden sm:inline text-[10px] text-[#7C776B]">
+            <span className="ml-1 hidden sm:inline text-[10px] text-[var(--ink-muted)]">
               Steps {startIdx + 1}–{Math.min(startIdx + STEPS_PER_PAGE, steps.length)} of {steps.length}
             </span>
           </div>

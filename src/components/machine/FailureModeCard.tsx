@@ -23,17 +23,17 @@ export function FailureModeCard({
   return (
     <section id="sec-failure" className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <span className="rounded-sm border border-[#1A202C] bg-[#F2A8A8] px-2 py-0.5 font-mono text-[11px] font-bold text-[#1A202C]">
+        <span className="rounded-sm border border-[var(--ink-primary)] bg-[#F2A8A8] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
           § 1.6
         </span>
-        <h2 className="font-display text-lg font-bold text-[#1A202C]">
+        <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">
           Operating Envelope & Fault Modes
         </h2>
       </div>
 
       <div
-        className={`rounded-md border-[1.5px] border-[#1A202C] p-4 shadow-[2px_2px_0_#1A202C] flex flex-col gap-3 ${
-          isBroken ? "bg-[#FDECEC]" : "bg-[#FFFFFF]"
+        className={`rounded-md border-[1.5px] border-[var(--ink-primary)] p-4 shadow-[2px_2px_0_var(--ink-primary)] flex flex-col gap-3 ${
+          isBroken ? "bg-[#FDECEC]" : "bg-[var(--bg-surface)]"
         }`}
       >
         <div className="flex flex-wrap items-center gap-1.5">
@@ -82,7 +82,7 @@ export function FailureModeCard({
           )}
         </div>
 
-        <p className="text-xs text-[#1A202C] leading-relaxed">
+        <p className="text-xs text-[var(--ink-primary)] leading-relaxed">
           <strong>
             {activeFm ? activeFm.title : isBroken ? machine.breakScenario.title : "Nominal Envelope"}:
           </strong>{" "}
@@ -93,8 +93,8 @@ export function FailureModeCard({
               : "All assemblies operating within rated thermal and structural margins with zero fault highlight."}
         </p>
 
-        <div className="flex items-center justify-between pt-1 border-t border-[#E2DACB]">
-          <span className="font-mono text-[11px] text-[#4A5260]">
+        <div className="flex items-center justify-between pt-1 border-t border-[var(--border-hairline)]">
+          <span className="font-mono text-[11px] text-[var(--ink-secondary)]">
             {activeFm ? activeFm.solverImpact : machine.breakScenario.solverImpact}
           </span>
           <button

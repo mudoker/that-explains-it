@@ -35,12 +35,12 @@ export function TextbookTabs({
   if (activeTab === "plates") {
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
-          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#D96D36]">
+        <div className="flex flex-col gap-1 border-b-[1.5px] border-[var(--ink-primary)] pb-3">
+          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[var(--iso-claude-orange-hover)]">
             PLATE CATALOG · {machine.shortName.toUpperCase()}
           </span>
-          <h2 className="font-display text-xl font-bold text-[#1A202C]">Anatomical Subsystems & 3D Cross-Reference</h2>
-          <p className="text-xs text-[#7C776B]">
+          <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">Anatomical Subsystems & 3D Cross-Reference</h2>
+          <p className="text-xs text-[var(--ink-muted)]">
             Click any plate below (or click directly on the 3D model) to pulse-highlight it and view its role.
           </p>
         </div>
@@ -55,32 +55,32 @@ export function TextbookTabs({
                   playMechanicalClick()
                   onSelectPart(isSelected ? null : part.id)
                 }}
-                className={`cursor-pointer rounded-md border-[1.5px] border-[#1A202C] p-3.5 transition-all ${
-                  isSelected ? "bg-[#FDF0E6] shadow-[3px_3px_0_#1A202C]" : "bg-[#FFFFFF] shadow-[1.5px_1.5px_0_#1A202C] hover:bg-[#FAF7F0]"
+                className={`cursor-pointer rounded-md border-[1.5px] border-[var(--ink-primary)] p-3.5 transition-all ${
+                  isSelected ? "bg-[var(--tint-sand-orange)] shadow-[3px_3px_0_var(--ink-primary)]" : "bg-[var(--bg-surface)] shadow-[1.5px_1.5px_0_var(--ink-primary)] hover:bg-[var(--bg-stage)]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className={`flex size-6 shrink-0 items-center justify-center rounded-sm border border-[#1A202C] font-mono text-xs font-bold ${
-                        isSelected ? "bg-[#EC8B53] text-[#1A202C]" : "bg-[#1A202C] text-[#FAF7F0]"
+                      className={`flex size-6 shrink-0 items-center justify-center rounded-sm border border-[var(--ink-primary)] font-mono text-xs font-bold ${
+                        isSelected ? "bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]" : "bg-[var(--ink-primary)] text-[var(--bg-stage)]"
                       }`}
                     >
                       0{idx + 1}
                     </span>
-                    <span className="font-display text-sm font-bold text-[#1A202C]">{part.name}</span>
+                    <span className="font-display text-sm font-bold text-[var(--ink-primary)]">{part.name}</span>
                   </div>
-                  <span className="font-mono text-[10px] font-bold text-[#7C776B] uppercase shrink-0">QTY ×{part.count}</span>
+                  <span className="font-mono text-[10px] font-bold text-[var(--ink-muted)] uppercase shrink-0">QTY ×{part.count}</span>
                 </div>
 
                 <div className="mt-2.5 grid grid-cols-2 gap-2 font-mono text-[11px]">
-                  <div className="rounded-sm bg-[#F1ECE1] p-2">
-                    <span className="text-[#7C776B] block text-[9px] uppercase">Material Spec</span>
-                    <span className="font-bold text-[#1A202C]">{part.material}</span>
+                  <div className="rounded-sm bg-[var(--bg-surface-warm)] p-2">
+                    <span className="text-[var(--ink-muted)] block text-[9px] uppercase">Material Spec</span>
+                    <span className="font-bold text-[var(--ink-primary)]">{part.material}</span>
                   </div>
-                  <div className="rounded-sm bg-[#F1ECE1] p-2">
-                    <span className="text-[#7C776B] block text-[9px] uppercase">Functional Role</span>
-                    <span className="font-bold text-[#1A202C]">{part.role}</span>
+                  <div className="rounded-sm bg-[var(--bg-surface-warm)] p-2">
+                    <span className="text-[var(--ink-muted)] block text-[9px] uppercase">Functional Role</span>
+                    <span className="font-bold text-[var(--ink-primary)]">{part.role}</span>
                   </div>
                 </div>
               </div>
@@ -94,11 +94,11 @@ export function TextbookTabs({
   if (activeTab === "quiz") {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
-          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#D96D36]">
+        <div className="flex flex-col gap-1 border-b-[1.5px] border-[var(--ink-primary)] pb-3">
+          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[var(--iso-claude-orange-hover)]">
             KNOWLEDGE EXAMINATION · {quiz.length} QUESTIONS
           </span>
-          <h2 className="font-display text-xl font-bold text-[#1A202C]">{machine.shortName} Comprehension</h2>
+          <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">{machine.shortName} Comprehension</h2>
         </div>
 
         <div className="flex flex-col gap-4">
@@ -108,26 +108,26 @@ export function TextbookTabs({
             return (
               <div
                 key={q.id}
-                className={`rounded-md border-[1.5px] border-[#1A202C] p-4 shadow-[2px_2px_0_#1A202C] ${
-                  quizSubmitted ? (isCorrect ? "bg-[#EBF5E8]" : "bg-[#FDECEC]") : "bg-[#FAF7F0]"
+                className={`rounded-md border-[1.5px] border-[var(--ink-primary)] p-4 shadow-[2px_2px_0_var(--ink-primary)] ${
+                  quizSubmitted ? (isCorrect ? "bg-[#EBF5E8]" : "bg-[#FDECEC]") : "bg-[var(--bg-stage)]"
                 }`}
               >
                 <div className="flex items-start gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-[#1A202C] font-mono text-[10px] font-bold text-[#FAF7F0]">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-[var(--ink-primary)] font-mono text-[10px] font-bold text-[var(--bg-stage)]">
                     {qIndex + 1}
                   </span>
-                  <span className="font-display text-xs font-bold text-[#1A202C] leading-snug">{q.question}</span>
+                  <span className="font-display text-xs font-bold text-[var(--ink-primary)] leading-snug">{q.question}</span>
                 </div>
 
                 <div className="mt-3 flex flex-col gap-2 pl-7">
                   {q.options.map((opt, optIdx) => {
                     const isThisSelected = selectedOption === optIdx
-                    let btnStyle = "bg-[#FFFFFF] text-[#1A202C] border-[#1A202C] hover:bg-[#FDF0E6]"
+                    let btnStyle = "bg-[var(--bg-surface)] text-[var(--ink-primary)] border-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
                     if (quizSubmitted) {
-                      if (optIdx === q.correctIndex) btnStyle = "bg-[#B8DFB0] text-[#1A202C] border-[#1A202C] font-bold"
-                      else if (isThisSelected) btnStyle = "bg-[#F2A8A8] text-[#1A202C] border-[#1A202C]"
+                      if (optIdx === q.correctIndex) btnStyle = "bg-[#B8DFB0] text-[var(--ink-primary)] border-[var(--ink-primary)] font-bold"
+                      else if (isThisSelected) btnStyle = "bg-[#F2A8A8] text-[var(--ink-primary)] border-[var(--ink-primary)]"
                     } else if (isThisSelected) {
-                      btnStyle = "bg-[#EC8B53] text-[#1A202C] border-[#1A202C] font-bold"
+                      btnStyle = "bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] border-[var(--ink-primary)] font-bold"
                     }
 
                     return (
@@ -135,7 +135,7 @@ export function TextbookTabs({
                         key={optIdx}
                         disabled={quizSubmitted}
                         onClick={() => onQuizSelect(q.id, optIdx)}
-                        className={`text-left text-xs p-2.5 rounded-sm border-[1.5px] transition-all shadow-[1px_1px_0_#1A202C] cursor-pointer ${btnStyle}`}
+                        className={`text-left text-xs p-2.5 rounded-sm border-[1.5px] transition-all shadow-[1px_1px_0_var(--ink-primary)] cursor-pointer ${btnStyle}`}
                       >
                         {opt}
                       </button>
@@ -144,8 +144,8 @@ export function TextbookTabs({
                 </div>
 
                 {quizSubmitted && (
-                  <div className="mt-3 ml-7 rounded-sm border border-[#1A202C] bg-[#FFFFFF] p-2.5 text-xs text-[#4A5260] leading-relaxed">
-                    <span className="font-mono text-[10px] font-bold text-[#D96D36] uppercase block mb-0.5">
+                  <div className="mt-3 ml-7 rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-surface)] p-2.5 text-xs text-[var(--ink-secondary)] leading-relaxed">
+                    <span className="font-mono text-[10px] font-bold text-[var(--iso-claude-orange-hover)] uppercase block mb-0.5">
                       Technical Explanation:
                     </span>
                     {q.explanation}
@@ -177,16 +177,16 @@ export function TextbookTabs({
   if (activeTab === "sandbox") {
     return (
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
-          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#D96D36]">PARAMETRIC SANDBOX</span>
-          <h2 className="font-display text-xl font-bold text-[#1A202C]">Live Solver Inputs</h2>
+        <div className="flex flex-col gap-1 border-b-[1.5px] border-[var(--ink-primary)] pb-3">
+          <span className="font-mono text-xs font-bold tracking-widest uppercase text-[var(--iso-claude-orange-hover)]">PARAMETRIC SANDBOX</span>
+          <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">Live Solver Inputs</h2>
         </div>
-        <div className="flex flex-col gap-4 rounded-md border-[1.5px] border-[#1A202C] bg-[#FAF7F0] p-4 shadow-[2px_2px_0_#1A202C]">
+        <div className="flex flex-col gap-4 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-4 shadow-[2px_2px_0_var(--ink-primary)]">
           {machine.inputs.map((inp) => (
             <div key={inp.id} className="flex flex-col gap-1.5">
               <div className="flex justify-between font-mono text-xs">
-                <span className="text-[#1A202C] font-bold">{inp.label}</span>
-                <span className="font-bold text-[#D96D36]">
+                <span className="text-[var(--ink-primary)] font-bold">{inp.label}</span>
+                <span className="font-bold text-[var(--iso-claude-orange-hover)]">
                   {inputs[inp.id] ?? inp.defaultVal} {inp.unit}
                 </span>
               </div>
@@ -197,7 +197,7 @@ export function TextbookTabs({
                 step={inp.step}
                 value={inputs[inp.id] ?? inp.defaultVal}
                 onChange={(e) => onInputChange(inp.id, Number(e.target.value))}
-                className="cursor-pointer accent-[#EC8B53]"
+                className="cursor-pointer accent-[var(--iso-claude-orange)]"
               />
             </div>
           ))}
@@ -208,20 +208,20 @@ export function TextbookTabs({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1 border-b-[1.5px] border-[#1A202C] pb-3">
-        <span className="font-mono text-xs font-bold tracking-widest uppercase text-[#D96D36]">BILL OF MATERIALS</span>
-        <h2 className="font-display text-xl font-bold text-[#1A202C]">{machine.name} — Schedule</h2>
+      <div className="flex flex-col gap-1 border-b-[1.5px] border-[var(--ink-primary)] pb-3">
+        <span className="font-mono text-xs font-bold tracking-widest uppercase text-[var(--iso-claude-orange-hover)]">BILL OF MATERIALS</span>
+        <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">{machine.name} — Schedule</h2>
       </div>
-      <div className="overflow-hidden rounded-sm border-[1.5px] border-[#1A202C] bg-[#FFFFFF] shadow-[2px_2px_0_#1A202C]">
+      <div className="overflow-hidden rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] shadow-[2px_2px_0_var(--ink-primary)]">
         <table className="w-full text-left font-mono text-xs">
-          <thead className="border-b border-[#1A202C] bg-[#FDF0E6] text-[#1A202C]">
+          <thead className="border-b border-[var(--ink-primary)] bg-[var(--tint-sand-orange)] text-[var(--ink-primary)]">
             <tr>
               <th className="p-2.5">Subsystem</th>
               <th className="p-2.5">Material</th>
               <th className="p-2.5 text-right">Qty</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2DACB]">
+          <tbody className="divide-y divide-[var(--border-hairline)]">
             {machine.parts.map((p) => (
               <tr
                 key={p.id}
@@ -229,11 +229,11 @@ export function TextbookTabs({
                   playMechanicalClick()
                   onSelectPart(highlightedPartId === p.id ? null : p.id)
                 }}
-                className={`cursor-pointer ${highlightedPartId === p.id ? "bg-[#FDF0E6]" : "hover:bg-[#FAF7F0]"}`}
+                className={`cursor-pointer ${highlightedPartId === p.id ? "bg-[var(--tint-sand-orange)]" : "hover:bg-[var(--bg-stage)]"}`}
               >
-                <td className="p-2.5 font-bold text-[#1A202C]">{p.name}</td>
-                <td className="p-2.5 text-[#7C776B] text-[11px]">{p.material}</td>
-                <td className="p-2.5 text-right font-bold text-[#1A202C]">×{p.count}</td>
+                <td className="p-2.5 font-bold text-[var(--ink-primary)]">{p.name}</td>
+                <td className="p-2.5 text-[var(--ink-muted)] text-[11px]">{p.material}</td>
+                <td className="p-2.5 text-right font-bold text-[var(--ink-primary)]">×{p.count}</td>
               </tr>
             ))}
           </tbody>
