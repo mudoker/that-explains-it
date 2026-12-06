@@ -4,12 +4,8 @@ import {
   Settings,
   ChevronRight,
   Search,
-  BarChart3,
-  GitCommitHorizontal,
-  Sparkles,
   ChevronsUpDown,
   Terminal,
-  Layers,
 } from "lucide-react"
 import {
   Sidebar,
@@ -65,29 +61,15 @@ interface AppSidebarProps {
   onOpenCommand: () => void
 }
 
-const DEVELOPMENT_SECTIONS: {
-  id: DevelopmentSectionId
-  label: string
-  icon: React.ElementType
-}[] = [
-  { id: "summary", label: "Repo Summary", icon: Sparkles },
-  { id: "charts", label: "Velocity & Churn", icon: BarChart3 },
-  { id: "architecture", label: "Architecture & Skills", icon: Layers },
-  { id: "commits", label: "Commit History", icon: GitCommitHorizontal },
-]
-
 export function AppSidebar({
   machines,
   currentView,
   onNavigate,
-  activeDevelopmentSection,
-  onNavigateDevelopmentSection,
   activeMachine,
   onSelectMachine,
   onOpenCommand,
 }: AppSidebarProps) {
   const { state, setOpen } = useSidebar()
-  const [devGroupOpen, setDevGroupOpen] = React.useState(false)
   const [collapsedDomains, setCollapsedDomains] = React.useState<
     Record<string, boolean>
   >({})
@@ -173,7 +155,7 @@ export function AppSidebar({
                   tooltip="Dashboard"
                 >
                   <LayoutDashboard className="size-4 shrink-0" />
-                  <span className="font-medium">Dashboard</span>
+                  <span>Dashboard</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -240,7 +222,7 @@ export function AppSidebar({
                           <GroupIcon
                             className="size-4 shrink-0 text-[var(--iso-claude-orange)]"
                           />
-                          <span className="truncate font-medium">
+                          <span className="truncate">
                             {group.label}
                           </span>
                           <span className="ml-auto flex items-center gap-1.5 group-data-[collapsible=icon]:hidden">
@@ -316,64 +298,19 @@ export function AppSidebar({
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <Collapsible
-                open={devGroupOpen}
-                onOpenChange={setDevGroupOpen}
-                className="group/collapsible"
-              >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger asChild>
-                    <SidebarMenuButton
-                      isActive={currentView === "development"}
-                      onClick={() => {
-                        playMechanicalClick()
-                        onNavigate("development")
-                        if (state === "collapsed") {
-                          setOpen(true)
-                        }
-                      }}
-                      tooltip="Development Telemetry"
-                    >
-                      <Terminal className="size-4 shrink-0" />
-                      <span className="font-medium">Development</span>
-                      <ChevronRight className="ml-auto size-3.5 text-sidebar-foreground/50 transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {DEVELOPMENT_SECTIONS.map((section) => {
-                        const SectionIcon = section.icon
-                        const isSectionActive =
-                          currentView === "development" &&
-                          activeDevelopmentSection === section.id
-
-                        return (
-                          <SidebarMenuSubItem key={section.id}>
-                            <SidebarMenuSubButton
-                              asChild
-                              size="sm"
-                              isActive={isSectionActive}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  playMechanicalClick()
-                                  onNavigateDevelopmentSection(section.id)
-                                }}
-                                className="w-full cursor-pointer text-left"
-                              >
-                                <SectionIcon className="size-3.5 shrink-0 opacity-75" />
-                                <span className="truncate">{section.label}</span>
-                              </button>
-                            </SidebarMenuSubButton>
-                          </SidebarMenuSubItem>
-                        )
-                      })}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={currentView === "development"}
+                  onClick={() => {
+                    playMechanicalClick()
+                    onNavigate("development")
+                  }}
+                  tooltip="Development Telemetry"
+                >
+                  <Terminal className="size-4 shrink-0" />
+                  <span>Development</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
 
               <SidebarMenuItem>
                 <SidebarMenuButton
