@@ -98,16 +98,16 @@ export function AppSidebar({
       className="border-r border-sidebar-border bg-sidebar text-sidebar-foreground"
     >
       {/* Brand Header + Quick Command Trigger */}
-      <SidebarHeader className="gap-2.5 border-b border-sidebar-border/80 px-3 py-3">
+      <SidebarHeader className="gap-2.5 border-b border-sidebar-border/80 px-3 py-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:px-0">
         <button
           type="button"
           onClick={() => {
             playMechanicalClick()
             onNavigate("dashboard")
           }}
-          className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+          className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] shadow-xs">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-xs">
             <ChevronsUpDown className="size-5" />
           </div>
           <div className="flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
@@ -154,7 +154,7 @@ export function AppSidebar({
                   }}
                   tooltip="Dashboard"
                 >
-                  <LayoutDashboard className="size-4 shrink-0" />
+                  <LayoutDashboard className="size-4 shrink-0 text-sidebar-primary" />
                   <span>Dashboard</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -220,7 +220,7 @@ export function AppSidebar({
                           }}
                         >
                           <GroupIcon
-                            className="size-4 shrink-0 text-[var(--iso-claude-orange)]"
+                            className="size-4 shrink-0 text-sidebar-primary"
                           />
                           <span className="truncate">
                             {group.label}
@@ -258,7 +258,7 @@ export function AppSidebar({
                                     className="w-full cursor-pointer justify-between text-left"
                                   >
                                     <span className="flex min-w-0 items-center gap-2">
-                                      <MachineIcon className="size-3.5 shrink-0 text-[var(--iso-claude-orange)] opacity-90" />
+                                      <MachineIcon className="size-3.5 shrink-0 text-sidebar-primary opacity-90" />
                                       <span className="truncate">
                                         {machine.shortName}
                                       </span>
@@ -307,7 +307,7 @@ export function AppSidebar({
                   }}
                   tooltip="Development Telemetry"
                 >
-                  <Terminal className="size-4 shrink-0" />
+                  <Terminal className="size-4 shrink-0 text-sidebar-primary" />
                   <span>Development</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -321,7 +321,7 @@ export function AppSidebar({
                   }}
                   tooltip="System Settings"
                 >
-                  <Settings className="size-4 shrink-0" />
+                  <Settings className="size-4 shrink-0 text-sidebar-primary" />
                   <span>Settings</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
