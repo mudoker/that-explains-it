@@ -23,6 +23,25 @@ function collectRepoTelemetry(rootDir: string) {
   let totalCommitCount: number
   const commits: ParsedCommit[] = []
 
+  // Vercel & CI runners default to shallow clones (--depth=10); unshallow so
+  // production telemetry matches full local git history.
+  try {
+    const isShallow = execSync("git rev-parse --is-shallow-repository", {
+      cwd: rootDir,
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim()
+    if (isShallow === "true") {
+      execSync("git fetch --unshallow --no-tags", {
+        cwd: rootDir,
+        stdio: "ignore",
+        timeout: 15_000,
+      })
+    }
+  } catch {
+    // Ignore when offline or without remote access
+  }
+
   try {
     branch = execSync("git rev-parse --abbrev-ref HEAD", {
       cwd: rootDir,
