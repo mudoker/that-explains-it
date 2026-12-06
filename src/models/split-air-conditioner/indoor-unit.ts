@@ -75,7 +75,7 @@ export function buildIndoorEvaporatorUnit(
   parts.explodables.push({
     mesh: frontFascia,
     basePos: frontFascia.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0.12, 0.48),
+    explodeDir: new THREE.Vector3(0, 0.22, 1.05),
   })
 
   // 2. Electronic Expansion Valve (EEV) + Stepper Motor Coil + Capillary Distributor Tubes
@@ -100,6 +100,11 @@ export function buildIndoorEvaporatorUnit(
     eevGroup.add(capTube)
   }
   tagPart(parts, "expansion-valve", eevGroup)
+  parts.explodables.push({
+    mesh: eevGroup,
+    basePos: eevGroup.position.clone(),
+    explodeDir: new THREE.Vector3(-0.52, 0.15, 0.42),
+  })
 
   // 3. Dual-Bank Inverted-V ("A-Frame") Evaporator Coil + Copper U-Bends + Fin Lamellae
   const evapGroup = new THREE.Group()
@@ -134,6 +139,11 @@ export function buildIndoorEvaporatorUnit(
     evapGroup.add(finLine)
   }
   tagPart(parts, "indoor-evaporator", evapGroup)
+  parts.explodables.push({
+    mesh: evapGroup,
+    basePos: evapGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0.52, 0.35),
+  })
 
   // 4. High-Detail Ribbed Cross-Flow Squirrel-Cage Blower strictly aligned along X!
   const blowerGroup = new THREE.Group()
@@ -163,6 +173,11 @@ export function buildIndoorEvaporatorUnit(
     blowerGroup.add(blade)
   }
   tagPart(parts, "indoor-evaporator", blowerGroup)
+  parts.explodables.push({
+    mesh: blowerGroup,
+    basePos: blowerGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, -0.45, 0.35),
+  })
 
   // Right-side Indoor Blower Brushless Drive Motor
   const blowerMotor = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.068, 0.12, 14), pal.slate)
@@ -197,6 +212,11 @@ export function buildIndoorEvaporatorUnit(
     indoorGroup.add(vane)
   }
   tagPart(parts, "condensate-pan", drainPan)
+  parts.explodables.push({
+    mesh: drainPan,
+    basePos: drainPan.position.clone(),
+    explodeDir: new THREE.Vector3(0, -0.82, 0.38),
+  })
   tagPart(parts, "condensate-pan", upperLouver)
   tagPart(parts, "condensate-pan", lowerLouver)
 
@@ -220,7 +240,7 @@ export function buildIndoorEvaporatorUnit(
   parts.explodables.push({
     mesh: indoorGroup,
     basePos: indoorGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0.65, 0.35, 0),
+    explodeDir: new THREE.Vector3(0.95, 0.38, 0),
   })
 
   return indoorGroup

@@ -119,6 +119,11 @@ export function buildOutdoorCondenserUnit(
     }
   }
   tagPart(parts, "outdoor-condenser", coilGroup)
+  parts.explodables.push({
+    mesh: coilGroup,
+    basePos: coilGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0, -0.68),
+  })
 
   // 4. Brushless Fan Motor + Two-Post Steel A-Frame Mount + Axial Propeller + Wire Guard
   const motorMount = new THREE.Group()
@@ -153,6 +158,11 @@ export function buildOutdoorCondenserUnit(
   outdoorGroup.add(outdoorFan.root)
   parts.rotorsZ.push(outdoorFan.rotor)
   tagPart(parts, "outdoor-condenser", outdoorFan.root)
+  parts.explodables.push({
+    mesh: outdoorFan.root,
+    basePos: outdoorFan.root.position.clone(),
+    explodeDir: new THREE.Vector3(0, 0, 0.58),
+  })
 
   parts.brokenTiltParts.push({
     obj: outdoorFan.rotor,
@@ -223,6 +233,11 @@ export function buildOutdoorCondenserUnit(
   }
 
   tagPart(parts, "outdoor-compressor", compGroup)
+  parts.explodables.push({
+    mesh: compGroup,
+    basePos: compGroup.position.clone(),
+    explodeDir: new THREE.Vector3(0.42, 0.62, 0),
+  })
 
   // Complete Front Sheet-Metal Cabinet Cover (Left Fan Bezel with Circular Cutout + Right Service Panel)
   const frontCover = new THREE.Group()
@@ -255,13 +270,13 @@ export function buildOutdoorCondenserUnit(
   parts.explodables.push({
     mesh: frontCover,
     basePos: frontCover.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.55),
+    explodeDir: new THREE.Vector3(0, 0, 1.15),
   })
 
   parts.explodables.push({
     mesh: outdoorGroup,
     basePos: outdoorGroup.position.clone(),
-    explodeDir: new THREE.Vector3(-0.65, 0, 0),
+    explodeDir: new THREE.Vector3(-0.95, 0, 0),
   })
 
   return outdoorGroup

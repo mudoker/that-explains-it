@@ -57,7 +57,7 @@ export function buildRadialCylinders(
     }
 
     // 2. Hemispherical Cast-Aluminum Combustion Head + Upper Head Fins
-    const headMat = new THREE.MeshLambertMaterial({ color: 0xd6c4ee })
+    const headMat = new THREE.MeshLambertMaterial({ color: 0xd6c4ee, side: THREE.DoubleSide })
     parts.materials.push(headMat)
     const headMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.28, 24), headMat)
     headMesh.position.y = 1.82
@@ -190,7 +190,7 @@ export function buildRadialCylinders(
     parts.explodables.push({
       mesh: cylGroup,
       basePos: new THREE.Vector3(0, 0, 0),
-      explodeDir: new THREE.Vector3(-Math.sin(angle) * 0.72, Math.cos(angle) * 0.72, 0),
+      explodeDir: new THREE.Vector3(-Math.sin(angle) * 1.15, Math.cos(angle) * 1.15, 0),
     })
   }
 }

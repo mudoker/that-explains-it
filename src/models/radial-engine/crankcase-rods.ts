@@ -63,9 +63,9 @@ export function buildRadialCrankcaseAndRods(
   attachInkOutline(propSpline, 18)
   crankGroup.add(propSpline)
 
-  const crankPin = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.22, 18), pal.silver)
+  const crankPin = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.22, 18), pal.silver)
   crankPin.rotation.x = Math.PI / 2
-  crankPin.position.set(0, 0.26, 0)
+  crankPin.position.set(0, 0.14, 0)
   attachInkOutline(crankPin, 16)
   crankGroup.add(crankPin)
 
@@ -76,16 +76,17 @@ export function buildRadialCrankcaseAndRods(
       pal.sandyOrange
     )
     cw.rotation.x = Math.PI / 2
-    cw.position.set(0, -0.10, zOff)
+    cw.position.set(0, -0.06, zOff)
     attachInkOutline(cw, 18)
     crankGroup.add(cw)
     tagPart(parts, "master-rod", cw)
   }
 
-  // Master Rod Hub Group — UNROTATED so all 9 rods stay strictly in XY plane z = 0!
+  // Master Rod Hub Group — Counter-rotates to stay upright in XY plane while orbiting crankpin!
   const masterRodGroup = new THREE.Group()
-  masterRodGroup.position.set(0, 0.26, 0)
+  masterRodGroup.position.set(0, 0.14, 0)
   crankGroup.add(masterRodGroup)
+  parts.orbitingUprightZ.push(masterRodGroup)
 
   const hubDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 24), pal.terracotta)
   hubDisc.rotation.x = Math.PI / 2
@@ -159,6 +160,6 @@ export function buildRadialCrankcaseAndRods(
   parts.explodables.push({
     mesh: camRingGroup,
     basePos: camRingGroup.position.clone(),
-    explodeDir: new THREE.Vector3(0, 0, 0.65),
+    explodeDir: new THREE.Vector3(0, 0, 1.05),
   })
 }

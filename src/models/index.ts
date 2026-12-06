@@ -3,6 +3,12 @@ import type { MovingPartsState } from "@/lib/three/types"
 import { buildTurbofanModel } from "./turbofan/index.ts"
 import { buildRadialEngineModel } from "./radial-engine/index.ts"
 import { buildSplitAcModel } from "./split-air-conditioner/index.ts"
+import { buildBladelessFanModel } from "./bladeless-fan/index.ts"
+import { buildBluetoothSpeakerModel } from "./bluetooth-speaker/index.ts"
+import { buildAirPurifierModel } from "./air-purifier/index.ts"
+import { buildUltrasonicDiffuserModel } from "./ultrasonic-diffuser/index.ts"
+import { buildMagSafeChargerModel } from "./magsafe-charger/index.ts"
+import { buildWifiRouterModel } from "./wifi-router/index.ts"
 import { buildAStarModel } from "./a-star-pathfinding"
 import { buildQuickSortModel } from "./quicksort-partition"
 import { buildDijkstraModel } from "./dijkstra-graph"
@@ -28,6 +34,36 @@ export const MODEL_REGISTRY: Record<string, ModelConfig> = {
     builder: buildSplitAcModel,
     camera: { az: 24, el: 18, dist: 5.4 },
     sceneSpanUnits: 4.4,
+  },
+  "bladeless-fan": {
+    builder: buildBladelessFanModel,
+    camera: { az: 34, el: 16, dist: 5.6 },
+    sceneSpanUnits: 3.9,
+  },
+  "bluetooth-speaker": {
+    builder: buildBluetoothSpeakerModel,
+    camera: { az: 28, el: 18, dist: 4.6 },
+    sceneSpanUnits: 3.1,
+  },
+  "air-purifier": {
+    builder: buildAirPurifierModel,
+    camera: { az: 32, el: 18, dist: 5.4 },
+    sceneSpanUnits: 3.6,
+  },
+  "ultrasonic-diffuser": {
+    builder: buildUltrasonicDiffuserModel,
+    camera: { az: 30, el: 20, dist: 4.8 },
+    sceneSpanUnits: 2.9,
+  },
+  "magsafe-charger": {
+    builder: buildMagSafeChargerModel,
+    camera: { az: 36, el: 18, dist: 5.2 },
+    sceneSpanUnits: 3.6,
+  },
+  "wifi-router": {
+    builder: buildWifiRouterModel,
+    camera: { az: 16, el: 24, dist: 5.8 },
+    sceneSpanUnits: 4.6,
   },
   "a-star-pathfinding": {
     builder: buildAStarModel,
