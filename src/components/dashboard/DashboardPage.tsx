@@ -25,7 +25,7 @@ import {
 import { groupMachinesByDomain } from "@/data/domains"
 import { getCategoryIcon } from "@/data/category-icons"
 import { computeDashboardMetrics } from "@/data/dashboard-metrics"
-import { KpiSparkline } from "@/components/dashboard/KpiSparkline"
+import { KpiMetricCard } from "@/components/ui/kpi-metric-card"
 import type { MachineDefinition } from "@/types/machine"
 import {
   Card,
@@ -214,101 +214,62 @@ export function DashboardPage({
           </div>
         </div>
 
-        {/* Website KPI Grid */}
+        {/* Website KPI Grid (Shared reusable KpiMetricCard) */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <Card className="gap-1.5 border-border/80 py-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Interactive 3D Models
-              </CardTitle>
-              <Box className="size-4 text-amber-500" />
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-2xl font-bold tabular-nums">
-                  {siteStats.totalModels}
-                </div>
-                <KpiSparkline values={kpiSparklines.modelsCumulative} color="#f59e0b" label="Interactive models" />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+          <KpiMetricCard
+            title="Interactive 3D Models"
+            icon={<Box className="size-4 text-amber-500" />}
+            value={siteStats.totalModels}
+            sparklineValues={kpiSparklines.modelsCumulative}
+            sparklineColor="#f59e0b"
+            subtitle={
+              <>
                 Across{" "}
-                <span className="font-mono text-foreground">
-                  {siteStats.domainCount}
-                </span>{" "}
-                engineering{" "}
-                {siteStats.domainCount === 1 ? "discipline" : "disciplines"}
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="gap-1.5 border-border/80 py-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Modeled Sub-Assemblies
-              </CardTitle>
-              <Wrench className="size-4 text-sky-500" />
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-2xl font-bold tabular-nums">
-                  {siteStats.totalParts}
-                </div>
-                <KpiSparkline values={kpiSparklines.partsCumulative} color="#0ea5e9" label="Modeled sub-assemblies" />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+                <span className="font-mono text-foreground">{siteStats.domainCount}</span>{" "}
+                engineering {siteStats.domainCount === 1 ? "discipline" : "disciplines"}
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="Modeled Sub-Assemblies"
+            icon={<Wrench className="size-4 text-sky-500" />}
+            value={siteStats.totalParts}
+            sparklineValues={kpiSparklines.partsCumulative}
+            sparklineColor="#0ea5e9"
+            subtitle={
+              <>
                 <span className="font-mono text-foreground">
                   {siteStats.totalComponentInstances}
                 </span>{" "}
                 individual mechanical &amp; tensor elements
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="gap-1.5 border-border/80 py-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Governing Equations
-              </CardTitle>
-              <Cpu className="size-4 text-emerald-500" />
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-2xl font-bold tabular-nums">
-                  {siteStats.totalEquations}
-                </div>
-                <KpiSparkline values={kpiSparklines.equationsCumulative} color="#10b981" label="Governing equations" />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                <span className="font-mono text-foreground">
-                  {siteStats.totalControls}
-                </span>{" "}
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="Governing Equations"
+            icon={<Cpu className="size-4 text-emerald-500" />}
+            value={siteStats.totalEquations}
+            sparklineValues={kpiSparklines.equationsCumulative}
+            sparklineColor="#10b981"
+            subtitle={
+              <>
+                <span className="font-mono text-foreground">{siteStats.totalControls}</span>{" "}
                 real-time interactive parameter sliders
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="gap-1.5 border-border/80 py-4">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-0">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Inspection &amp; Fault Labs
-              </CardTitle>
-              <Layers className="size-4 text-violet-500" />
-            </CardHeader>
-            <CardContent className="pt-0">
-              <div className="flex items-center justify-between gap-3">
-                <div className="text-2xl font-bold tabular-nums">
-                  4{" "}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    modes
-                  </span>
-                </div>
-                <KpiSparkline values={kpiSparklines.faultDepthPerModel} color="#8b5cf6" label="Inspection and fault labs" />
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Solid · Cutaway · Exploded · X-Ray + Chaos
-              </p>
-            </CardContent>
-          </Card>
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="Inspection & Fault Labs"
+            icon={<Layers className="size-4 text-violet-500" />}
+            value={
+              <>
+                4 <span className="text-sm font-normal text-muted-foreground">modes</span>
+              </>
+            }
+            sparklineValues={kpiSparklines.faultDepthPerModel}
+            sparklineColor="#8b5cf6"
+            subtitle="Solid · Cutaway · Exploded · X-Ray + Chaos"
+          />
         </div>
 
         {/* Website Capabilities + Featured Quick-Launch Matrix */}
