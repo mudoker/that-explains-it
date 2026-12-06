@@ -280,45 +280,109 @@ export function DevelopmentPage() {
           />
         </div>
 
-        {/* Repository Hygiene Summary */}
-        <Card className="border-border/80">
-          <CardContent className="grid grid-cols-1 gap-4 p-4 md:grid-cols-3 md:items-center">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Conventional Commit Discipline</span>
-                <span className="font-mono font-semibold tabular-nums">
+        {/* Repository Hygiene & Latest Head Strip */}
+        <Card className="overflow-hidden border-border/80 py-0">
+          <CardContent className="grid grid-cols-1 divide-y divide-border/70 p-0 md:grid-cols-12 md:divide-x md:divide-y-0">
+            {/* Cell 1: Conventional Discipline */}
+            <div className="flex flex-col justify-center gap-2 p-4 md:col-span-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Commit Hygiene
+                </span>
+                <span className="font-mono text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                   {devStats.conventionalRate}%
                 </span>
               </div>
-              <Progress value={devStats.conventionalRate} className="h-2" />
+              <Progress value={devStats.conventionalRate} className="h-1.5" />
+              <p className="text-[11px] text-muted-foreground">
+                Conventional format across{" "}
+                <span className="font-mono text-foreground">{commits.length}</span> indexed commits
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Feature vs Docs Ratio</span>
-                <span className="font-mono font-semibold tabular-nums">
-                  {devStats.featCount} feat · {devStats.docsCount} docs
+            {/* Cell 2: Multi-Segment Commit Mix */}
+            {(() => {
+              const total = Math.max(1, commits.length)
+              const otherCount = Math.max(
+                0,
+                commits.length - devStats.featCount - devStats.docsCount
+              )
+              const featPct = (devStats.featCount / total) * 100
+              const docsPct = (devStats.docsCount / total) * 100
+              const otherPct = Math.max(0, 100 - featPct - docsPct)
+              return (
+                <div className="flex flex-col justify-center gap-2 p-4 md:col-span-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Commit Mix
+                    </span>
+                    <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
+                      <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                        <span className="size-1.5 rounded-full bg-emerald-500" />
+                        {devStats.featCount} feat
+                      </span>
+                      <span className="flex items-center gap-1 text-blue-700 dark:text-blue-400">
+                        <span className="size-1.5 rounded-full bg-blue-500" />
+                        {devStats.docsCount} docs
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-emerald-500"
+                      style={{ width: `${featPct}%` }}
+                      title={`feat: ${devStats.featCount}`}
+                    />
+                    <div
+                      className="h-full bg-blue-500"
+                      style={{ width: `${docsPct}%` }}
+                      title={`docs: ${devStats.docsCount}`}
+                    />
+                    <div
+                      className="h-full bg-amber-500/75"
+                      style={{ width: `${otherPct}%` }}
+                      title={`other (fix/refactor/style/build): ${otherCount}`}
+                    />
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    <span className="font-mono text-foreground">{otherCount}</span> fix, refactor, style &amp; build commits
+                  </p>
+                </div>
+              )
+            })()}
+
+            {/* Cell 3: Latest HEAD Commit */}
+            <div className="flex min-w-0 flex-col justify-center gap-1.5 bg-muted/20 p-4 md:col-span-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Latest Head
                 </span>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="secondary" className="h-4 px-1.5 font-mono text-[10px]">
+                    {commits[0]?.shortHash ?? "HEAD"}
+                  </Badge>
+                  <span className="font-mono text-[10px] text-muted-foreground">
+                    {commits[0]?.date ?? "local"}
+                  </span>
+                </div>
               </div>
-              <Progress
-                value={
-                  commits.length > 0
-                    ? Math.round((devStats.featCount / commits.length) * 100)
-                    : 0
-                }
-                className="h-2"
-              />
-            </div>
-
-            <div className="rounded-lg border border-border/70 bg-muted/40 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-              Latest commit{" "}
-              <span className="font-mono font-semibold text-foreground">
-                {commits[0]?.shortHash ?? "HEAD"}
-              </span>
-              :{" "}
-              <span className="text-foreground">
+              <p
+                className="truncate text-xs font-medium text-foreground"
+                title={commits[0]?.subject ?? "Workspace initialized"}
+              >
                 {commits[0]?.subject ?? "Workspace initialized"}
-              </span>
+              </p>
+              <p className="font-mono text-[10px] text-muted-foreground">
+                <span className="text-emerald-600 dark:text-emerald-400">
+                  +{commits[0]?.insertions ?? 0}
+                </span>{" "}
+                /{" "}
+                <span className="text-rose-600 dark:text-rose-400">
+                  -{commits[0]?.deletions ?? 0}
+                </span>{" "}
+                · {commits[0]?.filesChanged ?? 0}{" "}
+                {(commits[0]?.filesChanged ?? 0) === 1 ? "file" : "files"}
+              </p>
             </div>
           </CardContent>
         </Card>
