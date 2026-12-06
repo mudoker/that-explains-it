@@ -1,4 +1,5 @@
 import * as React from "react"
+import { loadAppSettings } from "@/lib/settings"
 
 export interface CryptoVisualProps {
   /** Monotonically increasing simulation time in seconds */
@@ -10,16 +11,21 @@ export interface CryptoVisualProps {
 }
 
 /**
- * Shared requestAnimationFrame simulation clock with GPU-safe [M] pause toggle
- * and prefers-reduced-motion awareness.
+ * Shared requestAnimationFrame simulation clock with GPU-safe [M] pause toggle,
+ * persisted Settings sync (wikiAutoPlay, wikiDefaultSpeed), and reduced-motion awareness.
  */
-export function useCryptoClock(initialPlaying = true) {
+export function useCryptoClock(initialPlaying?: boolean) {
   const [playing, setPlaying] = React.useState<boolean>(() => {
-    if (typeof window === "undefined") return initialPlaying
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    return reduced ? false : initialPlaying
+    const saved = loadAppSettings()
+    if (saved.reducedMotion === "none" || !saved.wikiAutoPlay) return false
+    return initialPlaying ?? true
   })
-  const [speed, setSpeed] = React.useState<0.5 | 1 | 2>(1)
+  const [speed, setSpeed] = React.useState<0.5 | 1 | 2>(() => {
+    const saved = loadAppSettings()
+    if (saved.reducedMotion === "fast") return 2
+    if (saved.reducedMotion === "reduce") return 0.5
+    return saved.wikiDefaultSpeed
+  })
   const [time, setTime] = React.useState(0)
 
   React.useEffect(() => {

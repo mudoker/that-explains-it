@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { MathFormula } from "@/components/ui/math-formula"
 import { CRYPTO_LESSONS, getCryptoLesson } from "@/data/crypto"
+import { loadAppSettings, subscribeAppSettings, type AppSettings } from "@/lib/settings"
 import type { CryptoTopicId, CryptoVisualSlot, WikiCallout } from "@/data/crypto/types"
 import type { MachineDefinition } from "@/types/machine"
 import { useCryptoClock } from "./crypto/useCryptoClock"
@@ -186,8 +187,18 @@ function CalloutBox({ callout }: { callout: WikiCallout }) {
 
 export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPageProps) {
   const lesson = getCryptoLesson(machine.id) ?? CRYPTO_LESSONS[0]
-  const { time, playing, setPlaying, speed, setSpeed, reset } = useCryptoClock(true)
+  const { time, playing, setPlaying, speed, setSpeed, reset } = useCryptoClock()
   const [attackMode, setAttackMode] = React.useState(false)
+  const [appSettings, setAppSettings] = React.useState<AppSettings>(() => loadAppSettings())
+
+  React.useEffect(() => subscribeAppSettings(setAppSettings), [])
+
+  const proseSizeClass =
+    appSettings.wikiFontScale === "lg"
+      ? "text-[15.5px] leading-8"
+      : appSettings.wikiFontScale === "sm"
+      ? "text-[13px] leading-6"
+      : "text-sm leading-7"
 
   const cryptoMachines = React.useMemo(
     () => machines.filter((m) => m.id.startsWith("crypto-")),
@@ -255,18 +266,20 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
             <Button variant="outline" size="sm" onClick={reset} className="h-7 px-2 font-mono text-[10px]">
               <RotateCcw className="size-3" />
             </Button>
-            <button
-              type="button"
-              onClick={() => setAttackMode((prev) => !prev)}
-              className={`inline-flex items-center gap-1 rounded-sm border-[1.5px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors ${
-                attackMode
-                  ? "border-rose-600 bg-rose-600 text-white shadow-[1.5px_1.5px_0_var(--ink-primary)]"
-                  : "border-emerald-600/70 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 hover:border-rose-500"
-              }`}
-            >
-              {attackMode ? <AlertTriangle className="size-3" /> : <ShieldCheck className="size-3" />}
-              <span>{attackMode ? `Attack: ${lesson.attackLabel}` : `Simulate: ${lesson.attackLabel}`}</span>
-            </button>
+            {appSettings.showAttackControls && (
+              <button
+                type="button"
+                onClick={() => setAttackMode((prev) => !prev)}
+                className={`inline-flex items-center gap-1 rounded-sm border-[1.5px] px-2.5 py-1 font-mono text-[11px] font-bold transition-colors ${
+                  attackMode
+                    ? "border-rose-600 bg-rose-600 text-white shadow-[1.5px_1.5px_0_var(--ink-primary)]"
+                    : "border-emerald-600/70 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200 hover:border-rose-500"
+                }`}
+              >
+                {attackMode ? <AlertTriangle className="size-3" /> : <ShieldCheck className="size-3" />}
+                <span>{attackMode ? `Attack: ${lesson.attackLabel}` : `Simulate: ${lesson.attackLabel}`}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -317,7 +330,7 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
               <p className="text-[15px] font-medium leading-7 text-[var(--ink-primary)]">{sec.lead}</p>
 
               {sec.paragraphs.map((p, idx) => (
-                <p key={idx} className="text-sm leading-7 text-[var(--ink-secondary)]">
+                <p key={idx} className={`${proseSizeClass} text-[var(--ink-secondary)]`}>
                   {p}
                 </p>
               ))}
@@ -337,7 +350,7 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
               )}
 
               {/* Embedded KaTeX Formula */}
-              {sec.equation && (
+              {sec.equation && appSettings.showKaTeXFormulas && (
                 <div className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-4">
                   <div className="font-mono text-[11px] font-bold uppercase tracking-wide text-[var(--iso-claude-orange-hover)]">
                     Formula · {sec.equation.name}
@@ -353,7 +366,7 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
               {sec.callout && <CalloutBox callout={sec.callout} />}
 
               {/* Historical Pioneer Portraits inside §1 Origin */}
-              {sec.number === "1" && <PioneerGallery topicId={lesson.id} />}
+              {sec.number === "1" && appSettings.showPioneerPortraits && <PioneerGallery topicId={lesson.id} />}
 
               {/* Comparison Table */}
               {sec.table && (
