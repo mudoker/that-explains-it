@@ -18,6 +18,7 @@ import {
   Compass,
   Download,
   Sparkles,
+  BookOpen,
 } from "lucide-react"
 import { useTheme } from "@/components/theme-provider"
 import {
@@ -40,7 +41,16 @@ import {
   loadAppSettings,
   saveAppSettings,
   type AppSettings,
+  type SettingsPreset,
 } from "@/lib/settings"
+import {
+  CameraInspectionCard,
+  SettingsPresetBar,
+  StorageImportCard,
+  DensityLivePreview,
+  MotionLivePreview,
+  WikiReadingSettingsTab,
+} from "./SettingsExtraTabs"
 
 interface SettingsPageProps {
   onPreviewNotFound?: () => void
@@ -143,7 +153,9 @@ const THEME_OPTIONS = [
 const KEYBOARD_SHORTCUTS = [
   { keys: ["⌘", "K"], action: "Open Command Palette / Quick Jump" },
   { keys: ["⌘", "B"], action: "Collapse or expand navigation sidebar" },
+  { keys: ["M"], action: "Pause or resume live visual animations (GPU Safe)" },
   { keys: ["D"], action: "Cycle Light, Dark, and Warm Sandy themes" },
+  { keys: ["1", "2", "3"], action: "Switch Solid / Cutaway / X-Ray 3D modes" },
   { keys: ["Esc"], action: "Dismiss active modal or command dialog" },
 ]
 
@@ -191,6 +203,54 @@ export function SettingsPage({
       description:
         "All appearance, physics solver, and WebGL graphics settings are active.",
     })
+  }
+
+  const handleApplyPreset = (preset: SettingsPreset) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...preset.patch }
+      saveAppSettings(next)
+      return next
+    })
+    setHasPendingChanges(false)
+    toast.success(`Applied "${preset.label}" profile`, {
+      description: preset.tagline,
+    })
+  }
+
+  const handleDownloadSettings = () => {
+    playMechanicalClick()
+    const payload = JSON.stringify({ theme, ...settings }, null, 2)
+    const blob = new Blob([payload], { type: "application/json" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = "that-explains-it-settings.json"
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success("Downloaded settings JSON backup")
+  }
+
+  const handleImportSettings = (parsed: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...parsed }
+      saveAppSettings(next)
+      return next
+    })
+    setHasPendingChanges(false)
+  }
+
+  const handleClearStorage = () => {
+    try {
+      window.localStorage.removeItem("that-explains-it-settings")
+    } catch {
+      // ignore
+    }
+    setSettings(DEFAULT_APP_SETTINGS)
+    saveAppSettings(DEFAULT_APP_SETTINGS)
+    setTheme("system")
+    setHasPendingChanges(false)
+    playModeSwitch(true)
+    toast.success("Local storage cleared & defaults restored")
   }
 
   const handleExportSettings = () => {
@@ -260,12 +320,21 @@ export function SettingsPage({
         </div>
       </div>
 
+      {/* Quick 1-Click Workspace Profiles */}
+      <div className="mt-5">
+        <SettingsPresetBar onApplyPreset={handleApplyPreset} />
+      </div>
+
       {/* Settings Tabs */}
-      <Tabs defaultValue="appearance" className="mt-6 flex-1">
-        <TabsList className="grid w-full max-w-2xl grid-cols-2 gap-1 sm:grid-cols-4">
+      <Tabs defaultValue="appearance" className="mt-5 flex-1">
+        <TabsList className="grid w-full max-w-3xl grid-cols-2 gap-1 sm:grid-cols-5">
           <TabsTrigger value="appearance" className="gap-1.5 text-xs">
             <Monitor className="size-3.5" />
             <span>Appearance</span>
+          </TabsTrigger>
+          <TabsTrigger value="wiki" className="gap-1.5 text-xs">
+            <BookOpen className="size-3.5" />
+            <span>Wiki &amp; Crypto</span>
           </TabsTrigger>
           <TabsTrigger value="physics" className="gap-1.5 text-xs">
             <Cpu className="size-3.5" />
@@ -280,6 +349,10 @@ export function SettingsPage({
             <span>Diagnostics</span>
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="wiki" className="mt-6 space-y-6">
+          <WikiReadingSettingsTab settings={settings} updateSetting={updateSetting} />
+        </TabsContent>
 
         {/* ===================================================================
             TAB 1: APPEARANCE, AUDIO & UNITS
@@ -514,27 +587,39 @@ export function SettingsPage({
                       </Button>
                     ))}
                   </div>
+                  <DensityLivePreview
+                    density={settings.density}
+                    unitSystem={settings.unitSystem}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label className="text-xs font-medium">Motion Preference</Label>
                   <div className="flex flex-wrap items-center gap-2">
-                    {(["system", "normal", "reduce"] as const).map((pref) => (
+                    {(
+                      [
+                        { value: "normal", label: "Normal" },
+                        { value: "fast", label: "Speed Up" },
+                        { value: "reduce", label: "Reduce" },
+                        { value: "none", label: "None" },
+                      ] as const
+                    ).map((pref) => (
                       <Button
-                        key={pref}
+                        key={pref.value}
                         type="button"
-                        variant={settings.reducedMotion === pref ? "default" : "outline"}
+                        variant={settings.reducedMotion === pref.value ? "default" : "outline"}
                         size="sm"
                         onClick={() => {
                           playMechanicalClick()
-                          updateSetting("reducedMotion", pref)
+                          updateSetting("reducedMotion", pref.value)
                         }}
-                        className="text-xs capitalize"
+                        className="text-xs"
                       >
-                        {pref}
+                        {pref.label}
                       </Button>
                     ))}
                   </div>
+                  <MotionLivePreview reducedMotion={settings.reducedMotion} />
                 </div>
               </div>
             </CardContent>
@@ -764,6 +849,8 @@ export function SettingsPage({
               </div>
             </CardContent>
           </Card>
+
+          <CameraInspectionCard settings={settings} updateSetting={updateSetting} />
         </TabsContent>
 
         {/* ===================================================================
@@ -880,6 +967,13 @@ export function SettingsPage({
               </div>
             </CardContent>
           </Card>
+
+          <StorageImportCard
+            settings={settings}
+            onImportSettings={handleImportSettings}
+            onDownloadSettings={handleDownloadSettings}
+            onClearStorage={handleClearStorage}
+          />
         </TabsContent>
       </Tabs>
     </div>
