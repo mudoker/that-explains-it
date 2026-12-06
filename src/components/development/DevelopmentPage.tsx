@@ -6,7 +6,6 @@ import {
   GitBranch,
   GitCommitHorizontal,
   Layers,
-  Network,
   Search,
   Sparkles,
   Terminal,
@@ -24,7 +23,9 @@ import {
   YAxis,
 } from "recharts"
 import { REPO_TELEMETRY, type RepoCommit } from "virtual:repo-telemetry"
-import { MACHINES } from "@/data/machines"
+import { computeDevMetrics } from "@/data/dev-metrics"
+import { KpiMetricCard } from "@/components/ui/kpi-metric-card"
+import { DevArchitectureDiagrams } from "./DevArchitectureDiagrams"
 import {
   Card,
   CardContent,
@@ -40,7 +41,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -113,63 +113,6 @@ const velocityChartConfig: ChartConfig = {
   },
 }
 
-interface ArchNodeInfo {
-  id: string
-  title: string
-  subtitle: string
-  layer: string
-  detail: string
-  metrics: string
-}
-
-const ARCH_NODES: ArchNodeInfo[] = [
-  {
-    id: "sidebar",
-    title: "Nested Sidebar",
-    subtitle: "Collapsible Domain Tree",
-    layer: "Navigation Shell",
-    detail:
-      "Grouped shadcn Sidebar with collapsible domain folders, sub-navigation rails, keyboard command palette (⌘K), and icon-rail collapse mode.",
-    metrics: "4 Domains · 8 Simulations",
-  },
-  {
-    id: "telemetry",
-    title: "Vite Repo Telemetry",
-    subtitle: "virtual:repo-telemetry",
-    layer: "Build Plugin",
-    detail:
-      "Collects real Git commits, diff stats, active branch, skill directories, and standalone HTML artifacts at dev/build time with safe fallbacks.",
-    metrics: `${REPO_TELEMETRY.totalCommitCount} Commits Indexed`,
-  },
-  {
-    id: "solver",
-    title: "RK4 Physics Engine",
-    subtitle: "Analytic & Kinematic Solvers",
-    layer: "Compute Core",
-    detail:
-      "Evaluates governing equations in real time — Brayton cycles, Navier-Stokes head rise, epicyclic gear ratios, Transformer attention FLOPs, and Raft quorum latency.",
-    metrics: `${MACHINES.reduce((acc, m) => acc + m.equations.length, 0)} Governing Equations`,
-  },
-  {
-    id: "stage3d",
-    title: "Three.js 3D Stage",
-    subtitle: "Solid, Cutaway, Exploded, X-Ray",
-    layer: "WebGL Viewport",
-    detail:
-      "Interactive cel-shaded & dark-ink isometric WebGL canvas synchronized with scrubbing angles, part highlighting, and failure/stress chaos modes.",
-    metrics: `${MACHINES.reduce((acc, m) => acc + m.parts.length, 0)} Modeled Sub-Assemblies`,
-  },
-  {
-    id: "folio",
-    title: "Textbook Folio",
-    subtitle: "Derivations, Plates & Quizzes",
-    layer: "Pedagogy Layer",
-    detail:
-      "Synchronized right-hand reference manual with P-V thermodynamic diagrams, 720° firing cadence matrices, metallurgical BOM specs, and self-test quizzes.",
-    metrics: "6 Interactive Tabs · Live Scrub",
-  },
-]
-
 export function DevelopmentPage() {
   const [chartMetricMode, setChartMetricMode] = React.useState<"velocity" | "churn">(
     "velocity"
@@ -179,65 +122,11 @@ export function DevelopmentPage() {
   )
   const [commitSearch, setCommitSearch] = React.useState("")
   const [showAllCommits, setShowAllCommits] = React.useState(false)
-  const [selectedNodeId, setSelectedNodeId] = React.useState<string>("telemetry")
 
   const commits = REPO_TELEMETRY.commits
 
-  const devStats = React.useMemo(() => {
-    const totalInsertions = commits.reduce((sum, c) => sum + c.insertions, 0)
-    const totalDeletions = commits.reduce((sum, c) => sum + c.deletions, 0)
-    const totalFilesTouched = commits.reduce((sum, c) => sum + c.filesChanged, 0)
-    const conventionalCount = commits.filter((c) => c.type !== "other").length
-    const conventionalRate =
-      commits.length > 0 ? Math.round((conventionalCount / commits.length) * 100) : 100
-    const featCount = commits.filter((c) => c.type === "feat").length
-    const docsCount = commits.filter((c) => c.type === "docs").length
-
-    return {
-      totalInsertions,
-      totalDeletions,
-      totalFilesTouched,
-      conventionalRate,
-      featCount,
-      docsCount,
-    }
-  }, [commits])
-
-  const dailySeries = React.useMemo(() => {
-    const byDate = new Map<
-      string,
-      {
-        date: string
-        label: string
-        commits: number
-        files: number
-        insertions: number
-        deletions: number
-      }
-    >()
-
-    for (const commit of commits) {
-      const key = commit.date || "Unknown"
-      const existing = byDate.get(key)
-      if (existing) {
-        existing.commits += 1
-        existing.files += commit.filesChanged
-        existing.insertions += commit.insertions
-        existing.deletions += commit.deletions
-      } else {
-        byDate.set(key, {
-          date: key,
-          label: key.length >= 10 ? key.slice(5) : key,
-          commits: 1,
-          files: commit.filesChanged,
-          insertions: commit.insertions,
-          deletions: commit.deletions,
-        })
-      }
-    }
-
-    return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date))
-  }, [commits])
+  const { stats: devStats, kpiSparklines, velocitySeries, velocityGranularity } =
+    React.useMemo(() => computeDevMetrics(REPO_TELEMETRY), [])
 
   const commitTypeSeries = React.useMemo(() => {
     const counts = new Map<RepoCommit["type"], number>()
@@ -289,9 +178,6 @@ export function DevelopmentPage() {
     ? filteredCommits
     : filteredCommits.slice(0, 12)
 
-  const selectedNode =
-    ARCH_NODES.find((n) => n.id === selectedNodeId) ?? ARCH_NODES[0]
-
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
       {/* =====================================================================
@@ -327,90 +213,71 @@ export function DevelopmentPage() {
           </Badge>
         </div>
 
-        {/* Repository KPI Grid */}
+        {/* Repository KPI Grid (Shared reusable KpiMetricCard) */}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Total Commits
-              </CardTitle>
-              <GitCommitHorizontal className="size-4 text-blue-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                {REPO_TELEMETRY.totalCommitCount}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                <span className="font-mono text-foreground">{commits.length}</span> indexed ·{" "}
+          <KpiMetricCard
+            title="Total Commits"
+            icon={<GitCommitHorizontal className="size-4 text-blue-500" />}
+            value={devStats.totalCommits}
+            sparklineValues={kpiSparklines.commitsCumulative}
+            sparklineColor="#3b82f6"
+            subtitle={
+              <>
+                <span className="font-mono text-foreground">{devStats.indexedCommits}</span>{" "}
+                indexed ·{" "}
                 <span className="font-mono text-emerald-600 dark:text-emerald-400">
                   {devStats.conventionalRate}%
                 </span>{" "}
                 conventional
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Recent Code Churn
-              </CardTitle>
-              <FileCode2 className="size-4 text-emerald-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                +{devStats.totalInsertions.toLocaleString()}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="Recent Code Churn"
+            icon={<FileCode2 className="size-4 text-emerald-500" />}
+            value={`+${devStats.totalInsertions.toLocaleString()}`}
+            valueClassName="text-emerald-600 dark:text-emerald-400"
+            sparklineValues={kpiSparklines.churnPerCommit}
+            sparklineColor="#10b981"
+            subtitle={
+              <>
                 <span className="font-mono text-rose-600 dark:text-rose-400">
                   -{devStats.totalDeletions.toLocaleString()}
                 </span>{" "}
                 deletions across{" "}
-                <span className="font-mono text-foreground">
-                  {devStats.totalFilesTouched}
-                </span>{" "}
+                <span className="font-mono text-foreground">{devStats.totalFilesTouched}</span>{" "}
                 file edits
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                Skills &amp; Kit Modules
-              </CardTitle>
-              <Layers className="size-4 text-violet-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="Skills & Kit Modules"
+            icon={<Layers className="size-4 text-violet-500" />}
+            value={
+              <>
                 {REPO_TELEMETRY.skillNames.length}{" "}
                 <span className="text-sm font-normal text-muted-foreground">skills</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
+              </>
+            }
+            sparklineValues={kpiSparklines.skillsSeries}
+            sparklineColor="#8b5cf6"
+            subtitle={
+              <>
                 <span className="font-mono text-foreground">
                   {REPO_TELEMETRY.exampleFiles.length}
                 </span>{" "}
                 standalone HTML builds
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="border-border/80">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground">
-                UI Component Library
-              </CardTitle>
-              <Sparkles className="size-4 text-amber-500" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold tabular-nums">
-                {REPO_TELEMETRY.uiComponentCount}
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                shadcn primitives · React 19 · Vite 8
-              </p>
-            </CardContent>
-          </Card>
+              </>
+            }
+          />
+          <KpiMetricCard
+            title="UI Component Library"
+            icon={<Sparkles className="size-4 text-amber-500" />}
+            value={REPO_TELEMETRY.uiComponentCount}
+            sparklineValues={kpiSparklines.filesPerCommit}
+            sparklineColor="#f59e0b"
+            subtitle="shadcn primitives · React 19 · Vite 8"
+          />
         </div>
 
         {/* Repository Hygiene Summary */}
@@ -474,7 +341,9 @@ export function DevelopmentPage() {
                 <span>Repository Velocity &amp; Code Churn</span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Daily commit cadence, files touched, and diff line volume from git history.
+                {velocityGranularity === "per-commit"
+                  ? `Chronological per-commit cadence (${velocitySeries.length} indexed commits), files touched, and diff volume.`
+                  : "Daily commit cadence, files touched, and diff line volume from git history."}
               </CardDescription>
             </div>
             <div className="inline-flex rounded-lg border border-border/80 bg-muted/40 p-0.5">
@@ -511,12 +380,12 @@ export function DevelopmentPage() {
           <CardContent className="pt-2">
             <ChartContainer
               config={velocityChartConfig}
-              className="aspect-auto h-[250px] w-full"
+              className="aspect-auto h-[290px] w-full"
             >
               {chartMetricMode === "velocity" ? (
                 <AreaChart
-                  data={dailySeries}
-                  margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                  data={velocitySeries}
+                  margin={{ top: 10, right: 12, left: 0, bottom: 14 }}
                 >
                   <defs>
                     <linearGradient id="devFillCommits" x1="0" y1="0" x2="0" y2="1">
@@ -533,11 +402,15 @@ export function DevelopmentPage() {
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
-                    tickMargin={8}
+                    angle={-35}
+                    textAnchor="end"
+                    height={64}
+                    interval="preserveStartEnd"
+                    tick={{ fontSize: 10 }}
                   />
                   <YAxis tickLine={false} axisLine={false} width={34} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
+                  <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pb-2" />} />
                   <Area
                     type="monotone"
                     dataKey="files"
@@ -555,19 +428,23 @@ export function DevelopmentPage() {
                 </AreaChart>
               ) : (
                 <BarChart
-                  data={dailySeries}
-                  margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
+                  data={velocitySeries}
+                  margin={{ top: 10, right: 12, left: 0, bottom: 14 }}
                 >
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
                   <XAxis
                     dataKey="label"
                     tickLine={false}
                     axisLine={false}
-                    tickMargin={8}
+                    angle={-35}
+                    textAnchor="end"
+                    height={64}
+                    interval="preserveStartEnd"
+                    tick={{ fontSize: 10 }}
                   />
                   <YAxis tickLine={false} axisLine={false} width={44} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <ChartLegend content={<ChartLegendContent />} />
+                  <ChartLegend verticalAlign="top" content={<ChartLegendContent className="pb-2" />} />
                   <Bar
                     dataKey="insertions"
                     fill="var(--color-insertions)"
@@ -646,568 +523,7 @@ export function DevelopmentPage() {
       {/* =====================================================================
           SECTION 3: TECHNICAL ARCHITECTURE & SKILL BUILD PIPELINE
           ===================================================================== */}
-      <section
-        id="dev-section-architecture"
-        className="scroll-mt-20"
-        aria-label="Architecture and Skill Pipeline Diagrams"
-      >
-        <Card className="overflow-hidden border-border/80">
-          <CardHeader className="flex flex-col gap-2 pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <Network className="size-4 text-primary" />
-                <span>Technical Architecture &amp; Skill Pipeline</span>
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Inspect the React/Vite/Three.js architecture and how domain skills synthesize into the studio and standalone HTML kits.
-              </CardDescription>
-            </div>
-            <Badge variant="outline" className="w-fit font-mono text-[10px]">
-              Interactive SVG · Click Nodes
-            </Badge>
-          </CardHeader>
-
-          <CardContent className="pt-0">
-            <Tabs defaultValue="architecture" className="w-full">
-              <TabsList className="mb-4 grid w-full max-w-md grid-cols-2">
-                <TabsTrigger value="architecture" className="gap-1.5 text-xs">
-                  <Layers className="size-3.5" />
-                  <span>Runtime Architecture</span>
-                </TabsTrigger>
-                <TabsTrigger value="ecosystem" className="gap-1.5 text-xs">
-                  <GitBranch className="size-3.5" />
-                  <span>Skill Build Pipeline</span>
-                </TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="architecture" className="space-y-4">
-                <div className="rounded-xl border border-border/70 bg-muted/25 p-3 sm:p-4">
-                  <svg
-                    viewBox="0 0 900 250"
-                    className="block h-auto w-full"
-                    role="img"
-                    aria-label="Application runtime architecture diagram"
-                  >
-                    <defs>
-                      <marker
-                        id="dev-arch-arrow"
-                        viewBox="0 0 10 10"
-                        refX="8"
-                        refY="5"
-                        markerWidth="6"
-                        markerHeight="6"
-                        orient="auto-start-reverse"
-                      >
-                        <path
-                          d="M 0 1 L 10 5 L 0 9 z"
-                          className="fill-muted-foreground/70"
-                        />
-                      </marker>
-                      <pattern
-                        id="dev-arch-grid"
-                        width="24"
-                        height="24"
-                        patternUnits="userSpaceOnUse"
-                      >
-                        <circle
-                          cx="1"
-                          cy="1"
-                          r="0.8"
-                          className="fill-muted-foreground/20"
-                        />
-                      </pattern>
-                    </defs>
-
-                    <rect width="900" height="250" rx="10" fill="url(#dev-arch-grid)" />
-
-                    <path
-                      d="M 185 125 L 255 72"
-                      fill="none"
-                      strokeWidth="1.75"
-                      strokeDasharray="5 4"
-                      markerEnd="url(#dev-arch-arrow)"
-                      className="stroke-muted-foreground/60"
-                    />
-                    <path
-                      d="M 185 125 L 255 178"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-arch-arrow)"
-                      className="stroke-primary/70"
-                    />
-                    <path
-                      d="M 435 178 L 505 125"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-arch-arrow)"
-                      className="stroke-primary/70"
-                    />
-                    <path
-                      d="M 435 72 L 505 125"
-                      fill="none"
-                      strokeWidth="1.5"
-                      strokeDasharray="4 4"
-                      markerEnd="url(#dev-arch-arrow)"
-                      className="stroke-muted-foreground/50"
-                    />
-                    <path
-                      d="M 685 125 L 725 125"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-arch-arrow)"
-                      className="stroke-primary/70"
-                    />
-
-                    {/* Node 1 */}
-                    <g
-                      transform="translate(20, 88)"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        playMechanicalClick()
-                        setSelectedNodeId("sidebar")
-                      }}
-                    >
-                      <rect
-                        width="165"
-                        height="74"
-                        rx="10"
-                        className={`transition-colors ${
-                          selectedNodeId === "sidebar"
-                            ? "fill-primary/12 stroke-primary"
-                            : "fill-card stroke-border hover:stroke-primary/60"
-                        }`}
-                        strokeWidth={selectedNodeId === "sidebar" ? 2 : 1.25}
-                      />
-                      <text
-                        x="14"
-                        y="24"
-                        className="fill-muted-foreground font-mono text-[9px] uppercase"
-                      >
-                        01 · SHELL
-                      </text>
-                      <text
-                        x="14"
-                        y="45"
-                        className="fill-foreground text-[13px] font-semibold"
-                      >
-                        Nested Sidebar
-                      </text>
-                      <text
-                        x="14"
-                        y="61"
-                        className="fill-muted-foreground font-mono text-[10px]"
-                      >
-                        History Router · ⌘K
-                      </text>
-                    </g>
-
-                    {/* Node 2 */}
-                    <g
-                      transform="translate(260, 34)"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        playMechanicalClick()
-                        setSelectedNodeId("telemetry")
-                      }}
-                    >
-                      <rect
-                        width="175"
-                        height="74"
-                        rx="10"
-                        className={`transition-colors ${
-                          selectedNodeId === "telemetry"
-                            ? "fill-primary/12 stroke-primary"
-                            : "fill-card stroke-border hover:stroke-primary/60"
-                        }`}
-                        strokeWidth={selectedNodeId === "telemetry" ? 2 : 1.25}
-                      />
-                      <text
-                        x="14"
-                        y="24"
-                        className="fill-muted-foreground font-mono text-[9px] uppercase"
-                      >
-                        02 · VITE PLUGIN
-                      </text>
-                      <text
-                        x="14"
-                        y="45"
-                        className="fill-foreground text-[13px] font-semibold"
-                      >
-                        Repo Telemetry
-                      </text>
-                      <text
-                        x="14"
-                        y="61"
-                        className="fill-muted-foreground font-mono text-[10px]"
-                      >
-                        {REPO_TELEMETRY.totalCommitCount} Commits · Skills
-                      </text>
-                    </g>
-
-                    {/* Node 3 */}
-                    <g
-                      transform="translate(260, 142)"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        playMechanicalClick()
-                        setSelectedNodeId("solver")
-                      }}
-                    >
-                      <rect
-                        width="175"
-                        height="74"
-                        rx="10"
-                        className={`transition-colors ${
-                          selectedNodeId === "solver"
-                            ? "fill-amber-500/15 stroke-amber-500"
-                            : "fill-card stroke-border hover:stroke-amber-500/70"
-                        }`}
-                        strokeWidth={selectedNodeId === "solver" ? 2 : 1.25}
-                      />
-                      <text
-                        x="14"
-                        y="24"
-                        className="fill-amber-600 font-mono text-[9px] uppercase dark:fill-amber-400"
-                      >
-                        03 · SOLVER CORE
-                      </text>
-                      <text
-                        x="14"
-                        y="45"
-                        className="fill-foreground text-[13px] font-semibold"
-                      >
-                        RK4 Math Engine
-                      </text>
-                      <text
-                        x="14"
-                        y="61"
-                        className="fill-muted-foreground font-mono text-[10px]"
-                      >
-                        60 Hz State Loop
-                      </text>
-                    </g>
-
-                    {/* Node 4 */}
-                    <g
-                      transform="translate(510, 88)"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        playMechanicalClick()
-                        setSelectedNodeId("stage3d")
-                      }}
-                    >
-                      <rect
-                        width="175"
-                        height="74"
-                        rx="10"
-                        className={`transition-colors ${
-                          selectedNodeId === "stage3d"
-                            ? "fill-emerald-500/15 stroke-emerald-500"
-                            : "fill-card stroke-border hover:stroke-emerald-500/70"
-                        }`}
-                        strokeWidth={selectedNodeId === "stage3d" ? 2 : 1.25}
-                      />
-                      <text
-                        x="14"
-                        y="24"
-                        className="fill-emerald-600 font-mono text-[9px] uppercase dark:fill-emerald-400"
-                      >
-                        04 · WEBGL 2.0
-                      </text>
-                      <text
-                        x="14"
-                        y="45"
-                        className="fill-foreground text-[13px] font-semibold"
-                      >
-                        Three.js 3D Stage
-                      </text>
-                      <text
-                        x="14"
-                        y="61"
-                        className="fill-muted-foreground font-mono text-[10px]"
-                      >
-                        Cutaway · Exploded
-                      </text>
-                    </g>
-
-                    {/* Node 5 */}
-                    <g
-                      transform="translate(730, 88)"
-                      className="cursor-pointer"
-                      onClick={() => {
-                        playMechanicalClick()
-                        setSelectedNodeId("folio")
-                      }}
-                    >
-                      <rect
-                        width="150"
-                        height="74"
-                        rx="10"
-                        className={`transition-colors ${
-                          selectedNodeId === "folio"
-                            ? "fill-violet-500/15 stroke-violet-500"
-                            : "fill-card stroke-border hover:stroke-violet-500/70"
-                        }`}
-                        strokeWidth={selectedNodeId === "folio" ? 2 : 1.25}
-                      />
-                      <text
-                        x="14"
-                        y="24"
-                        className="fill-violet-600 font-mono text-[9px] uppercase dark:fill-violet-400"
-                      >
-                        05 · PEDAGOGY
-                      </text>
-                      <text
-                        x="14"
-                        y="45"
-                        className="fill-foreground text-[13px] font-semibold"
-                      >
-                        Textbook Folio
-                      </text>
-                      <text
-                        x="14"
-                        y="61"
-                        className="fill-muted-foreground font-mono text-[10px]"
-                      >
-                        P-V · Quiz · BOM
-                      </text>
-                    </g>
-                  </svg>
-                </div>
-
-                <div className="flex flex-col justify-between gap-3 rounded-lg border border-border/70 bg-card p-3.5 sm:flex-row sm:items-center">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="font-mono text-[10px]">
-                        {selectedNode.layer}
-                      </Badge>
-                      <span className="text-sm font-semibold">{selectedNode.title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        · {selectedNode.subtitle}
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {selectedNode.detail}
-                    </p>
-                  </div>
-                  <Badge variant="outline" className="shrink-0 font-mono text-[11px]">
-                    {selectedNode.metrics}
-                  </Badge>
-                </div>
-              </TabsContent>
-
-              <TabsContent value="ecosystem" className="space-y-4">
-                <div className="rounded-xl border border-border/70 bg-muted/25 p-3 sm:p-4">
-                  <svg
-                    viewBox="0 0 900 220"
-                    className="block h-auto w-full"
-                    role="img"
-                    aria-label="Repository skill and build pipeline diagram"
-                  >
-                    <defs>
-                      <marker
-                        id="dev-eco-arrow"
-                        viewBox="0 0 10 10"
-                        refX="8"
-                        refY="5"
-                        markerWidth="6"
-                        markerHeight="6"
-                        orient="auto-start-reverse"
-                      >
-                        <path
-                          d="M 0 1 L 10 5 L 0 9 z"
-                          className="fill-muted-foreground/70"
-                        />
-                      </marker>
-                    </defs>
-
-                    <rect
-                      x="20"
-                      y="20"
-                      width="255"
-                      height="180"
-                      rx="12"
-                      className="fill-card stroke-border"
-                      strokeWidth="1.25"
-                    />
-                    <text
-                      x="36"
-                      y="44"
-                      className="fill-muted-foreground font-mono text-[10px] uppercase"
-                    >
-                      DOMAIN SKILLS ({REPO_TELEMETRY.skillNames.length})
-                    </text>
-                    {REPO_TELEMETRY.skillNames.slice(0, 6).map((skill, idx) => (
-                      <g key={skill} transform={`translate(36, ${58 + idx * 22})`}>
-                        <rect width="223" height="18" rx="4" className="fill-muted/70" />
-                        <text
-                          x="8"
-                          y="12.5"
-                          className="fill-foreground font-mono text-[10px]"
-                        >
-                          skills/{skill}
-                        </text>
-                      </g>
-                    ))}
-
-                    <path
-                      d="M 275 110 L 340 110"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-eco-arrow)"
-                      className="stroke-primary/70"
-                    />
-
-                    <rect
-                      x="345"
-                      y="36"
-                      width="220"
-                      height="148"
-                      rx="12"
-                      className="fill-primary/8 stroke-primary/60"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x="361"
-                      y="60"
-                      className="fill-primary font-mono text-[10px] font-semibold uppercase"
-                    >
-                      SYNTHESIS RUNTIME
-                    </text>
-                    <text
-                      x="361"
-                      y="86"
-                      className="fill-foreground text-[13px] font-semibold"
-                    >
-                      Web Studio + HTML Kit
-                    </text>
-                    <text
-                      x="361"
-                      y="108"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      • kit/system-kit.js &amp; template
-                    </text>
-                    <text
-                      x="361"
-                      y="126"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      • Three.js PBR + Ligne Claire
-                    </text>
-                    <text
-                      x="361"
-                      y="144"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      • Discrete RK4 &amp; Chaos Modes
-                    </text>
-                    <text
-                      x="361"
-                      y="162"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      • Vite Repo Telemetry Module
-                    </text>
-
-                    <path
-                      d="M 565 86 L 635 64"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-eco-arrow)"
-                      className="stroke-emerald-500/80"
-                    />
-                    <path
-                      d="M 565 134 L 635 156"
-                      fill="none"
-                      strokeWidth="1.75"
-                      markerEnd="url(#dev-eco-arrow)"
-                      className="stroke-amber-500/80"
-                    />
-
-                    <rect
-                      x="640"
-                      y="24"
-                      width="240"
-                      height="78"
-                      rx="12"
-                      className="fill-card stroke-emerald-500/60"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x="656"
-                      y="46"
-                      className="fill-emerald-600 font-mono text-[10px] uppercase dark:fill-emerald-400"
-                    >
-                      INTERACTIVE APP
-                    </text>
-                    <text
-                      x="656"
-                      y="66"
-                      className="fill-foreground text-[13px] font-semibold"
-                    >
-                      Dashboard &amp; 3D Stage
-                    </text>
-                    <text
-                      x="656"
-                      y="84"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      {MACHINES.length} Live Mechanisms · 3 Themes
-                    </text>
-
-                    <rect
-                      x="640"
-                      y="118"
-                      width="240"
-                      height="78"
-                      rx="12"
-                      className="fill-card stroke-amber-500/60"
-                      strokeWidth="1.5"
-                    />
-                    <text
-                      x="656"
-                      y="140"
-                      className="fill-amber-600 font-mono text-[10px] uppercase dark:fill-amber-400"
-                    >
-                      STANDALONE EXPLAINERS ({REPO_TELEMETRY.exampleFiles.length})
-                    </text>
-                    <text
-                      x="656"
-                      y="160"
-                      className="fill-foreground text-[13px] font-semibold"
-                    >
-                      Single-File HTML Builds
-                    </text>
-                    <text
-                      x="656"
-                      y="178"
-                      className="fill-muted-foreground font-mono text-[10px]"
-                    >
-                      {REPO_TELEMETRY.exampleFiles.slice(0, 2).join(" · ") ||
-                        "examples/*.html"}
-                    </text>
-                  </svg>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <Sparkles className="size-3.5 text-primary" />
-                  <span>Registered repository skills:</span>
-                  {REPO_TELEMETRY.skillNames.map((skill) => (
-                    <Badge
-                      key={skill}
-                      variant="secondary"
-                      className="font-mono text-[10px]"
-                    >
-                      {skill}
-                    </Badge>
-                  ))}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-        </Card>
-      </section>
+      <DevArchitectureDiagrams />
 
       {/* =====================================================================
           SECTION 4: LIVE COMMIT HISTORY TABLE
