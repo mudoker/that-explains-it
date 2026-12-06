@@ -145,6 +145,35 @@ export function DashboardPage({
     }))
   }, [machines])
 
+  const [catalogTrack, setCatalogTrack] = React.useState<
+    "all" | "hardware" | "dsa" | "crypto"
+  >("all")
+
+  const trackCounts = React.useMemo(() => {
+    let hardware = 0
+    let dsa = 0
+    let crypto = 0
+    for (const m of machines) {
+      if (m.category === "Cryptography") crypto += 1
+      else if (m.category === "Algorithms") dsa += 1
+      else hardware += 1
+    }
+    return { all: machines.length, hardware, dsa, crypto }
+  }, [machines])
+
+  const filteredMachines = React.useMemo(() => {
+    if (catalogTrack === "all") return machines
+    if (catalogTrack === "crypto") {
+      return machines.filter((m) => m.category === "Cryptography")
+    }
+    if (catalogTrack === "dsa") {
+      return machines.filter((m) => m.category === "Algorithms")
+    }
+    return machines.filter(
+      (m) => m.category !== "Cryptography" && m.category !== "Algorithms"
+    )
+  }, [machines, catalogTrack])
+
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 sm:p-6 lg:p-8">
       {/* =====================================================================
@@ -272,91 +301,116 @@ export function DashboardPage({
           />
         </div>
 
-        {/* Website Capabilities + Featured Quick-Launch Matrix */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <Card className="border-border/80 lg:col-span-5">
-            <CardHeader className="pb-3">
+        {/* Platform Capabilities Ribbon (Full-Width 4-Column Strip) */}
+        <Card className="overflow-hidden border-border/80 py-0">
+          <CardContent className="grid grid-cols-1 divide-y divide-border/70 p-0 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+            {PLATFORM_PILLARS.map((pillar) => {
+              const Icon = pillar.icon
+              return (
+                <div key={pillar.title} className="flex items-start gap-3 p-4">
+                  <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-4" />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <div className="text-xs font-semibold text-foreground">
+                      {pillar.title}
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-muted-foreground">
+                      {pillar.description}
+                    </p>
+                  </div>
+                </div>
+              )
+            })}
+          </CardContent>
+        </Card>
+
+        {/* Full-Width Interactive Catalog Explorer */}
+        <Card className="border-border/80">
+          <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
               <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                <BookOpen className="size-4 text-primary" />
-                <span>What You Can Explore</span>
+                <Sparkles className="size-4 text-primary" />
+                <span>Interactive Simulations &amp; Technical Wikis</span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Every model pairs physical accuracy with hands-on visual explanations.
+                Filter by track or launch any 3D mechanism, algorithm visualizer, or cryptography encyclopedia module.
               </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {PLATFORM_PILLARS.map((pillar) => {
-                const Icon = pillar.icon
+            </div>
+
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-lg border border-border/80 bg-muted/40 p-0.5">
+              {(
+                [
+                  { id: "all", label: "All", count: trackCounts.all },
+                  { id: "hardware", label: "3D Studio", count: trackCounts.hardware },
+                  { id: "dsa", label: "Algorithms", count: trackCounts.dsa },
+                  { id: "crypto", label: "Cryptography", count: trackCounts.crypto },
+                ] as const
+              ).map((tab) => {
+                const active = catalogTrack === tab.id
                 return (
-                  <div
-                    key={pillar.title}
-                    className="flex items-start gap-3 rounded-lg border border-border/60 bg-muted/25 p-2.5"
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      playMechanicalClick()
+                      setCatalogTrack(tab.id)
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-colors ${
+                      active
+                        ? "bg-background font-medium text-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
                   >
-                    <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                      <Icon className="size-3.5" />
-                    </div>
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="text-xs font-semibold text-foreground">
-                        {pillar.title}
-                      </div>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {pillar.description}
-                      </p>
-                    </div>
-                  </div>
+                    <span>{tab.label}</span>
+                    <span className="font-mono text-[10px] opacity-70 tabular-nums">
+                      {tab.count}
+                    </span>
+                  </button>
                 )
               })}
-            </CardContent>
-          </Card>
+            </div>
+          </CardHeader>
 
-          <Card className="border-border/80 lg:col-span-7">
-            <CardHeader className="flex flex-row items-center justify-between pb-3">
-              <div>
-                <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  <Sparkles className="size-4 text-primary" />
-                  <span>Featured 3D Simulations</span>
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  Select any mechanism to open its interactive 3D stage and technical folio.
-                </CardDescription>
+          <CardContent className="space-y-4">
+            {filteredMachines.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
+                No simulations match this track yet.
               </div>
-              <Badge variant="outline" className="font-mono text-[10px]">
-                {machines.length} Live
-              </Badge>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {machines.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-                  No simulations registered yet. Add entries to{" "}
-                  <code className="font-mono">src/data/machines.ts</code> and they will appear here automatically.
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {machines.map((machine) => {
-                      const isCurrent = machine.id === activeMachine?.id
-                      const CategoryIcon = getCategoryIcon(machine.category)
-                      return (
-                        <button
-                          key={machine.id}
-                          type="button"
-                          onClick={() => {
-                            playMechanicalClick()
-                            onSelectMachine(machine)
-                          }}
-                          className={`group flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-accent/50 ${
-                            isCurrent
-                              ? "border-primary/60 bg-primary/5"
-                              : "border-border/70 bg-card"
-                          }`}
-                        >
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredMachines.map((machine) => {
+                    const isCurrent = machine.id === activeMachine?.id
+                    const CategoryIcon = getCategoryIcon(machine.category)
+                    const metricText =
+                      machine.category === "Cryptography"
+                        ? `Interactive Wiki · ${machine.equations.length} formulas`
+                        : `${machine.category} · ${machine.heroMetric.initial}${
+                            machine.heroMetric.unit ? ` ${machine.heroMetric.unit}` : ""
+                          }`
+
+                    return (
+                      <button
+                        key={machine.id}
+                        type="button"
+                        onClick={() => {
+                          playMechanicalClick()
+                          onSelectMachine(machine)
+                        }}
+                        className={`group flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors hover:border-primary/60 hover:bg-accent/50 ${
+                          isCurrent
+                            ? "border-primary/60 bg-primary/5"
+                            : "border-border/70 bg-card"
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                            <CategoryIcon className="size-4" aria-hidden="true" />
+                          </div>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <CategoryIcon
-                                className="size-3.5 shrink-0 text-muted-foreground"
-                                aria-hidden="true"
-                              />
-                              <span className="truncate text-xs font-semibold">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-xs font-semibold text-foreground">
                                 {machine.shortName}
                               </span>
                               {isCurrent && (
@@ -366,51 +420,46 @@ export function DashboardPage({
                                 />
                               )}
                             </div>
-                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-muted-foreground">
-                              <span className="truncate">{machine.category}</span>
-                              <span>·</span>
-                              <span>
-                                {machine.heroMetric.initial}{" "}
-                                {machine.heroMetric.unit}
-                              </span>
+                            <div className="mt-0.5 truncate font-mono text-[10px] text-muted-foreground">
+                              {metricText}
                             </div>
                           </div>
-                          <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
-                        </button>
-                      )
-                    })}
-                  </div>
-
-                  {/* Dynamic Discipline Coverage Progress Strip */}
-                  <div className="grid grid-cols-2 gap-3 border-t border-border/70 pt-3 sm:grid-cols-4">
-                    {domainSeries.map((domain) => (
-                      <div key={domain.id} className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="truncate text-muted-foreground">
-                            {domain.name}
-                          </span>
-                          <span className="font-mono font-semibold tabular-nums">
-                            {domain.models}
-                          </span>
                         </div>
-                        <Progress
-                          value={
-                            machines.length > 0
-                              ? Math.round(
-                                  (domain.models / machines.length) * 100
-                                )
-                              : 0
-                          }
-                          className="h-1.5"
-                        />
+                        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground" />
+                      </button>
+                    )
+                  })}
+                </div>
+
+                {/* Dynamic Discipline Coverage Progress Strip */}
+                <div className="grid grid-cols-2 gap-3 border-t border-border/70 pt-3.5 sm:grid-cols-4">
+                  {domainSeries.map((domain) => (
+                    <div key={domain.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="truncate text-muted-foreground">
+                          {domain.name}
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums">
+                          {domain.models}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </div>
+                      <Progress
+                        value={
+                          machines.length > 0
+                            ? Math.round(
+                                (domain.models / machines.length) * 100
+                              )
+                            : 0
+                        }
+                        className="h-1.5"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </section>
 
       {/* =====================================================================
