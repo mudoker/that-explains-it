@@ -1,5 +1,7 @@
 import type { MachineDefinition } from "@/types/machine"
 import { DSA_MACHINES } from "@/data/algorithms"
+import { CONSUMER_MACHINES } from "@/data/machines-consumer"
+import { SMART_HOME_MACHINES } from "@/data/machines-smart-home"
 
 export const MACHINES: MachineDefinition[] = [
   {
@@ -332,5 +334,7 @@ export const MACHINES: MachineDefinition[] = [
     ],
     colorAccent: "text-sky-500",
   },
+  ...CONSUMER_MACHINES,
+  ...SMART_HOME_MACHINES,
   ...DSA_MACHINES,
 ]

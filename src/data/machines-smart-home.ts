@@ -1,0 +1,400 @@
+import type { MachineDefinition } from "@/types/machine"
+
+export const SMART_HOME_MACHINES: MachineDefinition[] = [
+  {
+    id: "air-purifier",
+    name: "3-Stage HEPA Air Purifier",
+    shortName: "Air Purifier",
+    category: "Consumer Tech",
+    tagline: "360° intake -> Pre-filter -> Pleated H13 HEPA -> Activated carbon core -> Laser PM2.5 feedback.",
+    description:
+      "A cylindrical room purifier that pulls dusty indoor air through a 360° pleated H13 HEPA cartridge capturing 99.97% of 0.3 µm particles, adsorbs VOC odors inside an activated carbon honeycomb core, and monitors air quality live with a laser PM2.5 optical scattering sensor.",
+    dimensions: { length: "0.52 m", diameter: "0.24 m", weight: "4.6 kg", scale: "1:1 Product" },
+    operatingPoint: "CADR 380 m³/h, 99.97% H13 HEPA Capture, 4.8 ACH in 30 m² Room",
+    breakScenario: {
+      title: "Saturated HEPA Clog & Blower Motor Overheat",
+      consequence: "Blocked filter pleats starve airflow, raising motor winding heat until smoke vents from the upper fan bay.",
+      solverImpact: "CADR drops to 0 m³/h, impeller stalls, PM2.5 AQI spikes into red alert.",
+    },
+    failureModes: [
+      {
+        id: "hepa-clog",
+        title: "Clogged HEPA Cartridge",
+        shortName: "Filter Clog",
+        cause: "Dust cake seals the pleated H13 fibers, creating extreme static pressure drop.",
+        consequence: "Blower rotor struggles and tilts; purified exhaust airflow collapses.",
+        solverImpact: "CADR falls to 0 m³/h; motor bay emits heat & smoke.",
+        affectedPartId: "hepa-filter",
+        effect: "smoke",
+        origin: [0, -0.45, 0.32],
+      },
+      {
+        id: "blower-burnout",
+        title: "Blower Motor Burnout",
+        shortName: "Motor Fire",
+        cause: "Sustained high-load stall overheats the upper brushless centrifugal motor.",
+        consequence: "Electrical fire & smoke erupt from the upper impeller chamber.",
+        solverImpact: "Fan RPM drops to 0; thermal cutout disconnects power.",
+        affectedPartId: "purifier-fan",
+        effect: "fire",
+        origin: [0, 0.58, 0.15],
+      },
+    ],
+    heroMetric: {
+      label: "Clean Air Delivery (CADR)",
+      unit: "m³/h",
+      max: 500,
+      initial: 380,
+      compute: (inputs, isBroken) => {
+        const fanPct = inputs["fanSpeed"] ?? 75
+        const roomM2 = inputs["roomArea"] ?? 30
+        if (isBroken) {
+          return { value: 0, formatted: "0", state: "Clogged · Motor Fault", subText: "ACH: 0.0 • Efficiency: 0% • PM2.5: 185 µg/m³", isWarning: true }
+        }
+        const qAir = (fanPct / 100) * 480
+        const cadr = Math.round(qAir * 0.9997)
+        const ach = cadr / (roomM2 * 2.6)
+        return {
+          value: cadr,
+          formatted: String(cadr),
+          state: `${ach.toFixed(1)} ACH · PM2.5 ${Math.max(2, Math.round(24 - fanPct * 0.2))} µg/m³`,
+          subText: `HEPA η: 99.97% • Room Vol: ${Math.round(roomM2 * 2.6)} m³ • Noise: ${Math.round(22 + fanPct * 0.34)} dBA`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Clean Air Delivery Rate (CADR)",
+        formula: "\\text{CADR} = Q_{\\text{air}} \\cdot \\eta_{\\text{HEPA}}",
+        description: "Volume of completely particle-free air delivered per hour.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0 \\times 0.9997 = \\mathbf{0\\text{ m}^3/\\text{h}}}"
+          const q = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480)
+          return `= {\\color{#D96D36}${q}\\text{ m}^3/\\text{h}} \\times 0.9997 = \\mathbf{${Math.round(q * 0.9997)}\\text{ m}^3/\\text{h}}`
+        },
+      },
+      {
+        name: "Air Changes Per Hour (ACH)",
+        formula: "\\text{ACH} = \\frac{\\text{CADR}}{A_{\\text{room}} \\cdot h_{\\text{ceil}}}",
+        description: "Number of times the entire room air volume is scrubbed clean each hour.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= \\frac{{\\color{#DF6347}0}}{78} = {\\color{#DF6347}\\mathbf{0.0\\text{ ACH}}}"
+          const cadr = Math.round(((inputs["fanSpeed"] ?? 75) / 100) * 480 * 0.9997)
+          const vol = Math.round((inputs["roomArea"] ?? 30) * 2.6)
+          return `= \\frac{{\\color{#D96D36}${cadr}}}{{\\color{#D96D36}${vol}\\text{ m}^3}} = \\mathbf{${(cadr / vol).toFixed(1)}\\text{ ACH}}`
+        },
+      },
+    ],
+    parts: [
+      { id: "purifier-housing", name: "360° Intake Shell & Spiral Exhaust", material: "Matte ABS + AQI LED Ring", count: 1, role: "Omni-Directional Air Induction", massKg: 1.8 },
+      { id: "hepa-filter", name: "18-Pleat H13 HEPA Cylinder", material: "Borosilicate Microfiber Media", count: 1, role: "99.97% Sub-Micron Particle Capture", massKg: 0.9 },
+      { id: "carbon-core", name: "Activated Carbon Pellet Core", material: "Granular Coconut-Shell Carbon", count: 1, role: "VOC & Odor Molecular Adsorption", massKg: 0.7 },
+      { id: "purifier-fan", name: "Centrifugal Impeller & Brushless Motor", material: "Reinforced Polymer / Copper Stator", count: 1, role: "Low-Noise High-Static Pumping", massKg: 1.0 },
+      { id: "pm25-sensor", name: "Laser PM2.5 Scattering Sensor", material: "650 nm Diode + Photodetector", count: 1, role: "Real-Time Airborne Dust Measurement", massKg: 0.2 },
+    ],
+    inputs: [
+      { id: "fanSpeed", label: "Fan Speed", min: 20, max: 100, defaultVal: 75, unit: "%", step: 5 },
+      { id: "roomArea", label: "Room Area", min: 12, max: 60, defaultVal: 30, unit: "m²", step: 2 },
+    ],
+    colorAccent: "text-sky-500",
+  },
+  {
+    id: "ultrasonic-diffuser",
+    name: "Ultrasonic Humidifier & Oil Diffuser",
+    shortName: "Oil Diffuser",
+    category: "Consumer Tech",
+    tagline: "1.7 MHz piezoelectric ceramic transducer atomizing water & essential oils into cool micro-mist.",
+    description:
+      "A heat-free ultrasonic diffuser whose ceramic piezo disc vibrates 1.7 million times per second beneath a water-and-oil reservoir. Capillary standing waves shear off 3–5 µm micro-droplets that a quiet internal blower lifts smoothly up the mist chimney into the room.",
+    dimensions: { length: "0.21 m", diameter: "0.15 m", weight: "0.62 kg", scale: "2:1 Magnified" },
+    operatingPoint: "1.7 MHz Piezo Resonance, 35 mL/h Mist Rate, 3.8 µm Droplets, 24 dBA",
+    breakScenario: {
+      title: "Dry-Tank Piezo Overheat & Scale Fouling",
+      consequence: "Running dry without water overheats the 1.7 MHz ceramic piezo disc and oscillator driver.",
+      solverImpact: "Mist output drops to 0 mL/h; float switch trips dry-run thermal protection.",
+    },
+    failureModes: [
+      {
+        id: "dry-run-overheat",
+        title: "Dry-Tank Piezo Overheat",
+        shortName: "Dry-Run Heat",
+        cause: "Stuck float sensor allows the 1.7 MHz piezo disc to oscillate without water cooling.",
+        consequence: "Transducer disc overheats rapidly, emitting smoke from the base well.",
+        solverImpact: "Atomization halts (0 mL/h); thermal cutoff trips.",
+        affectedPartId: "piezo-disc",
+        effect: "fire",
+        origin: [0, -0.65, 0.14],
+      },
+      {
+        id: "mineral-scale",
+        title: "Hard-Water Scale Mist Stall",
+        shortName: "Scale Stall",
+        cause: "Calcium mineral deposits coat the ceramic disc, damping ultrasonic vibration.",
+        consequence: "Cold vapor condenses heavily inside the chimney without projecting upward.",
+        solverImpact: "Mist rate collapses; pale damp mist lingers around the reservoir.",
+        affectedPartId: "water-reservoir",
+        effect: "mist",
+        origin: [0, 0.25, 0.12],
+      },
+    ],
+    heroMetric: {
+      label: "Mist Output Rate",
+      unit: "mL/h",
+      max: 60,
+      initial: 35,
+      compute: (inputs, isBroken) => {
+        const freqMhz = inputs["freqMhz"] ?? 1.7
+        const duty = inputs["mistLevel"] ?? 75
+        if (isBroken) {
+          return { value: 0, formatted: "0", state: "Dry-Run Cutoff · 0 Mist", subText: "Piezo: 0 MHz • Droplet: — • Tank: Empty/Fault", isWarning: true }
+        }
+        const rate = Math.round((duty / 100) * 46)
+        const dropUm = (5.4 / Math.pow(freqMhz, 2 / 3)).toFixed(1)
+        return {
+          value: rate,
+          formatted: String(rate),
+          state: `${dropUm} µm Cool Mist · ${freqMhz.toFixed(1)} MHz`,
+          subText: `Humidity Boost: +${(rate * 0.22).toFixed(1)}% RH/h • Power: ${(4 + duty * 0.08).toFixed(1)} W`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Lang Ultrasonic Droplet Diameter",
+        formula: "d_p = 0.34 \\left(\\frac{8 \\pi \\sigma}{\\rho f^2}\\right)^{1/3}",
+        description: "Higher ultrasonic frequency f produces finer, longer-floating micro-mist droplets.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0\\text{ MHz} \\implies \\mathbf{\\text{No Atomization}}}"
+          const f = inputs["freqMhz"] ?? 1.7
+          const dp = (5.4 / Math.pow(f, 2 / 3)).toFixed(1)
+          return `\\text{At } f={\\color{#D96D36}${f.toFixed(1)}\\text{ MHz}} \\implies d_p = \\mathbf{${dp}\\;\\mu\\text{m}}`
+        },
+      },
+      {
+        name: "Evaporative Humidification Rate",
+        formula: "\\dot{m}_{\\text{mist}} = \\dot{m}_{\\max} \\cdot D_{\\text{PWM}}",
+        description: "Mist delivery scales directly with ultrasonic oscillator PWM duty cycle.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= 46 \\times {\\color{#DF6347}0\\%} = {\\color{#DF6347}\\mathbf{0\\text{ mL/h}}}"
+          const d = inputs["mistLevel"] ?? 75
+          return `= 46\\text{ mL/h} \\times {\\color{#D96D36}${d}\\%} = \\mathbf{${Math.round(46 * (d / 100))}\\text{ mL/h}}`
+        },
+      },
+    ],
+    parts: [
+      { id: "oscillator-base", name: "Wood Base, Oscillator PCB & Mini Blower", material: "ABS Wood-Grain / FR-4 PCB", count: 1, role: "1.7 MHz Drive & Mist Lift Airflow", massKg: 0.22 },
+      { id: "piezo-disc", name: "1.7 MHz Piezoelectric Ceramic Disc", material: "PZT Ceramic / Brass Electrode", count: 1, role: "Ultrasonic Capillary Atomization", massKg: 0.04 },
+      { id: "water-reservoir", name: "Water & Essential Oil Reservoir", material: "Chemically Resistant Polypropylene", count: 1, role: "Liquid Supply & Oil Dispersion", massKg: 0.14 },
+      { id: "mist-chimney", name: "Anti-Splash Guard & Mist Chimney", material: "Polypropylene / Silicone Seal", count: 1, role: "Coarse Droplet Trap & Plume Focus", massKg: 0.08 },
+      { id: "ceramic-dome", name: "Matte Ceramic Teardrop Shell", material: "Kiln-Fired Matte Porcelain", count: 1, role: "Acoustic Damping & Diffuser Enclosure", massKg: 0.14 },
+    ],
+    inputs: [
+      { id: "mistLevel", label: "Mist Intensity", min: 20, max: 100, defaultVal: 75, unit: "%", step: 5 },
+      { id: "freqMhz", label: "Piezo Frequency", min: 1.2, max: 2.4, defaultVal: 1.7, unit: "MHz", step: 0.1 },
+    ],
+    colorAccent: "text-sky-500",
+  },
+  {
+    id: "magsafe-charger",
+    name: "MagSafe Qi2 Wireless Charging Stand",
+    shortName: "MagSafe Charger",
+    category: "Consumer Tech",
+    tagline: "18 neodymium alignment magnets + 360 kHz Qi2 copper Tx/Rx coils transferring 15 W across air.",
+    description:
+      "A magnetic inductive power stand that snaps a smartphone's receiver coil dead-center over its flat copper transmitter coil. High-frequency alternating current (360 kHz) generates an oscillating magnetic field that induces charging current inside the phone without any metal plug.",
+    dimensions: { length: "0.14 m", diameter: "0.09 m", weight: "0.34 kg", scale: "2.5:1 Magnified" },
+    operatingPoint: "15 W Qi2 Fast Charge, 360 kHz Carrier, 84% Inductive Efficiency",
+    breakScenario: {
+      title: "Foreign Metal Object Eddy-Current Overheat",
+      consequence: "A coin or metal key wedged between the coils absorbs magnetic flux, generating fierce eddy-current heat.",
+      solverImpact: "Foreign Object Detection (FOD) cuts power to 0 W to prevent thermal damage.",
+    },
+    failureModes: [
+      {
+        id: "fod-overheat",
+        title: "Foreign Metal Object Heating",
+        shortName: "Metal FOD",
+        cause: "Conductive metal trapped between the Tx and Rx coils heats rapidly via eddy currents.",
+        consequence: "Scorching heat & smoke erupt in the air gap; Qi2 FOD shuts down transfer.",
+        solverImpact: "Delivered power drops to 0 W; efficiency collapses.",
+        affectedPartId: "tx-coil",
+        effect: "fire",
+        origin: [0, 0.18, 0.22],
+      },
+      {
+        id: "coil-misalign",
+        title: "Magnetic Misalignment Loss",
+        shortName: "Coil Offset",
+        cause: "Thick non-magnetic case prevents the 18-magnet ring from centering the coils.",
+        consequence: "Weak coupling coefficient k drops charge rate and heats the rectifier.",
+        solverImpact: "Power throttles to 0 W thermal safety; smoke warns of excess coil heat.",
+        affectedPartId: "rx-coil",
+        effect: "smoke",
+        origin: [0, 0.18, 0.42],
+      },
+    ],
+    heroMetric: {
+      label: "Delivered Power",
+      unit: "W",
+      max: 20,
+      initial: 15,
+      compute: (inputs, isBroken) => {
+        const pIn = inputs["inputPower"] ?? 18
+        const gapMm = inputs["coilGap"] ?? 2.5
+        if (isBroken) {
+          return { value: 0, formatted: "0.0", state: "FOD Thermal Cutoff", subText: "Efficiency: 0% • Coil Temp: 78°C • Charging Halted", isWarning: true }
+        }
+        const eff = Math.max(0.45, 0.89 - (gapMm - 1.5) * 0.055)
+        const pOut = pIn * eff
+        return {
+          value: pOut,
+          formatted: pOut.toFixed(1),
+          state: `${Math.round(eff * 100)}% Eff · 360 kHz Qi2`,
+          subText: `Loss Heat: ${(pIn - pOut).toFixed(1)} W • Coupling k: ${(0.78 - gapMm * 0.04).toFixed(2)} • 18 Magnets Locked`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Faraday Mutual Induction",
+        formula: "V_{\\text{rx}} = -M \\frac{dI_{\\text{tx}}}{dt}, \\quad M = k\\sqrt{L_1 L_2}",
+        description: "Alternating current in the stand's Tx coil induces AC voltage across the phone's Rx coil.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}0.0\\text{ V}\\;(\\text{FOD Shutdown})}"
+          const gap = inputs["coilGap"] ?? 2.5
+          const k = Math.max(0.35, 0.78 - gap * 0.04)
+          return `k = {\\color{#D96D36}${k.toFixed(2)}} \\;(\\text{gap } ${gap.toFixed(1)}\\text{ mm}) \\implies V_{\\text{rx}} = \\mathbf{${(9.0 * (k / 0.68)).toFixed(1)}\\text{ V}}`
+        },
+      },
+      {
+        name: "Wireless Transfer Efficiency",
+        formula: "\\eta = \\frac{P_{\\text{batt}}}{P_{\\text{in}}} \\times 100\\%",
+        description: "Tight magnetic alignment minimizes air-gap flux leakage and wasted heat.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= \\frac{{\\color{#DF6347}0.0}}{18.0} = {\\color{#DF6347}\\mathbf{0\\%}}"
+          const pIn = inputs["inputPower"] ?? 18
+          const gap = inputs["coilGap"] ?? 2.5
+          const eff = Math.max(0.45, 0.89 - (gap - 1.5) * 0.055)
+          const pOut = pIn * eff
+          return `= \\frac{{\\color{#D96D36}${pOut.toFixed(1)}\\text{ W}}}{{\\color{#D96D36}${pIn.toFixed(1)}\\text{ W}}} = \\mathbf{${Math.round(eff * 100)}\\%}`
+        },
+      },
+    ],
+    parts: [
+      { id: "stand-base", name: "Aluminum Stand & GaN Power PCB", material: "Anodized Aluminum / GaN FETs", count: 1, role: "USB-C PD Input & 360 kHz Inverter", massKg: 0.22 },
+      { id: "tx-coil", name: "Flat Spiral Copper Tx Coil", material: "Litz Copper Wire / Ferrite Shield", count: 1, role: "Alternating Magnetic Field Generation", massKg: 0.05 },
+      { id: "magnet-ring", name: "18-Magnet Neodymium Ring", material: "N52 NdFeB Alignment Magnets", count: 19, role: "Zero-Offset Self-Centering Lock", massKg: 0.04 },
+      { id: "rx-coil", name: "Smartphone Copper Rx Coil & Rectifier", material: "Copper Flex Coil / Synchronous IC", count: 1, role: "AC-to-DC Inductive Power Capture", massKg: 0.01 },
+      { id: "phone-battery", name: "Smartphone Li-Ion Battery Pack", material: "Lithium-Polymer Cell", count: 1, role: "Regulated 4.4 V DC Energy Storage", massKg: 0.06 },
+    ],
+    inputs: [
+      { id: "inputPower", label: "USB-C PD Input", min: 5, max: 20, defaultVal: 18, unit: "W", step: 1 },
+      { id: "coilGap", label: "Case / Air Gap", min: 1.5, max: 6.0, defaultVal: 2.5, unit: "mm", step: 0.5 },
+    ],
+    colorAccent: "text-orange-500",
+  },
+  {
+    id: "wifi-router",
+    name: "Wi-Fi 6E Router, Fiber Modem & Client Link",
+    shortName: "Wi-Fi 6E Network",
+    category: "Networking",
+    tagline: "Fiber ONT Modem -> Cat6 Ethernet WAN -> Wi-Fi 6E 4×4 MIMO Router -> Beamformed RF Waves -> Laptop.",
+    description:
+      "A complete home wireless network chain: the Fiber ONT modem translates optical light pulses into Ethernet frames, the Wi-Fi 6E router's quad-core SoC routes packets into 5/6 GHz OFDMA radio waves via 4 beamforming dipole antennas, and the laptop's bezel antenna decodes high-speed data.",
+    dimensions: { length: "1.80 m", diameter: "0.45 m", weight: "1.45 kg", scale: "1:1 Tabletop" },
+    operatingPoint: "1,420 Mbps Link, 160 MHz Channel, 5/6 GHz MU-MIMO Beamforming, 4 ms Latency",
+    breakScenario: {
+      title: "SoC Thermal Throttle & RF Link Drop",
+      consequence: "Overheated router SoC or unplugged WAN Ethernet drops wireless throughput to 0 Mbps.",
+      solverImpact: "RF beamforming collapses, packet loss hits 100%, client laptop loses internet.",
+    },
+    failureModes: [
+      {
+        id: "soc-overheat",
+        title: "Router SoC Thermal Overheat",
+        shortName: "SoC Overheat",
+        cause: "Blocked top vents cause the quad-core Network SoC and RF amplifiers to overheat.",
+        consequence: "Router emits heat & smoke, throttling Wi-Fi radios offline.",
+        solverImpact: "Throughput drops to 0 Mbps; RF wavefronts disappear.",
+        affectedPartId: "router-soc",
+        effect: "fire",
+        origin: [-0.15, -0.32, 0.05],
+      },
+      {
+        id: "wan-link-cut",
+        title: "Modem WAN Ethernet Drop",
+        shortName: "WAN Cut",
+        cause: "Damaged Cat6 patch cable or ISP fiber ONT loss severs upstream internet.",
+        consequence: "Modem alarm triggers; local Wi-Fi has zero upstream gateway.",
+        solverImpact: "WAN throughput drops to 0 Mbps; smoke highlights modem fault.",
+        affectedPartId: "isp-modem",
+        effect: "smoke",
+        origin: [-1.78, -0.20, 0.12],
+      },
+    ],
+    heroMetric: {
+      label: "Wi-Fi Throughput",
+      unit: "Mbps",
+      max: 2400,
+      initial: 1420,
+      compute: (inputs, isBroken) => {
+        const bw = inputs["channelBw"] ?? 160
+        const distM = inputs["distance"] ?? 4
+        if (isBroken) {
+          return { value: 0, formatted: "0", state: "Link Down · 100% Loss", subText: "FSPL: ∞ dB • SNR: 0 dB • Gateway Offline", isWarning: true }
+        }
+        const fspl = 20 * Math.log10(distM) + 20 * Math.log10(5800) - 27.55
+        const snr = Math.max(8, 42 - distM * 1.6)
+        const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65)
+        return {
+          value: mbps,
+          formatted: mbps.toLocaleString(),
+          state: `${bw} MHz · SNR ${snr.toFixed(0)} dB`,
+          subText: `Path Loss: ${fspl.toFixed(1)} dB @ ${distM} m • 4×4 MU-MIMO • Latency: ${(2.5 + distM * 0.35).toFixed(1)} ms`,
+          isWarning: false,
+        }
+      },
+    },
+    equations: [
+      {
+        name: "Shannon-Hartley Wireless Capacity",
+        formula: "C = B \\cdot \\log_2(1 + \\text{SNR})",
+        description: "Maximum bits/sec scales linearly with channel bandwidth B (MHz) and logarithmically with signal quality.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= 160 \\cdot \\log_2(1 + {\\color{#DF6347}0}) = {\\color{#DF6347}\\mathbf{0\\text{ Mbps}}}"
+          const bw = inputs["channelBw"] ?? 160
+          const distM = inputs["distance"] ?? 4
+          const snr = Math.max(8, 42 - distM * 1.6)
+          const mbps = Math.round(bw * Math.log2(1 + snr) * 1.65)
+          return `= {\\color{#D96D36}${bw}\\text{ MHz}} \\cdot \\log_2(1 + {\\color{#D96D36}${snr.toFixed(0)}}) \\times 1.65 = \\mathbf{${mbps.toLocaleString()}\\text{ Mbps}}`
+        },
+      },
+      {
+        name: "Friis Free-Space Path Loss (5.8 GHz)",
+        formula: "\\text{FSPL} = 20\\log_{10}(d) + 20\\log_{10}(f_{\\text{MHz}}) - 27.55",
+        description: "Signal attenuation increases by 6 dB every time distance doubles from the router antennas.",
+        evaluateLatex: (inputs, isBroken) => {
+          if (isBroken) return "= {\\color{#DF6347}\\infty\\text{ dB}\\;(\\text{No Carrier})}"
+          const d = inputs["distance"] ?? 4
+          const fspl = 20 * Math.log10(d) + 20 * Math.log10(5800) - 27.55
+          return `= 20\\log_{10}({\\color{#D96D36}${d}\\text{ m}}) + 75.3 - 27.55 = \\mathbf{${fspl.toFixed(1)}\\text{ dB}}`
+        },
+      },
+    ],
+    parts: [
+      { id: "isp-modem", name: "Fiber ONT / Cable ISP Modem", material: "ABS Enclosure / Optical Transceiver", count: 1, role: "Optical-to-Ethernet Signal Demodulation", massKg: 0.42 },
+      { id: "ethernet-wan", name: "Cat6 Gigabit WAN Patch Cable", material: "Twisted-Pair Copper + RJ45 Plugs", count: 1, role: "Full-Duplex 2.5 Gbps Modem-to-Router Link", massKg: 0.08 },
+      { id: "router-soc", name: "Quad-Core Router SoC & RF Front-End", material: "Silicon Die / Aluminum Heatsink / Shield Cans", count: 1, role: "NAT Packet Routing & OFDMA Scheduling", massKg: 0.48 },
+      { id: "mimo-antennas", name: "4× High-Gain MIMO Dipole Antennas", material: "Copper PCB Dipole / Polymer Paddle", count: 4, role: "5/6 GHz Directional Beamforming", massKg: 0.18 },
+      { id: "client-laptop", name: "Connected Wi-Fi 6E Client Laptop", material: "Aluminum Unibody / Bezel Copper Antenna", count: 1, role: "Wireless Packet Reception & Decoding", massKg: 1.25 },
+    ],
+    inputs: [
+      { id: "channelBw", label: "Channel Width", min: 20, max: 160, defaultVal: 160, unit: "MHz", step: 20 },
+      { id: "distance", label: "Laptop Distance", min: 1, max: 18, defaultVal: 4, unit: "m", step: 1 },
+    ],
+    colorAccent: "text-orange-500",
+  },
+]
