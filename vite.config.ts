@@ -1,5 +1,5 @@
 import { execSync } from "node:child_process"
-import { existsSync, readdirSync } from "node:fs"
+import { existsSync, readdirSync, watch, type FSWatcher } from "node:fs"
 import { resolve } from "node:path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
@@ -46,10 +46,11 @@ function collectRepoTelemetry(rootDir: string) {
 
   try {
     const raw = execSync(
-      'git log -n 45 --numstat --format="COMMIT_START|%H|%h|%s|%an|%cs"',
+      'git log -n 500 --numstat --format="COMMIT_START|%H|%h|%s|%an|%cs"',
       {
         cwd: rootDir,
         encoding: "utf-8",
+        maxBuffer: 16 * 1024 * 1024,
         stdio: ["ignore", "pipe", "ignore"],
       }
     )
@@ -137,9 +138,15 @@ function repoTelemetryPlugin(): Plugin {
       }
     },
     configureServer(server) {
+      const triggerReload = () => {
+        const mod = server.moduleGraph.getModuleById(resolvedId)
+        if (mod) {
+          server.moduleGraph.invalidateModule(mod)
+          server.ws.send({ type: "full-reload" })
+        }
+      }
+
       const watchTargets = [
-        resolve(rootDir, ".git/HEAD"),
-        resolve(rootDir, ".git/logs/HEAD"),
         resolve(rootDir, "skills"),
         resolve(rootDir, "examples"),
         resolve(rootDir, "src/components/ui"),
@@ -153,23 +160,36 @@ function repoTelemetryPlugin(): Plugin {
       const invalidateTelemetry = (changedPath: string) => {
         const normalized = changedPath.replace(/\\/g, "/")
         if (
-          normalized.includes("/.git/HEAD") ||
-          normalized.includes("/.git/logs/HEAD") ||
           normalized.includes("/skills/") ||
           normalized.includes("/examples/") ||
           normalized.includes("/src/components/ui/")
         ) {
-          const mod = server.moduleGraph.getModuleById(resolvedId)
-          if (mod) {
-            server.moduleGraph.invalidateModule(mod)
-            server.ws.send({ type: "full-reload" })
-          }
+          triggerReload()
         }
       }
 
       server.watcher.on("add", invalidateTelemetry)
       server.watcher.on("unlink", invalidateTelemetry)
       server.watcher.on("change", invalidateTelemetry)
+
+      // Chokidar ignores .git/** by default, so watch .git/logs/HEAD & refs directly
+      const gitWatchers: FSWatcher[] = []
+      const gitTargets = [
+        resolve(rootDir, ".git/logs/HEAD"),
+        resolve(rootDir, ".git/refs/heads"),
+      ]
+      for (const target of gitTargets) {
+        if (existsSync(target)) {
+          try {
+            gitWatchers.push(watch(target, () => triggerReload()))
+          } catch {
+            // ignore unsupported fs.watch environments
+          }
+        }
+      }
+      server.httpServer?.once("close", () => {
+        gitWatchers.forEach((w) => w.close())
+      })
     },
   }
 }
