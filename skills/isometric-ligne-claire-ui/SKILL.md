@@ -23,11 +23,11 @@ This system blends Franco-Belgian Ligne Claire illustration (crisp, uniform dark
 
 ```css
 :root {
-  /* --- 1. Paper & Surface Hierarchy --- */
-  --bg-canvas: #F7F3EA;             /* Primary warm drafting paper */
-  --bg-stage: #FAF7F0;              /* Inner isometric stage canvas */
-  --bg-surface: #FFFFFF;            /* Crisp elevated cards, pills, KPI chips */
-  --bg-surface-warm: #F1ECE1;       /* Recessed rails, inactive pills, footers */
+  /* --- 1. Paper & Surface Hierarchy (Rich Warm Drafting Sand) --- */
+  --bg-canvas: #EFE4CF;             /* Primary warm sandy drafting paper */
+  --bg-stage: #EAE0CA;              /* Inner isometric stage canvas & sidebar */
+  --bg-surface: #F7EFE0;            /* Warm ivory-sand elevated cards & panels */
+  --bg-surface-warm: #E3D4B9;       /* Deeper sandstone rails, inactive pills, footers */
   --bg-code-well: #1F242D;          /* Dark charcoal-slate well for code/pseudocode */
 
   /* --- 2. Ink & Typography --- */
@@ -366,3 +366,25 @@ Buttons, KPI chips, and inspection banners MUST NEVER overlap or stack behind ea
   - Unlock full spherical orbit (`el` in `[-82°, +82°]`), dock the Quick-Rotate Camera Bar (`Iso / Front / Side / Back / Top / 360°`) at `top-[56px] right-4` (clearing active preset when `360°` is enabled), and place live telemetry in the top flex stack so `StageScaleBar` (`bottom-[68px] right-4`) never overlaps bottom controls.
   - On 3D part hover, immediately highlight the part AND show a Ligne Claire SVG angled leader-line callout plate (not a plain tooltip).
 - **Bite-Sized Paginated "How It Works" Walkthrough With Inline Technical Sketches**: Keep each step card concise (1 punchy bold takeaway + 1 short sentence), split complex processes into 5–7 steps paginated 3 per page with flush card-to-card SVG arrows, AND pair every step card with a unique **inline Ligne Claire mini technical SVG diagram (`FIG 01..N`)** illustrating that exact physical mechanism (e.g. HEPA pleats, 1.7 MHz piezo mist, Tx→Rx EM flux, 4×4 MIMO radio beam, passive bass flex — never repeating the same generic icon across consecutive steps).
+
+---
+
+## 10. True-3D Orthographic Isometric Network & Concept Dioramas (Ligne Claire 3D Standard)
+
+For software architectures, network protocols, payment rails, cryptography, and distributed systems, **NEVER settle for flat 2D SVG polygon diagrams** when true volumetric 3D depth is expected. Render every scene as a **True 3D Three.js Orthographic Isometric Diorama** (`Iso3DStage.tsx` + `meshes.ts`):
+
+### 10.1 True Orthographic Isometric Camera, Drafting Grid & Soft Shadows
+- **Exact Isometric Orthographic Projection**: Use `THREE.OrthographicCamera` at classic isometric azimuth `45°` (`Math.PI / 4`) and elevation `35.264°` (`Math.atan(1 / Math.sqrt(2))`), with interactive **pointer drag-to-orbit** and a 1-click `Reset` button so users can verify real 3D volume from any angle.
+- **Warm Parchment Stage & 3D Ground Grid**: Set `scene.background = new THREE.Color(0xf2e8d5)`, place a crisp 3D `THREE.GridHelper` (`0xd8c9ad`) flush on `y = 0.002`, and catch real soft shadows via `THREE.ShadowMaterial` (`opacity: 0.16`) + `PCFSoftShadowMap`.
+- **3-Tone Cel Shading + Dual Ink Outlines**: Shade every mesh with `THREE.MeshToonMaterial` using a 3-step nearest-filtered `DataTexture` gradient map. Pair hard-edge architectural meshes with `THREE.EdgesGeometry` dark ink lines (`0x1e1b18`), and wrap smooth organic/curved meshes (characters, coins, pedestals, bank columns) in a slightly scaled `THREE.BackSide` inverted-hull ink mesh (`hull: 0.07–0.14`) for authentic uniform Franco-Belgian Ligne Claire silhouettes.
+
+### 10.2 Reusable True-3D Entity Cast (`iso3d/meshes.ts`)
+1. **`buildIsoPerson3D`**: 3D beveled circular pedestal + 3D `CapsuleGeometry` legs, tunic torso, angled arms holding a 3D smartphone, 3D spherical head with sculpted hair cap and dot eyes, with subtle idle breathing bob.
+2. **`buildIsoCellTower3D`**: 3D beveled stone plinth + 4-legged tapering 3D steel truss lattice with X-bracing across all 4 faces + top antenna pods + 3D expanding translucent `TorusGeometry` radio wave rings.
+3. **`buildIsoHubTile3D`**: 3D beveled rounded-square `ExtrudeGeometry` platform (`Carrier`, `Mempool`, `TX Signer`, `Lightning Hub`) with a raised 3D emblem on top.
+4. **`buildIsoServerCluster3D`**: 3 staggered 3D dark-slate server towers (`0x2b3442`) with recessed drive slats and 15 animated blinking 3D LED spheres (`0x42e3a4` / `0xf87171`).
+5. **`buildIsoBankBuilding3D`**: 3D neoclassical temple with 2-tier stepped plinth, recessed interior vault, 3D fluted cylindrical colonnade, triangular pitched roof, and embossed 3D gold pediment coin seal.
+6. **`buildIsoBlockCube3D`, `buildIsoVault3D`, `buildIsoPacket3D`, `buildIsoArrow3D`**: 3D beveled blocks, armored multi-sig vault with rotating dial, 3D spinning coins / gliding envelopes / lightning crystals, and 3D floor directional arrows.
+
+### 10.3 3D-Projected Tactile `IsoPill` Labels (`Iso3DStage.tsx`)
+- Project every 3D entity's world anchor (`worldPos.project(camera)`) into crisp overlaid rounded pill capsules (`border-[1.7px] border-[#1E1B18]`, `shadow-[0_2.5px_0_#1E1B18]`, warm `#FFFDF9` fill, micro-icon + monospace bold label) that stay locked to their 3D meshes at 60fps even while orbiting.
