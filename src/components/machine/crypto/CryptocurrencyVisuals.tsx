@@ -1,179 +1,177 @@
 import type { CryptoVisualProps } from "./useCryptoClock"
+import { cubicPoint, lerp, safeFract, safeIndex } from "./svg-primitives"
+import { ISO_COLORS, IsoArrow, IsoBackdrop, IsoPacket, IsoPill } from "./iso-primitives"
 import {
-  AnimatedConduit,
-  EntityBox,
-  PALETTE,
-  PacketPill,
-  cubicPoint,
-  safeFract,
-  safeIndex,
-} from "./svg-primitives"
+  IsoBlockCube,
+  IsoCellTower,
+  IsoHubTile,
+  IsoPerson,
+  IsoServerCluster,
+} from "./iso-entities"
 
 /**
- * Page 5 Macro: 11-Entity Cryptocurrency Payment, UTXO, Mempool, PoW/PoS Consensus & Settlement
+ * Page 5 Macro: Illustrated Isometric Ligne Claire Cryptocurrency Payment Lifecycle
+ * Alice (HD Wallet) -> UTXO Signer -> P2P Gossip Tower -> Mempool -> Miners/Nodes -> Bob (+ Double-Spend Defense)
  */
 export function CryptocurrencyMacroVisual({ time, attackMode }: CryptoVisualProps) {
-  // Single synchronized 3-stage cycle: 0..0.40 Broadcast TX + Change -> 0.40..0.72 Consensus -> 0.72..1.00 Settle
-  const cycle = safeFract(time * 0.16)
-  const txPhase = cycle < 0.40
-  const settlePhase = cycle >= 0.72
-  const txT = Math.min(1, cycle / 0.40)
-  const settleT = Math.max(0, Math.min(1, (cycle - 0.72) / 0.28))
+  const cycle = safeFract(time * 0.17)
+  // 4 clean sequential stages along the isometric rail
+  const s1 = Math.min(1, cycle / 0.28) // Alice -> TX Signer -> P2P Tower
+  const s2 = Math.max(0, Math.min(1, (cycle - 0.25) / 0.25)) // P2P Tower -> Mempool
+  const s3 = Math.max(0, Math.min(1, (cycle - 0.5) / 0.25)) // Mempool -> Miners/Nodes
+  const s4 = Math.max(0, Math.min(1, (cycle - 0.72) / 0.28)) // Miners/Nodes -> Bob
 
-  const txPt = cubicPoint([406, 152], [440, 152], [468, 152], [494, 152], txT)
-  const changePt = cubicPoint([378, 242], [320, 272], [230, 272], [176, 250], txT)
-  const doubleSpendPt = cubicPoint([416, 304], [452, 274], [482, 242], [504, 212], txT)
-  const settlePt = cubicPoint([804, 152], [814, 152], [822, 152], [830, 152], settleT)
+  // Animated packet coordinates
+  const p1x = lerp(112, 232, s1)
+  const p1y = lerp(136, 194, s1)
+  const changePt = cubicPoint([244, 214], [190, 250], [134, 224], [108, 168], s1)
+  const p2x = lerp(322, 414, s2)
+  const p2y = lerp(176, 134, s2)
+  const p3x = lerp(474, 570, s3)
+  const p3y = lerp(148, 198, s3)
+  const p4x = lerp(652, 742, s3)
+  const p4y = lerp(224, 178, s3)
+  const p5x = lerp(806, 868, s4)
+  const p5y = lerp(196, 228, s4)
+
+  // Double-spend attack packet from Eve -> Mempool (blocked mid-way!)
+  const attackT = safeFract(time * 0.42)
+  const atkX = lerp(352, 542, Math.min(1, attackT * 1.15))
+  const atkY = lerp(332, 240, Math.min(1, attackT * 1.15))
 
   return (
     <svg
-      viewBox="0 0 980 375"
+      viewBox="0 0 980 432"
       className="h-auto w-full select-none"
       role="img"
-      aria-label="End-to-end cryptocurrency transaction lifecycle with HD wallet, UTXO inputs and outputs, fee market, PoW and PoS consensus, and double-spend defense"
+      aria-label="Illustrated isometric Ligne Claire cryptocurrency payment lifecycle from Alice HD Wallet through P2P gossip tower, Mempool fee market, and Full Nodes/Miners to Bob"
     >
-      <defs>
-        <pattern id="grid-cc" width="24" height="24" patternUnits="userSpaceOnUse">
-          <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#E2E6EC" strokeWidth="0.7" />
-        </pattern>
-      </defs>
-      <rect width="980" height="375" fill={PALETTE.paper} rx={8} />
-      <rect width="980" height="375" fill="url(#grid-cc)" rx={8} />
+      <IsoBackdrop id="iso-grid-cc-macro" width={980} height={432} />
 
-      {/* Conduits */}
-      <AnimatedConduit d="M 168 92 L 204 128" time={time} color={PALETTE.orangeDeep} />
-      <AnimatedConduit d="M 168 214 L 204 184" time={time} color={PALETTE.inkSoft} />
-      <AnimatedConduit
-        d="M 396 152 L 504 152"
-        time={time}
-        color={PALETTE.orangeDeep}
-        speed={34}
-        label="Signed TX + Fee"
-        labelPos={[450, 126]}
+      {/* Top informational badges (centered clear of characters) */}
+      <IsoPill x={242} y={24} label="ΣIn 1.00 = 0.65 + 0.3498 + 0.0002 Fee" icon="coin" compact />
+      <IsoPill x={818} y={24} label="Coinbase: 3.125 BTC · No Bank" icon="block" compact />
+
+      {/* Isometric directional arrows along 2:1 grid axes */}
+      <IsoArrow x1={124} y1={154} x2={228} y2={204} time={time} />
+      {/* Change return curve back to Alice */}
+      <path
+        d="M 244 222 C 190 258 134 234 114 184"
+        fill="none"
+        stroke={ISO_COLORS.sageDeep}
+        strokeWidth={1.8}
+        strokeDasharray="5 4"
+        strokeDashoffset={-(time * 20)}
       />
-      <AnimatedConduit d="M 378 242 C 320 272 230 272 176 250" time={time} color={PALETTE.greenDeep} label="0.3498 Change" labelPos={[280, 252]} />
-      <AnimatedConduit d="M 628 152 L 664 152" time={time} color={PALETTE.orangeDeep} />
-      <AnimatedConduit d="M 796 152 L 838 152" time={time} color={PALETTE.greenDeep} />
-      <AnimatedConduit d="M 730 236 L 730 272" time={time} color={PALETTE.amber} />
+      <IsoArrow x1={320} y1={184} x2={412} y2={140} time={time} />
+      <IsoArrow x1={474} y1={156} x2={566} y2={204} time={time} />
+      <IsoArrow x1={652} y1={232} x2={738} y2={188} time={time} />
+      <IsoArrow x1={808} y1={204} x2={866} y2={234} time={time} color={ISO_COLORS.sageDeep} />
+
+      {/* Attack vector from Eve -> Mempool */}
       {attackMode && (
-        <AnimatedConduit
-          d="M 412 316 C 460 280 486 242 516 204"
+        <IsoArrow
+          x1={352}
+          y1={342}
+          x2={552}
+          y2={242}
+          color={ISO_COLORS.coralDeep}
+          dashed
           time={time}
-          color={PALETTE.redDeep}
-          speed={42}
-          label="CONFLICT TX!"
-          labelPos={[468, 288]}
         />
       )}
 
-      {/* Left: Alice HD Wallet + UTXO Vault */}
-      <EntityBox x={18} y={34} w={150} h={104} title="ALICE HD WALLET" badge="BIP-39" accent={PALETTE.blue}>
-        <text x={26} y={66} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>Holds KEYS, not coins!</text>
-        <text x={26} y={82} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>Priv: m/84'/0'/0'/0/0</text>
-        <text x={26} y={98} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>Addr: bc1q9x..7k</text>
-        <text x={26} y={118} fontSize={8} fontFamily="monospace" fill={PALETTE.orangeDeep}>Signs with ECDSA</text>
-      </EntityBox>
+      {/* 1. Alice (Sender with HD Wallet) */}
+      <IsoPerson
+        x={96}
+        y={146}
+        name="Alice (HD Wallet)"
+        tunicColor={ISO_COLORS.teal}
+        discColor={ISO_COLORS.tealLight}
+        speech="send 0.65 BTC"
+        speechIcon="phone"
+        time={time}
+      />
 
-      <EntityBox x={18} y={162} w={150} h={108} title="UTXO VAULT" badge="UNSPENT" accent={PALETTE.amber}>
-        <text x={26} y={194} fontSize={8.5} fontWeight={700} fontFamily="monospace" fill={PALETTE.ink}>UTXO #481: 1.00 BTC</text>
-        <text x={26} y={210} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>Locked to Alice's PubH</text>
-        <text x={26} y={228} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>Must be spent whole</text>
-        <text x={26} y={248} fontSize={8} fontFamily="monospace" fill={PALETTE.greenDeep}>+0.3498 change returns</text>
-      </EntityBox>
+      {/* 2. UTXO TX Builder & ECDSA Signer */}
+      <IsoHubTile
+        x={276}
+        y={210}
+        label="TX Signer"
+        sublabel="ECDSA · UTXO"
+        icon="coin"
+        topFill="#FDF0E6"
+        sideFill="#E8C6AE"
+        active={cycle < 0.3}
+      />
 
-      {/* TX Builder & Signer */}
-      <EntityBox x={204} y={56} w={192} h={184} title="TX BUILDER & SIGNER" badge="ΣIN=ΣOUT+FEE" accent={PALETTE.orange} active={cycle < 0.35}>
-        <rect x={212} y={84} width={176} height={32} rx={4} fill={PALETTE.amberTint} stroke={PALETTE.ink} strokeWidth={1} />
-        <text x={220} y={98} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.ink}>INPUT: UTXO #481 (1.00)</text>
-        <text x={220} y={110} fontSize={7.5} fontFamily="monospace" fill={PALETTE.inkSoft}>Unlock: Sig(Priv_A) + Pub_A</text>
+      {/* 3. P2P Gossip Tower */}
+      <IsoCellTower x={444} y={132} label="P2P gossip" time={time} />
 
-        <rect x={212} y={124} width={176} height={64} rx={4} fill={PALETTE.greenTint} stroke={PALETTE.ink} strokeWidth={1} />
-        <text x={220} y={138} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.greenDeep}>OUT 0 → Bob:   0.6500 BTC</text>
-        <text x={220} y={153} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>OUT 1 → Alice: 0.3498 BTC</text>
-        <text x={220} y={168} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.orangeDeep}>FEE  → Miner:  0.0002 BTC</text>
-        <text x={220} y={181} fontSize={7.5} fontFamily="monospace" fill={PALETTE.inkSoft}>1.00 = 0.65 + 0.3498 + 0.0002</text>
-
-        <text x={212} y={214} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>TXID: 8f9c2e..1a04</text>
-        <text x={212} y={228} fontSize={8} fontFamily="monospace" fill={PALETTE.orangeDeep}>Broadcast to P2P Mempool</text>
-      </EntityBox>
-
-      {/* Mempool Fee Market */}
-      <EntityBox
-        x={504}
-        y={68}
-        w={124}
-        h={168}
-        title="FEE MARKET"
-        badge={attackMode ? "CONFLICT!" : "MEMPOOL"}
-        accent={attackMode ? PALETTE.red : PALETTE.violet}
+      {/* 4. Mempool Fee Market */}
+      <IsoHubTile
+        x={608}
+        y={222}
+        label={attackMode ? "CONFLICT!" : "Mempool"}
+        sublabel={attackMode ? "UTXO #481 spent" : "38 sat/vB"}
+        icon="network"
         danger={attackMode}
-        active={cycle >= 0.3 && cycle < 0.7}
-      >
-        <text x={512} y={100} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>1. Verify ECDSA</text>
-        <text x={512} y={115} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>2. Check UTXO #481</text>
-        <text x={512} y={130} fontSize={8} fontWeight={700} fontFamily="monospace" fill={attackMode ? PALETTE.redDeep : PALETTE.greenDeep}>
-          {attackMode ? "✗ ALREADY SPENT!" : "✓ Unspent & Valid"}
-        </text>
-        <rect x={512} y={144} width={108} height={36} rx={4} fill={PALETTE.surface} stroke={PALETTE.ink} strokeWidth={1} />
-        <text x={518} y={159} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.orangeDeep}>Bid: 38 sat/vB</text>
-        <text x={518} y={172} fontSize={7.5} fontFamily="monospace" fill={PALETTE.inkSoft}>Next-block priority</text>
-        <text x={512} y={206} fontSize={7.8} fontFamily="monospace" fill={attackMode ? PALETTE.redDeep : PALETTE.inkSoft}>
-          {attackMode ? "Double-spend dropped!" : "Selected by producer"}
-        </text>
-      </EntityBox>
+        active={cycle >= 0.45 && cycle < 0.78}
+      />
 
-      {/* PoW Miner / PoS Validator Consensus */}
-      <EntityBox x={664} y={68} w={132} h={168} title="CONSENSUS" badge="PoW / PoS" accent={PALETTE.orange} active={cycle > 0.65}>
-        <text x={672} y={100} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.ink}>PoW (Bitcoin):</text>
-        <text x={672} y={114} fontSize={7.8} fontFamily="monospace" fill={PALETTE.inkSoft}>ASIC grinds nonce</text>
-        <text x={672} y={128} fontSize={7.8} fontFamily="monospace" fill={PALETTE.inkSoft}>H(Hdr) &lt; Target</text>
-        <line x1={672} y1={140} x2={786} y2={140} stroke={PALETTE.inkSoft} strokeDasharray="3 2" />
-        <text x={672} y={156} fontSize={8} fontWeight={700} fontFamily="monospace" fill={PALETTE.ink}>PoS (Ethereum):</text>
-        <text x={672} y={170} fontSize={7.8} fontFamily="monospace" fill={PALETTE.inkSoft}>32 ETH staked</text>
-        <text x={672} y={184} fontSize={7.8} fontFamily="monospace" fill={PALETTE.inkSoft}>66% attestations</text>
-        <text x={672} y={204} fontSize={7.8} fontWeight={700} fontFamily="monospace" fill={PALETTE.greenDeep}>Block #890,112 ✓</text>
-      </EntityBox>
+      {/* 5. Consensus Miners & Full Nodes Cluster */}
+      <IsoServerCluster
+        x={768}
+        y={166}
+        label="Miners & Nodes"
+        time={time}
+        danger={false}
+      />
+      {/* Newly sealed Block Cube next to Miners */}
+      <IsoBlockCube x={838} y={110} label="#890k" />
 
-      {/* Coinbase Reward */}
-      <EntityBox x={642} y={272} w={178} h={84} title="COINBASE ISSUANCE" badge="3.125 BTC" accent={PALETTE.amber}>
-        <text x={650} y={304} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>New Subsidy: 3.125 BTC</text>
-        <text x={650} y={320} fontSize={8} fontFamily="monospace" fill={PALETTE.ink}>+ All TX Fees: 0.42 BTC</text>
-        <text x={650} y={338} fontSize={7.8} fontFamily="monospace" fill={PALETTE.orangeDeep}>Halves every 210,000 blks</text>
-      </EntityBox>
+      {/* 6. Bob (Receiver) */}
+      <IsoPerson
+        x={898}
+        y={264}
+        name="Bob's wallet"
+        tunicColor={ISO_COLORS.cobalt}
+        discColor="#86B6F6"
+        hairColor="#2E2925"
+        speech={cycle > 0.78 ? "+0.65 BTC ✓" : "waiting..."}
+        speechIcon="coin"
+        time={time}
+      />
 
-      {/* Bob's Wallet */}
-      <EntityBox x={838} y={84} w={126} h={136} title="BOB WALLET" badge="SETTLED" accent={PALETTE.green}>
-        <text x={846} y={118} fontSize={9} fontWeight={700} fontFamily="monospace" fill={PALETTE.greenDeep}>+0.6500 BTC</text>
-        <text x={846} y={136} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>New UTXO #912</text>
-        <text x={846} y={152} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>6 confirmations</text>
-        <text x={846} y={176} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>No bank or</text>
-        <text x={846} y={190} fontSize={8} fontFamily="monospace" fill={PALETTE.inkSoft}>intermediary!</text>
-      </EntityBox>
-
-      {/* Double-Spend Attacker */}
-      <EntityBox
-        x={234}
-        y={294}
-        w={178}
-        h={64}
-        title="DOUBLE-SPEND ATTACK"
-        badge={attackMode ? "REJECTED" : "STANDBY"}
-        accent={PALETTE.red}
+      {/* 7. Eve (Double-Spend Attacker at lower-left) */}
+      <IsoPerson
+        x={318}
+        y={358}
+        name={attackMode ? "Eve (Double-Spend!)" : "Eve (Standby)"}
+        tunicColor={attackMode ? ISO_COLORS.coral : "#7E7870"}
+        discColor={attackMode ? "#F7A69E" : ISO_COLORS.stoneMid}
+        hairColor="#1E1B18"
+        speech={attackMode ? "DUP UTXO #481!" : "click Attack"}
+        speechIcon="alert"
+        time={time}
         danger={attackMode}
-      >
-        <text x={242} y={326} fontSize={8} fontFamily="monospace" fill={attackMode ? PALETTE.redDeep : PALETTE.inkSoft}>
-          {attackMode ? "Re-sends UTXO #481 → Eve" : "Click 'Double-Spend' to test"}
-        </text>
-        <text x={242} y={341} fontSize={7.8} fontFamily="monospace" fill={PALETTE.inkSoft}>
-          {attackMode ? "✗ UTXO set enforces 1 spend" : "Global UTXO uniqueness guard"}
-        </text>
-      </EntityBox>
+      />
 
-      {/* Moving Packets — strictly synchronized with cycle */}
-      {txPhase && <PacketPill x={txPt[0]} y={txPt[1]} label="0.65 BTC" fill={PALETTE.orange} />}
-      {txPhase && <PacketPill x={changePt[0]} y={changePt[1]} label="0.3498" fill={PALETTE.green} />}
-      {txPhase && attackMode && <PacketPill x={doubleSpendPt[0]} y={doubleSpendPt[1]} label="DUP #481!" fill={PALETTE.red} danger />}
-      {settlePhase && <PacketPill x={settlePt[0]} y={settlePt[1]} label="UTXO ✓" fill={PALETTE.green} />}
+      {/* Animated gliding packets synchronized to lifecycle */}
+      {cycle < 0.34 && <IsoPacket x={p1x} y={p1y} kind="envelope" label="Signed TX" />}
+      {cycle < 0.34 && <IsoPacket x={changePt[0]} y={changePt[1]} kind="coin" label="0.3498" />}
+      {cycle >= 0.25 && cycle < 0.56 && <IsoPacket x={p2x} y={p2y} kind="envelope" label="Broadcast" />}
+      {cycle >= 0.5 && cycle < 0.78 && <IsoPacket x={p3x} y={p3y} kind="coin" label="0.65 BTC" />}
+      {cycle >= 0.55 && cycle < 0.85 && <IsoPacket x={p4x} y={p4y} kind="envelope" label="Block TX" />}
+      {cycle >= 0.72 && <IsoPacket x={p5x} y={p5y} kind="coin" label="+0.65 ✓" />}
+
+      {/* Blocked Double-Spend Conflict Packet + Shield */}
+      {attackMode && (
+        <g>
+          <IsoPacket x={atkX} y={atkY} kind="conflict" label="DUP #481!" danger />
+          <IsoPill x={536} y={294} label="✗ REJECTED BY UTXO SET" icon="alert" danger compact />
+        </g>
+      )}
     </svg>
   )
 }
