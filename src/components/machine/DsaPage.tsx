@@ -156,7 +156,7 @@ export function DsaPage({ machine, machines, onSelectMachine }: { machine: Machi
   const sample = samples.find((item) => item.language === language) ?? samples[0]
   const currentTrace = lesson.trace[shownStep]
 
-  return <main className="h-full overflow-y-auto bg-[#F6F1E7] text-[var(--ink-primary)]">
+  return <main className="h-full overflow-y-auto bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
     <div className="mx-auto max-w-[1600px] px-4 py-5 md:px-7">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b-2 border-[var(--ink-primary)] pb-4">
         <div><div className="mb-1 flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-stone-500"><Binary className="size-4 text-[var(--iso-claude-orange)]"/> DSA / {lesson.family.toUpperCase()}</div><h1 className="text-2xl font-bold">{lesson.name}</h1><p className="mt-1 max-w-3xl text-sm text-slate-600">{lesson.summary}</p></div>

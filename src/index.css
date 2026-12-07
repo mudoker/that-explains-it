@@ -305,24 +305,24 @@ html.sand {
 
 :root {
   /* --- 1. Paper & Surface Hierarchy --- */
-  --bg-canvas: #F7F3EA;             /* Primary warm drafting paper */
-  --bg-stage: #FAF7F0;              /* Inner isometric stage canvas */
+  --bg-canvas: #FFFFFF;             /* Primary light canvas */
+  --bg-stage: #F8FAFC;              /* Inner isometric stage canvas */
   --bg-surface: #FFFFFF;            /* Crisp elevated cards, pills, KPI chips */
-  --bg-surface-warm: #F1ECE1;       /* Recessed rails, inactive pills, footers */
+  --bg-surface-warm: #F1F5F9;       /* Recessed rails, inactive pills, footers */
   --bg-code-well: #1F242D;          /* Dark charcoal-slate well for code/pseudocode */
 
   /* --- 2. Ink & Typography --- */
   --ink-primary: #1A202C;           /* Deep charcoal-navy ink (strokes, headings, icons) */
   --ink-secondary: #4A5260;         /* Body copy & explanations */
-  --ink-muted: #7C776B;             /* Breadcrumbs, timestamps, grid labels */
-  --ink-inverse: #FAF7F0;           /* Text on dark ink or saturated accent buttons */
+  --ink-muted: #717B8A;             /* Breadcrumbs, timestamps, grid labels */
+  --ink-inverse: #FFFFFF;           /* Text on dark ink or saturated accent buttons */
 
   /* --- 3. Borders, Grids & Traces --- */
-  --border-hairline: #E2DACB;       /* Subtle card & divider lines (1px) */
-  --border-medium: #C8BDA9;         /* Hover borders & structured boxes */
+  --border-hairline: #E2E6EC;        /* Subtle card & divider lines (1px) */
+  --border-medium: #C8D0DA;          /* Hover borders & structured boxes */
   --border-ink: #1A202C;            /* Crisp Ligne Claire outline (1.5px–2px) */
-  --grid-isometric: rgba(182, 170, 148, 0.28);
-  --trace-line: rgba(164, 152, 128, 0.42);
+  --grid-isometric: rgba(105, 116, 132, 0.18);
+  --trace-line: rgba(105, 116, 132, 0.32);
 
   /* --- 4. Ligne Claire Isometric Object Palette (Flat & Pastel-Punchy) --- */
   --iso-sky: #A6C8F0;               /* App nodes, compute blocks, neutral highlight */
@@ -338,7 +338,7 @@ html.sand {
   --iso-teal: #0F827D;              /* Telemetry indicator, verified status */
 
   /* --- 5. Semantic Status & Tint Wells --- */
-  --tint-sand-orange: #FDF0E6;      /* Active warm sandy orange callout tint */
+  --tint-sand-orange: #FFF2E8;      /* Active warm orange callout tint */
   --tint-sage: #EBF5E8;             /* Success / "What Happens" / Safe callout */
   --tint-coral: #FDECEC;            /* Hotspot / Fault / "Make Something Go Wrong" */
   --tint-amber: #FEF5E0;            /* Caution / Thermal / Rate-limit badge */
@@ -494,10 +494,10 @@ body {
 .hatch-terracotta {
   background: repeating-linear-gradient(
     45deg,
-    #FAF7F0,
-    #FAF7F0 4px,
-    #DF6347 4px,
-    #DF6347 6px
+    var(--bg-stage),
+    var(--bg-stage) 4px,
+    var(--iso-terracotta) 4px,
+    var(--iso-terracotta) 6px
   );
 }
 
