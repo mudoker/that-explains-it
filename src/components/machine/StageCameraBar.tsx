@@ -41,7 +41,7 @@ export function StageCameraBar({
 }: StageCameraBarProps) {
   return (
     <div
-      className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]"
+      className="pointer-events-auto flex h-8 items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] px-1 shadow-[2px_2px_0_var(--ink-primary)]"
       onMouseDown={(e) => e.stopPropagation()}
     >
       {PRESETS.map((p) => (
