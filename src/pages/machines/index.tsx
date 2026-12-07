@@ -2,6 +2,12 @@ import type { MechanismStageProps } from "@/components/machine/MechanismStage"
 import { TurbofanPage } from "./TurbofanPage"
 import { RadialEnginePage } from "./RadialEnginePage"
 import { SplitAcPage } from "./SplitAcPage"
+import { BladelessFanPage } from "./BladelessFanPage"
+import { BluetoothSpeakerPage } from "./BluetoothSpeakerPage"
+import { AirPurifierPage } from "./AirPurifierPage"
+import { UltrasonicDiffuserPage } from "./UltrasonicDiffuserPage"
+import { MagSafeChargerPage } from "./MagSafeChargerPage"
+import { WifiRouterPage } from "./WifiRouterPage"
 import { AStarPage } from "./AStarPage"
 import { QuickSortPage } from "./QuickSortPage"
 import { DijkstraPage } from "./DijkstraPage"
@@ -10,6 +16,12 @@ const PAGE_REGISTRY: Record<string, React.ComponentType<MechanismStageProps>> = 
   turbofan: TurbofanPage,
   "radial-engine": RadialEnginePage,
   "split-air-conditioner": SplitAcPage,
+  "bladeless-fan": BladelessFanPage,
+  "bluetooth-speaker": BluetoothSpeakerPage,
+  "air-purifier": AirPurifierPage,
+  "ultrasonic-diffuser": UltrasonicDiffuserPage,
+  "magsafe-charger": MagSafeChargerPage,
+  "wifi-router": WifiRouterPage,
   "a-star-pathfinding": AStarPage,
   "quicksort-partition": QuickSortPage,
   "dijkstra-graph": DijkstraPage,

@@ -2,7 +2,6 @@ import * as React from "react"
 import {
   LayoutDashboard,
   Settings,
-  Cpu,
   ChevronRight,
   Search,
   BarChart3,
@@ -142,8 +141,8 @@ export function AppSidebar({
           }}
           className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground shadow-xs">
-            <Cpu className="size-4" />
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] shadow-xs">
+            <ChevronsUpDown className="size-5" />
           </div>
           <div className="flex min-w-0 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
             <span className="truncate text-sm font-semibold leading-none tracking-tight">
@@ -300,7 +299,7 @@ export function AppSidebar({
                           }}
                         >
                           <GroupIcon
-                            className={`size-4 shrink-0 ${group.accentClass}`}
+                            className="size-4 shrink-0 text-[var(--iso-claude-orange)]"
                           />
                           <span className="truncate font-medium">
                             {group.label}
@@ -338,7 +337,7 @@ export function AppSidebar({
                                     className="w-full cursor-pointer justify-between text-left"
                                   >
                                     <span className="flex min-w-0 items-center gap-2">
-                                      <MachineIcon className="size-3.5 shrink-0 opacity-75" />
+                                      <MachineIcon className="size-3.5 shrink-0 text-[var(--iso-claude-orange)] opacity-90" />
                                       <span className="truncate">
                                         {machine.shortName}
                                       </span>

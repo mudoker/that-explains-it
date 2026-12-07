@@ -82,9 +82,46 @@
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
     --sidebar-ring: oklch(0.708 0 0);
+
+    /* Theme-aware tokens used by the engineering manual and 3D controls. */
+    --bg-canvas: #FFFFFF;
+    --bg-stage: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-surface-warm: #F1F5F9;
+    --bg-code-well: #1F242D;
+    --ink-primary: #1A202C;
+    --ink-secondary: #4A5260;
+    --ink-muted: #7C8492;
+    --ink-inverse: #FFFFFF;
+    --border-hairline: #E2E6EC;
+    --border-medium: #C8D0DA;
+    --border-ink: #1A202C;
+    --grid-isometric: rgba(105, 116, 132, 0.20);
+    --trace-line: rgba(105, 116, 132, 0.34);
+    --iso-claude-orange: #EC8B53;
+    --iso-claude-orange-hover: #D96D36;
+    --tint-sand-orange: #FDF0E6;
 }
 
-.dark {
+html.light {
+    color-scheme: light;
+    --bg-canvas: #FFFFFF;
+    --bg-stage: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-surface-warm: #F1F5F9;
+    --ink-primary: #1A202C;
+    --ink-secondary: #4A5260;
+    --ink-muted: #717B8A;
+    --ink-inverse: #FFFFFF;
+    --border-hairline: #E2E6EC;
+    --border-medium: #C8D0DA;
+    --border-ink: #263241;
+    --grid-isometric: rgba(105, 116, 132, 0.18);
+    --trace-line: rgba(105, 116, 132, 0.32);
+    --tint-sand-orange: #FFF2E8;
+}
+
+html.dark {
     color-scheme: dark;
     --background: oklch(0.145 0 0);
     --foreground: oklch(0.985 0 0);
@@ -117,9 +154,26 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+
+    --bg-canvas: #111318;
+    --bg-stage: #171A20;
+    --bg-surface: #20242B;
+    --bg-surface-warm: #272C33;
+    --ink-primary: #E8ECF2;
+    --ink-secondary: #C1C8D2;
+    --ink-muted: #929BA9;
+    --ink-inverse: #111318;
+    --border-hairline: #343B45;
+    --border-medium: #4B5563;
+    --border-ink: #090B0E;
+    --grid-isometric: rgba(179, 190, 204, 0.12);
+    --trace-line: rgba(179, 190, 204, 0.24);
+    --iso-claude-orange: #F0A36F;
+    --iso-claude-orange-hover: #FFB27D;
+    --tint-sand-orange: #3A2B22;
 }
 
-.sand {
+html.sand {
     color-scheme: light;
     --background: oklch(0.955 0.018 78);
     --foreground: oklch(0.24 0.03 60);
@@ -152,6 +206,23 @@
     --sidebar-accent-foreground: oklch(0.28 0.06 55);
     --sidebar-border: oklch(0.875 0.025 75);
     --sidebar-ring: oklch(0.55 0.08 55);
+
+    --bg-canvas: #F7F3EA;
+    --bg-stage: #FAF7F0;
+    --bg-surface: #FFFFFF;
+    --bg-surface-warm: #F1ECE1;
+    --ink-primary: #1A202C;
+    --ink-secondary: #4A5260;
+    --ink-muted: #7C776B;
+    --ink-inverse: #FAF7F0;
+    --border-hairline: #E2DACB;
+    --border-medium: #C8BDA9;
+    --border-ink: #1A202C;
+    --grid-isometric: rgba(182, 170, 148, 0.28);
+    --trace-line: rgba(164, 152, 128, 0.42);
+    --iso-claude-orange: #EC8B53;
+    --iso-claude-orange-hover: #E27A3F;
+    --tint-sand-orange: #FDF0E6;
 }
 
 @layer utilities {
@@ -401,8 +472,9 @@ body {
   background-color: var(--bg-stage);
   background-image:
     radial-gradient(circle at 50% 50%, transparent 40%, var(--bg-stage) 96%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='69.28' height='40' viewBox='0 0 69.28 40'%3E%3Cpath d='M0 20 L34.64 0 L69.28 20 L34.64 40 Z' fill='none' stroke='%23B6AA94' stroke-opacity='0.28' stroke-width='0.8'/%3E%3C/svg%3E");
-  background-size: 100% 100%, 69.28px 40px;
+    linear-gradient(30deg, transparent 49.5%, var(--grid-isometric) 50%, transparent 50.5%),
+    linear-gradient(150deg, transparent 49.5%, var(--grid-isometric) 50%, transparent 50.5%);
+  background-size: 100% 100%, 69.28px 40px, 69.28px 40px, 69.28px 40px;
 }
 
 /* Dark-Slate Code / Math Well */
