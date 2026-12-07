@@ -16,7 +16,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(n) = \\lceil \\log_2(n) \\rceil + 1",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Unsorted Array} \\implies O(n) = \\mathbf{${ops.toLocaleString()}\\text{ scans (Invalid!)}}}`
-        : `= \\lceil \\log_2({\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}}) \\rceil + 1 = \\mathbf{${ops + 1}\\text{ comparisons}}`,
+        : `= \\lceil \\log_2({\\color{#E27A3F}${n.toLocaleString()}}) \\rceil + 1 = \\mathbf{${ops + 1}\\text{ comparisons}}`,
     }
   }
   if (visual === "quick") {
@@ -25,7 +25,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: isFault ? "T_{\\text{worst}}(n) = \\frac{n(n - 1)}{2}" : "T_{\\text{avg}}(n) \\approx n \\log_2(n)",
       substituted: isFault
         ? `= \\frac{{\\color{#DF6347}${n.toLocaleString()}} \\cdot {\\color{#DF6347}${(n - 1).toLocaleString()}}}{2} = {\\color{#DF6347}\\mathbf{${ops.toLocaleString()}\\text{ ops (O(n}^2\\text{)!})}}`
-        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ comparisons}}`,
+        : `= {\\color{#E27A3F}${n.toLocaleString()}} \\cdot {\\color{#E27A3F}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ comparisons}}`,
     }
   }
   if (visual === "merge") {
@@ -34,7 +34,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(n) = 2T\\!\\left(\\frac{n}{2}\\right) + O(n) = n \\log_2(n)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Aux Buffer OOM: } S(n) = ${n.toLocaleString()}\\text{ slots exceeded!}}`
-        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ merges}} \\;\\; (S = ${n.toLocaleString()})`,
+        : `= {\\color{#E27A3F}${n.toLocaleString()}} \\cdot {\\color{#E27A3F}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ merges}} \\;\\; (S = ${n.toLocaleString()})`,
     }
   }
   if (visual === "bfs") {
@@ -44,7 +44,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(V, E) = O(|V| + |E|)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Missing Visited Set} \\implies \\text{Cycle Loop } > \\mathbf{${ops.toLocaleString()}\\text{ visits!}}}`
-        : `= {\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} + {\\color{var(--iso-claude-orange-hover)}${edges.toLocaleString()}} = \\mathbf{${ops.toLocaleString()}\\text{ queue ops}}`,
+        : `= {\\color{#E27A3F}${n.toLocaleString()}} + {\\color{#E27A3F}${edges.toLocaleString()}} = \\mathbf{${ops.toLocaleString()}\\text{ queue ops}}`,
     }
   }
   if (visual === "dijkstra") {
@@ -54,7 +54,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
       symbolic: "T(V, E) = O\\big((|V| + |E|)\\log_2 |V|\\big)",
       substituted: isFault
         ? `= {\\color{#DF6347}\\text{Negative Edge Weight} \\implies \\text{Settled Node Suboptimal!}}`
-        : `= ({\\color{var(--iso-claude-orange-hover)}${n.toLocaleString()}} + {\\color{var(--iso-claude-orange-hover)}${edges.toLocaleString()}}) \\cdot {\\color{var(--iso-claude-orange-hover)}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ heap ops}}`,
+        : `= ({\\color{#E27A3F}${n.toLocaleString()}} + {\\color{#E27A3F}${edges.toLocaleString()}}) \\cdot {\\color{#E27A3F}${logN}} = \\mathbf{${ops.toLocaleString()}\\text{ heap ops}}`,
     }
   }
   // A* Search
@@ -63,7 +63,7 @@ function computeComplexityLatex(visual: AlgorithmLesson["visual"], n: number, is
     symbolic: "f(n) = g(n) + h(n), \\quad h(n) \\le h^*(n)",
     substituted: isFault
       ? `= {\\color{#DF6347}h(n) > h^*(n)\\;(\\text{Inadmissible}) \\implies \\text{Suboptimal Path!}}`
-      : `\\text{Grid } N=${n.toLocaleString()} \\implies {\\color{var(--iso-claude-orange-hover)}\\approx ${explored.toLocaleString()}\\text{ nodes expanded}} \\;(\\text{vs } ${n.toLocaleString()})`,
+      : `\\text{Grid } N=${n.toLocaleString()} \\implies {\\color{#E27A3F}\\approx ${explored.toLocaleString()}\\text{ nodes expanded}} \\;(\\text{vs } ${n.toLocaleString()})`,
   }
 }
 
