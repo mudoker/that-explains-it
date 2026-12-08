@@ -46,7 +46,7 @@ export interface MovingPartsState {
   }[]
   sparkFlashes: { mesh: THREE.Mesh; cylIdx: number }[]
   combustionKernels: { mesh: THREE.Mesh; cylIdx: number }[]
-  flameRings: THREE.Mesh[]
+  flameRings: THREE.Object3D[]
   windWaves: WindWaveStrip[]
   soundWaves: SoundWaveRing[]
   droplets: { mesh: THREE.Mesh; basePos: THREE.Vector3; fallDist: number; phase: number }[]

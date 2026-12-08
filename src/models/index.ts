@@ -9,6 +9,9 @@ import { buildAirPurifierModel } from "./air-purifier/index.ts"
 import { buildUltrasonicDiffuserModel } from "./ultrasonic-diffuser/index.ts"
 import { buildMagSafeChargerModel } from "./magsafe-charger/index.ts"
 import { buildWifiRouterModel } from "./wifi-router/index.ts"
+import { buildPocketLighterModel } from "./pocket-lighter/index.ts"
+import { buildDesktopMonitorModel } from "./desktop-monitor/index.ts"
+import { buildTeslaEvModel } from "./tesla-ev/index.ts"
 import { buildAStarModel } from "./a-star-pathfinding"
 import { buildQuickSortModel } from "./quicksort-partition"
 import { buildDijkstraModel } from "./dijkstra-graph"
@@ -64,6 +67,21 @@ export const MODEL_REGISTRY: Record<string, ModelConfig> = {
     builder: buildWifiRouterModel,
     camera: { az: 16, el: 24, dist: 5.8 },
     sceneSpanUnits: 4.6,
+  },
+  "pocket-lighter": {
+    builder: buildPocketLighterModel,
+    camera: { az: 28, el: 16, dist: 4.6 },
+    sceneSpanUnits: 3.1,
+  },
+  "desktop-monitor": {
+    builder: buildDesktopMonitorModel,
+    camera: { az: 34, el: 16, dist: 5.8 },
+    sceneSpanUnits: 4.2,
+  },
+  "tesla-ev": {
+    builder: buildTeslaEvModel,
+    camera: { az: 40, el: 20, dist: 6.2 },
+    sceneSpanUnits: 4.9,
   },
   "a-star-pathfinding": {
     builder: buildAStarModel,

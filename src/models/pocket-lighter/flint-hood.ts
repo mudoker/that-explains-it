@@ -2,6 +2,7 @@ import * as THREE from "three"
 import type { MovingPartsState } from "@/lib/three/types"
 import type { LigneClairePalette } from "@/lib/three/materials"
 import { attachInkOutline, tagPart } from "@/lib/three/materials"
+import { createFireSpriteTexture } from "@/lib/three/components/failure-vfx"
 
 /**
  * Pocket Lighter Flint Striker Assembly (16-Tooth Knurled Wheel, Brass Flint Tube,
@@ -110,24 +111,30 @@ export function buildLighterFlintAndHood(
     explodeDir: new THREE.Vector3(0, 1.05, 0),
   })
 
-  // 3. LIVE VOLUMETRIC DUAL-ZONE JET FLAME (Inner Blue Core + Outer Flickering Orange Plume)
-  const flameGroup = new THREE.Group()
-  flameGroup.position.set(-0.22, 1.04, 0)
-  root.add(flameGroup)
-
-  const outerFlame = new THREE.Mesh(
-    new THREE.ConeGeometry(0.14, 0.68, 16),
-    new THREE.MeshBasicMaterial({ color: 0xff8c32, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
-  )
-  outerFlame.position.y = 0.24
-  flameGroup.add(outerFlame)
-  parts.flameRings.push(outerFlame)
-
-  const innerBlueCore = new THREE.Mesh(
-    new THREE.ConeGeometry(0.068, 0.30, 14),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
-  )
-  innerBlueCore.position.y = 0.06
-  flameGroup.add(innerBlueCore)
-  parts.flameRings.push(innerBlueCore)
+  // 3. REALISTIC GLOWING ADDITIVE SPRITE JET FLAME (Hides automatically in Exploded view!)
+  const fireTex = createFireSpriteTexture()
+  const flameLayers: { y: number; sx: number; sy: number; color: number; opacity: number }[] = [
+    { y: 1.04, sx: 0.24, sy: 0.34, color: 0x38bdf8, opacity: 0.92 }, // Inner hot blue base
+    { y: 1.24, sx: 0.42, sy: 0.72, color: 0xffb347, opacity: 0.94 }, // Main luminous amber tongue
+    { y: 1.34, sx: 0.36, sy: 0.86, color: 0xff6b2b, opacity: 0.82 }, // Flickering outer orange tip
+    { y: 1.18, sx: 0.22, sy: 0.46, color: 0xfffbeb, opacity: 0.96 }, // Incandescent white-hot core
+  ]
+  for (const fl of flameLayers) {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: fireTex,
+        color: fl.color,
+        transparent: true,
+        opacity: fl.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    )
+    sprite.position.set(-0.22, fl.y, 0)
+    sprite.scale.set(fl.sx, fl.sy, 1)
+    sprite.userData = { baseScaleX: fl.sx, baseScaleY: fl.sy, baseScaleZ: 1 }
+    sprite.raycast = () => {}
+    root.add(sprite)
+    parts.flameRings.push(sprite)
+  }
 }

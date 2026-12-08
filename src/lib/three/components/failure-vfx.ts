@@ -2,7 +2,7 @@ import * as THREE from "three"
 import type { FailureMode } from "@/types/machine"
 import type { FailureParticle, MovingPartsState } from "../types"
 
-function createFireSpriteTexture(): THREE.CanvasTexture {
+export function createFireSpriteTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas")
   canvas.width = 128
   canvas.height = 128

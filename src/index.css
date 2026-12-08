@@ -116,61 +116,61 @@ html.light {
     --border-hairline: #E2E6EC;
     --border-medium: #C8D0DA;
     --border-ink: #263241;
-    --grid-isometric: rgba(105, 116, 132, 0.18);
+    --grid-isometric: rgba(105, 116, 132, 0.25);
     --trace-line: rgba(105, 116, 132, 0.32);
     --tint-sand-orange: #FFF2E8;
 }
 
 html.dark {
     color-scheme: dark;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: oklch(0.19 0 0);
+    --foreground: oklch(0.97 0 0);
+    --card: oklch(0.25 0 0);
+    --card-foreground: oklch(0.97 0 0);
+    --popover: oklch(0.25 0 0);
+    --popover-foreground: oklch(0.97 0 0);
+    --primary: oklch(0.9 0.035 70);
+    --primary-foreground: oklch(0.2 0 0);
+    --secondary: oklch(0.32 0.008 255);
+    --secondary-foreground: oklch(0.97 0 0);
+    --muted: oklch(0.31 0.008 255);
+    --muted-foreground: oklch(0.78 0.01 255);
+    --accent: oklch(0.34 0.012 255);
+    --accent-foreground: oklch(0.97 0 0);
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --border: oklch(0.55 0.012 255);
+    --input: oklch(0.55 0.012 255);
+    --ring: oklch(0.78 0.025 70);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --sidebar: oklch(0.22 0.008 255);
+    --sidebar-foreground: oklch(0.97 0 0);
+    --sidebar-primary: oklch(0.78 0.14 55);
+    --sidebar-primary-foreground: oklch(0.2 0 0);
+    --sidebar-accent: oklch(0.32 0.008 255);
+    --sidebar-accent-foreground: oklch(0.97 0 0);
+    --sidebar-border: oklch(0.48 0.012 255);
+    --sidebar-ring: oklch(0.78 0.025 70);
 
-    --bg-canvas: #111318;
-    --bg-stage: #171A20;
-    --bg-surface: #20242B;
-    --bg-surface-warm: #272C33;
-    --ink-primary: #E8ECF2;
-    --ink-secondary: #C1C8D2;
-    --ink-muted: #929BA9;
+    --bg-canvas: #181C22;
+    --bg-stage: #202630;
+    --bg-surface: #29313B;
+    --bg-surface-warm: #333D49;
+    --ink-primary: #F3F5F8;
+    --ink-secondary: #D4DAE2;
+    --ink-muted: #AAB4C1;
     --ink-inverse: #111318;
-    --border-hairline: #343B45;
-    --border-medium: #4B5563;
+    --border-hairline: #46515F;
+    --border-medium: #647181;
     --border-ink: #090B0E;
-    --grid-isometric: rgba(179, 190, 204, 0.12);
-    --trace-line: rgba(179, 190, 204, 0.24);
+    --grid-isometric: rgba(190, 204, 222, 0.25);
+    --trace-line: rgba(190, 204, 222, 0.34);
     --iso-claude-orange: #F0A36F;
     --iso-claude-orange-hover: #FFB27D;
-    --tint-sand-orange: #3A2B22;
+    --tint-sand-orange: #493326;
 }
 
 html.sand {
@@ -218,7 +218,7 @@ html.sand {
     --border-hairline: #E2DACB;
     --border-medium: #C8BDA9;
     --border-ink: #1A202C;
-    --grid-isometric: rgba(182, 170, 148, 0.28);
+    --grid-isometric: rgba(151, 135, 108, 0.34);
     --trace-line: rgba(164, 152, 128, 0.42);
     --iso-claude-orange: #EC8B53;
     --iso-claude-orange-hover: #E27A3F;
@@ -472,9 +472,9 @@ body {
   background-color: var(--bg-stage);
   background-image:
     radial-gradient(circle at 50% 50%, transparent 40%, var(--bg-stage) 96%),
-    linear-gradient(30deg, transparent 49.5%, var(--grid-isometric) 50%, transparent 50.5%),
-    linear-gradient(150deg, transparent 49.5%, var(--grid-isometric) 50%, transparent 50.5%);
-  background-size: 100% 100%, 69.28px 40px, 69.28px 40px, 69.28px 40px;
+    linear-gradient(30deg, transparent 49%, var(--grid-isometric) 50%, transparent 50.8%),
+    linear-gradient(150deg, transparent 49%, var(--grid-isometric) 50%, transparent 50.8%);
+  background-size: 100% 100%, 69.28px 40px, 69.28px 40px;
 }
 
 /* Dark-Slate Code / Math Well */

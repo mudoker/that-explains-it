@@ -15,6 +15,7 @@ export interface AnimationTickParams {
   crankAngle: number
   inputFactor: number
   isBroken: boolean
+  isExploded?: boolean
   failureMode?: FailureMode | null
   highlightedPartId: string | null
 }
@@ -29,6 +30,7 @@ export function stepMechanismAnimation({
   crankAngle,
   inputFactor,
   isBroken,
+  isExploded = false,
   failureMode,
   highlightedPartId,
 }: AnimationTickParams) {
@@ -70,9 +72,15 @@ export function stepMechanismAnimation({
     f.mesh.visible = deg >= 0 && deg <= 125 && !isBroken
   })
 
-  parts.flameRings.forEach((ring) => {
-    ring.visible = !isBroken
-    ring.scale.set(1, 1, 0.92 + 0.14 * Math.sin(now * 0.02))
+  parts.flameRings.forEach((ring, idx) => {
+    ring.visible = !isBroken && !isExploded
+    if (!ring.visible) return
+    const flicker = 0.88 + 0.18 * Math.sin(now * 0.022 + idx * 1.9)
+    ring.scale.set(
+      ring.userData.baseScaleX ? ring.userData.baseScaleX * (0.94 + 0.1 * Math.cos(now * 0.018 + idx)) : 1,
+      ring.userData.baseScaleY ? ring.userData.baseScaleY * flicker : 1,
+      ring.userData.baseScaleZ ?? (0.92 + 0.14 * Math.sin(now * 0.02))
+    )
   })
   updateFluidWindWaves(parts.windWaves, elapsed, inputFactor, !isBroken)
   updateAcousticSoundWaves(parts.soundWaves, elapsed, inputFactor, !isBroken)
