@@ -21,17 +21,47 @@ import { loadAppSettings, subscribeAppSettings, type AppSettings } from "@/lib/s
 import type { CryptoTopicId, CryptoVisualSlot, WikiCallout } from "@/data/crypto/types"
 import type { MachineDefinition } from "@/types/machine"
 import { useCryptoClock } from "./crypto/useCryptoClock"
-import { FoundationsMacroVisual, FoundationsMicroVisual } from "./crypto/FoundationsVisuals"
-import { SymmetricMacroVisual, SymmetricMicroVisual } from "./crypto/SymmetricVisuals"
-import { AsymmetricMacroVisual, AsymmetricMicroVisual } from "./crypto/AsymmetricVisuals"
-import { BlockchainMacroVisual, BlockchainMicroVisual } from "./crypto/BlockchainVisuals"
-import { CryptocurrencyMacroVisual, CryptocurrencyMicroVisual } from "./crypto/CryptocurrencyVisuals"
+import { FoundationsMicroVisual } from "./crypto/FoundationsVisuals"
+import { SymmetricMicroVisual } from "./crypto/SymmetricVisuals"
+import { AsymmetricMicroVisual } from "./crypto/AsymmetricVisuals"
+import { BlockchainMicroVisual } from "./crypto/BlockchainVisuals"
+import { CryptocurrencyMicroVisual } from "./crypto/CryptocurrencyVisuals"
+import {
+  CryptocurrencyMacro3D,
+  CurrencyDoubleSpend3D,
+  CurrencyEconomics3D,
+  CurrencyLightning3D,
+} from "./crypto/iso3d/Crypto3DScenes"
+import {
+  CurrencyConsensus3D,
+  CurrencyCustody513D,
+  CurrencyDefiAmm3D,
+} from "./crypto/iso3d/Crypto3DScenesExtra"
+import {
+  FoundationsMacro3D,
+  FoundationsZkp3D,
+  SymmetricEnvelope3D,
+  SymmetricMacro3D,
+} from "./crypto/iso3d/CryptoPages3DPart1"
+import {
+  AsymmetricMacro3D,
+  AsymmetricPki3D,
+  BlockchainMacro3D,
+  BlockchainMev3D,
+  PostQuantumMacro3D,
+  PostQuantumMigration3D,
+} from "./crypto/iso3d/CryptoPages3DPart2"
+import {
+  AsymmetricTls133D,
+  BlockchainL23D,
+  BlockchainSpv3D,
+  FoundationsPillars3D,
+  FoundationsSignature3D,
+} from "./crypto/iso3d/CryptoPages3DMore"
 import {
   AsymmetricRsaVisual,
-  FoundationsSignatureVisual,
   SymmetricModesVisual,
 } from "./crypto/DeepVisualsPart1"
-import { BlockchainSpvVisual, CurrencyEconomicsVisual } from "./crypto/DeepVisualsPart2"
 import { PioneerGallery } from "./crypto/PioneerGallery"
 import {
   AsymmetricRsaLab,
@@ -41,23 +71,17 @@ import {
 import { BlockchainMinerLab, CurrencyUtxoLab } from "./crypto/InteractiveLabsPart2"
 import {
   PostQuantumLatticeLab,
-  PostQuantumMacroVisual,
   PostQuantumShorVisual,
   PostQuantumTimelineVisual,
 } from "./crypto/PostQuantumVisuals"
 import {
   AsymmetricTrapdoorVisual,
   BlockchainConsensusVisual,
-  CurrencyDoubleSpendVisual,
-  FoundationsPillarsVisual,
   PqcAiVectorsVisual,
   PqcFieldImpactVisual,
   SymmetricDiffusionVisual,
 } from "./crypto/ExtraSectionVisuals"
 import {
-  AsymmetricTls13Visual,
-  BlockchainL2Visual,
-  CurrencyLightningVisual,
   FoundationsKdfVisual,
   SymmetricChaChaVisual,
 } from "./crypto/DeepSection6Visuals"
@@ -71,37 +95,47 @@ interface CryptoPageProps {
 function renderVisualSlot(slot: CryptoVisualSlot, time: number, attackMode: boolean) {
   switch (slot) {
     case "foundations-macro":
-      return <FoundationsMacroVisual time={time} attackMode={attackMode} />
+      return <FoundationsMacro3D time={time} attackMode={attackMode} />
+    case "foundations-zkp":
+      return <FoundationsZkp3D time={time} attackMode={attackMode} />
     case "foundations-sha256":
       return <FoundationsMicroVisual time={time} attackMode={attackMode} />
     case "foundations-signature":
-      return <FoundationsSignatureVisual time={time} attackMode={attackMode} />
+      return <FoundationsSignature3D time={time} attackMode={attackMode} />
     case "symmetric-macro":
-      return <SymmetricMacroVisual time={time} attackMode={attackMode} />
+      return <SymmetricMacro3D time={time} attackMode={attackMode} />
+    case "symmetric-envelope":
+      return <SymmetricEnvelope3D time={time} attackMode={attackMode} />
     case "symmetric-matrix":
       return <SymmetricMicroVisual time={time} attackMode={attackMode} />
     case "symmetric-modes":
       return <SymmetricModesVisual time={time} attackMode={attackMode} />
     case "asymmetric-macro":
-      return <AsymmetricMacroVisual time={time} attackMode={attackMode} />
+      return <AsymmetricMacro3D time={time} attackMode={attackMode} />
+    case "asymmetric-pki":
+      return <AsymmetricPki3D time={time} attackMode={attackMode} />
     case "asymmetric-ecc":
       return <AsymmetricMicroVisual time={time} attackMode={attackMode} />
     case "asymmetric-rsa":
       return <AsymmetricRsaVisual time={time} attackMode={attackMode} />
     case "blockchain-macro":
-      return <BlockchainMacroVisual time={time} attackMode={attackMode} />
+      return <BlockchainMacro3D time={time} attackMode={attackMode} />
+    case "blockchain-mev":
+      return <BlockchainMev3D time={time} attackMode={attackMode} />
     case "blockchain-merkle":
       return <BlockchainMicroVisual time={time} attackMode={attackMode} />
     case "blockchain-spv":
-      return <BlockchainSpvVisual time={time} attackMode={attackMode} />
+      return <BlockchainSpv3D time={time} attackMode={attackMode} />
     case "currency-macro":
-      return <CryptocurrencyMacroVisual time={time} attackMode={attackMode} />
+      return <CryptocurrencyMacro3D time={time} attackMode={attackMode} />
     case "currency-script":
       return <CryptocurrencyMicroVisual time={time} attackMode={attackMode} />
     case "currency-economics":
-      return <CurrencyEconomicsVisual time={time} attackMode={attackMode} />
+      return <CurrencyEconomics3D time={time} attackMode={attackMode} />
     case "pqc-macro":
-      return <PostQuantumMacroVisual time={time} attackMode={attackMode} />
+      return <PostQuantumMacro3D time={time} attackMode={attackMode} />
+    case "pqc-migration":
+      return <PostQuantumMigration3D time={time} attackMode={attackMode} />
     case "pqc-shor":
       return <PostQuantumShorVisual time={time} attackMode={attackMode} />
     case "pqc-timeline":
@@ -111,7 +145,7 @@ function renderVisualSlot(slot: CryptoVisualSlot, time: number, attackMode: bool
     case "pqc-field-impact":
       return <PqcFieldImpactVisual time={time} attackMode={attackMode} />
     case "foundations-pillars":
-      return <FoundationsPillarsVisual time={time} attackMode={attackMode} />
+      return <FoundationsPillars3D time={time} attackMode={attackMode} />
     case "symmetric-diffusion":
       return <SymmetricDiffusionVisual time={time} attackMode={attackMode} />
     case "asymmetric-trapdoor":
@@ -119,17 +153,23 @@ function renderVisualSlot(slot: CryptoVisualSlot, time: number, attackMode: bool
     case "blockchain-consensus":
       return <BlockchainConsensusVisual time={time} attackMode={attackMode} />
     case "currency-double-spend":
-      return <CurrencyDoubleSpendVisual time={time} attackMode={attackMode} />
+      return <CurrencyDoubleSpend3D time={time} attackMode={attackMode} />
     case "foundations-kdf":
       return <FoundationsKdfVisual time={time} attackMode={attackMode} />
     case "symmetric-chacha":
       return <SymmetricChaChaVisual time={time} attackMode={attackMode} />
     case "asymmetric-tls13":
-      return <AsymmetricTls13Visual time={time} attackMode={attackMode} />
+      return <AsymmetricTls133D time={time} attackMode={attackMode} />
     case "blockchain-l2":
-      return <BlockchainL2Visual time={time} attackMode={attackMode} />
+      return <BlockchainL23D time={time} attackMode={attackMode} />
     case "currency-lightning":
-      return <CurrencyLightningVisual time={time} attackMode={attackMode} />
+      return <CurrencyLightning3D time={time} attackMode={attackMode} />
+    case "currency-custody-51":
+      return <CurrencyCustody513D time={time} attackMode={attackMode} />
+    case "currency-consensus-3d":
+      return <CurrencyConsensus3D time={time} attackMode={attackMode} />
+    case "currency-defi-amm":
+      return <CurrencyDefiAmm3D time={time} attackMode={attackMode} />
   }
 }
 
@@ -214,7 +254,7 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
   )
 
   return (
-    <main className="h-full overflow-y-auto bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+    <main className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
       {/* Sticky Wiki Toolbar: Sibling Page Switcher + Live Animation Controls */}
       <div className="sticky top-0 z-20 border-b-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)]/95 px-4 py-2.5 backdrop-blur-sm md:px-7">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2.5">
@@ -490,9 +530,9 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
           </section>
         </article>
 
-        {/* RIGHT: Sticky Wiki Infobox & Table of Contents */}
-        <aside className="space-y-4 xl:sticky xl:top-16 xl:self-start">
-          {/* Wiki Infobox */}
+        {/* RIGHT: Scrollable Wiki Infobox + Sticky Table of Contents */}
+        <aside className="space-y-4 xl:self-stretch">
+          {/* Wiki Infobox (scrolls naturally with top of article) */}
           <div className="overflow-hidden rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] shadow-[3px_3px_0_var(--ink-primary)]">
             <div className="flex items-center gap-2 border-b-[1.5px] border-[var(--ink-primary)] bg-[#EC8B53] px-3.5 py-2 font-mono text-xs font-bold text-[#1A202C]">
               <LockKeyhole className="size-3.5" />
@@ -508,8 +548,10 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
             </dl>
           </div>
 
-          {/* Table of Contents */}
-          <div className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5">
+          {/* Sticky Table of Contents + Used In Production (moves smoothly along as you scroll!) */}
+          <div className="space-y-4 xl:sticky xl:top-16 xl:max-h-[calc(100dvh-5rem)] xl:overflow-y-auto xl:pr-1">
+            {/* Table of Contents */}
+            <div className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-3.5">
             <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
               Contents
             </div>
@@ -555,20 +597,21 @@ export function CryptoPage({ machine, machines, onSelectMachine }: CryptoPagePro
             </ol>
           </div>
 
-          {/* Production Deployments */}
-          <div className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-3.5">
-            <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
-              Used In Production
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {lesson.realWorldUses.map((use) => (
-                <span
-                  key={use}
-                  className="rounded-xs border border-[var(--border-medium)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold"
-                >
-                  {use}
-                </span>
-              ))}
+            {/* Production Deployments */}
+            <div className="rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-stage)] p-3.5">
+              <div className="mb-2 font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                Used In Production
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {lesson.realWorldUses.map((use) => (
+                  <span
+                    key={use}
+                    className="rounded-xs border border-[var(--border-medium)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10px] font-bold"
+                  >
+                    {use}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </aside>
