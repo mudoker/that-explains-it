@@ -115,6 +115,92 @@ export const WIKI_POST_QUANTUM: CryptoLesson = {
         { targetId: "crypto-blockchain", label: "Blockchain Architecture", reason: "See why SHA-256 Merkle trees and hash-linked headers remain quantum-resilient." },
       ],
     },
+    {
+      id: "crypto-agility-migration",
+      number: "6",
+      title: "Crypto-Agility Architecture & Hybrid ML-KEM / ML-DSA Production Rollout",
+      lead: "Because cryptographic algorithms inevitably age, modern security engineering treats ciphers as swappable modules—not hardcoded constants.",
+      paragraphs: [
+        "Crypto-Agility means designing TLS gateways, code-signing pipelines, and HSM vaults so algorithm identifiers, key lengths, and signature envelopes (e.g., ML-KEM-768 + X25519 hybrid handshakes, ML-DSA-65 code signatures) can be upgraded via configuration without rewriting application code.",
+        "Cloudflare, Chrome, Signal (PQXDH), and Apple iMessage (PQ3) already deploy Hybrid Post-Quantum key agreement in production today—combining classical elliptic curves with NIST FIPS 203 lattices so sessions stay secure even if a mathematical flaw is later found in either primitive.",
+      ],
+      visualSlot: "pqc-migration",
+      visualCaption: "FIG 6.5 — Interactive 3D Crypto-Agility migration architecture routing edge TLS 1.3 traffic through a hybrid PQC gateway backed by ML-DSA code signers and a PQC Root HSM vault.",
+      table: {
+        caption: "NIST 2024–2035 Post-Quantum Standards Summary",
+        headers: ["NIST Standard", "Algorithm", "Replaces", "Primary Use Case"],
+        rows: [
+          ["FIPS 203", "ML-KEM (Kyber)", "RSA-KEM / ECDH", "TLS 1.3 key exchange, VPNs, hybrid messaging"],
+          ["FIPS 204", "ML-DSA (Dilithium)", "RSA / ECDSA / Ed25519", "Code signing, X.509 certificates, API auth"],
+          ["FIPS 205", "SLH-DSA (SPHINCS+)", "Hash-based backup", "Stateless ultra-conservative root signatures"],
+        ],
+      },
+    },
+    {
+      id: "pq-blockchains-and-qkd",
+      number: "7",
+      title: "Post-Quantum Blockchains (Signature Bloat) & Why Mathematical PQC Beats Hardware QKD",
+      lead: "Upgrading blockchains to Post-Quantum signatures is uniquely hard: an Ed25519/Schnorr signature is just 64 bytes, whereas an ML-DSA-65 lattice signature is 3,309 bytes—50× larger!",
+      paragraphs: [
+        "If Bitcoin or Ethereum naively swapped 64-byte ECDSA signatures for 3.3 KB ML-DSA signatures, block throughput would plummet by ~15× overnight. Researchers are solving this via ZK-STARK Signature Aggregation (bundling thousands of hash-based or lattice signatures into one compact quantum-safe STARK proof) and Account Abstraction allowing users to migrate wallets to quantum-resistant schemes without hard-forking the entire chain.",
+        "Meanwhile, why do NSA, NIST, and NCSC recommend mathematical Post-Quantum Cryptography (ML-KEM / ML-DSA) over physical Quantum Key Distribution (QKD) fiber links? QKD requires dedicated dark fiber, cannot pass through standard internet routers, cannot authenticate endpoints (still needs classical/PQC signatures to stop MITM!), and is vulnerable to optical detector-blinding hardware attacks—whereas mathematical PQC deploys via software updates across billions of existing phones and servers today.",
+      ],
+      table: {
+        caption: "Mathematical PQC (NIST FIPS 203–205) vs Hardware QKD",
+        headers: ["Dimension", "Mathematical PQC (Software)", "Quantum Key Distribution (Hardware)"],
+        rows: [
+          ["Deployment", "Software update on existing internet & phones", "Requires dedicated dark fiber / satellites"],
+          ["Authentication", "Built-in (ML-DSA / SLH-DSA signatures)", "Cannot authenticate—still needs PQC signatures!"],
+          ["Range & Routing", "Global multi-hop internet routing", "Point-to-point ~100 km without trusted repeaters"],
+          ["Agency Guidance", "Mandated by NIST, NSA CNSA 2.0, BSI, ANSSI", "Not recommended for general operational use"],
+        ],
+      },
+    },
+    {
+      id: "lwe-lattice-geometry",
+      number: "8",
+      title: "Inside Module-LWE Lattices: Why Deliberate Noise Defeats Shor's Quantum Algorithm",
+      lead: "Shor's algorithm destroys RSA and ECC because modular exponentiation and elliptic-curve groups have hidden algebraic periodicity. Lattice cryptography adds deliberate tiny random noise to shatter that periodicity forever.",
+      paragraphs: [
+        "In Learning With Errors (LWE, Oded Regev 2005), a public key consists of a random matrix A and a vector b = A·s + e (mod q), where s is the secret vector and e is a tiny random error/noise vector. Without the noise e, Gaussian elimination would solve A·s = b in milliseconds on any laptop. Adding just a tiny error e turns the problem into finding the Closest Vector in a 768-dimensional lattice—a problem with no known efficient classical OR quantum algorithm.",
+        "ML-KEM (Kyber) and ML-DSA (Dilithium) use Module-LWE over structured polynomial rings R_q = Z_q[X]/(X²⁵⁶ + 1), enabling Number Theoretic Transform (NTT) polynomial multiplication so post-quantum key exchanges actually run FASTER on modern CPUs than classical RSA-2048!",
+      ],
+      equation: {
+        name: "Learning With Errors (LWE) Hard Lattice Relation",
+        latex: "\\mathbf{b} = \\mathbf{A}\\mathbf{s} + \\mathbf{e} \\pmod q, \\qquad \\|\\mathbf{e}\\| \\ll q",
+        meaning: "Recovering secret s from (A, b) is provably as hard as worst-case Shortest Vector Problems (SVP) on high-dimensional lattices.",
+      },
+    },
+    {
+      id: "ai-offense-vs-formal-defense",
+      number: "9",
+      title: "AI Offense vs AI Defense: Neural Side-Channels & Formal Cryptographic Verification",
+      lead: "AI isn't just a force multiplier for attackers—defenders are deploying automated theorem provers and neural fuzzers to eliminate cryptographic bugs before code ever ships.",
+      paragraphs: [
+        "On the offensive side, convolutional neural networks trained on electromagnetic emissions and power traces break unprotected smartcards and IoT chips with 10× fewer traces than classical Differential Power Analysis, while neural surface-code decoders (like Google DeepMind's AlphaQubit) suppress logical qubit error rates—accelerating fault-tolerant QPU timelines.",
+        "On the defensive side, AI-assisted Formal Verification (HACL*, Fiat-Crypto, Jasmin, Coq/Lean proofs) mathematically proves that production C/Rust/Assembly implementations of Curve25519, AES-GCM, and ML-KEM have ZERO buffer overflows, ZERO integer overflows, and strictly constant-time execution across every possible input.",
+      ],
+    },
+    {
+      id: "enterprise-cbom-checklist",
+      number: "10",
+      title: "Enterprise PQC Readiness Checklist: CBOM Discovery & 2026–2035 Cutover",
+      lead: "Migrating an enterprise from RSA/ECC to NIST FIPS 203–205 takes 5–10 years—waiting until a cryptographically relevant quantum computer is announced is already too late for long-lived secrets.",
+      paragraphs: [
+        "Step one is generating a Cryptographic Bill of Materials (CBOM): automated scanners inventory every TLS endpoint, internal mTLS certificate, JWT signing key, SSH host key, database KMS key, and firmware signing HSM across your infrastructure, ranking assets by Mosca's X + Y > Z shelf-life urgency.",
+        "Step two enables Hybrid X25519 + ML-KEM-768 on all external TLS 1.3 gateways immediately (zero breaking changes for modern browsers) while upgrading internal PKI and code-signing pipelines to ML-DSA-65 ahead of NIST's 2030 deprecation and 2035 full disallowance deadlines.",
+      ],
+      table: {
+        caption: "Enterprise PQC Migration Phases (2025–2035)",
+        headers: ["Phase", "Window", "Concrete Engineering Actions"],
+        rows: [
+          ["1. Inventory (CBOM)", "Now (2025–2026)", "Discover all RSA/ECC keys, certs, VPNs & long-lived archives"],
+          ["2. Hybrid TLS/VPN", "2026–2028", "Enable X25519+ML-KEM-768 on edge gateways & VPNs to stop HNDL"],
+          ["3. PQC Signing/PKI", "2028–2030", "Roll out ML-DSA-65 / SLH-DSA for code signing & internal Root CAs"],
+          ["4. Classical Sunset", "2030–2035", "Deprecate & disallow standalone RSA-2048 and 256-bit ECC per NIST"],
+        ],
+      },
+    },
   ],
   entities: [
     { id: "legacy-rsa", name: "Legacy RSA-2048 Channel", role: "Vulnerable Target", detail: "Relies on factoring n = p·q; vulnerable to retroactive decryption once Q-Day arrives.", badge: "Deprecate", tone: "warn" },

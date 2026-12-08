@@ -74,6 +74,15 @@ export const WIKI_CRYPTOCURRENCY: CryptoLesson = {
       ],
       visualSlot: "currency-script",
       visualCaption: "FIG 5.2 — Live Bitcoin Script stack execution (OP_DUP → OP_HASH160 → OP_EQUALVERIFY → OP_CHECKSIG) alongside the BIP-39/32 HD Wallet deterministic key-derivation tree.",
+      table: {
+        caption: "Evolution of Bitcoin Output Scripts (Legacy → SegWit → Taproot)",
+        headers: ["Address Type", "Prefix", "Signature Scheme", "Key Advantage"],
+        rows: [
+          ["P2PKH (Legacy)", "1...", "ECDSA (scriptSig in body)", "Original 2009 format; largest transaction weight"],
+          ["P2WPKH (Native SegWit)", "bc1q...", "ECDSA (Segregated Witness)", "Fixes TX malleability & cuts block fee weight ~38%"],
+          ["P2TR (Taproot / BIP-341)", "bc1p...", "Schnorr + MAST Merkle Tree", "Complex multi-sig looks identical to single-key spend (privacy + batch verify)"],
+        ],
+      },
     },
     {
       id: "monetary-policy-and-models",
@@ -106,11 +115,25 @@ export const WIKI_CRYPTOCURRENCY: CryptoLesson = {
     {
       id: "self-custody-and-risks",
       number: "5",
-      title: "Self-Custody Security, 51% Attacks & Irreversibility",
-      lead: "Removing the bank removes counterparty risk and censorship—but shifts 100% of key-custody responsibility onto the user.",
+      title: "Self-Custody Security, Hardware Enclaves, 51% Attacks & Economic Finality",
+      lead: "Removing the bank eliminates counterparty freezes and censorship—but shifts 100% of cryptographic key custody onto the holder, while probabilistic finality replaces legal chargebacks with thermodynamic cost.",
       paragraphs: [
-        "There is no 'Forgot Password' button or chargeback desk on a decentralized cryptocurrency network. Because transactions are mathematically irreversible once buried under confirmations, institutions and cautious individuals protect large holdings using air-gapped Hardware Wallets (which sign transactions inside a dedicated secure element without exposing the private key to an internet-connected PC) and Multi-Signature Vaults (e.g., 2-of-3 keys stored in geographically separated locations so losing any single key never loses funds).",
+        "There is no 'Forgot Password' desk or fraud reversal on a decentralized base layer. Because finalized transactions are mathematically irreversible, institutions and individuals isolate signing keys inside air-gapped Hardware Wallets (dedicated Secure Element chips that receive an unsigned PSBT over QR/USB, display the exact destination address on a trusted OLED screen, and output only the ECDSA/Schnorr signature—never letting the private key touch an internet-connected OS).",
+        "How many confirmations make a payment irreversible? Even if a well-funded adversary controls fraction q < 0.5 of global hashpower, Satoshi Nakamoto modeled their chance of secretly mining a longer competing chain to overtake z honest confirmations as a Gambler's Ruin random walk. At q = 0.10 (10% hashpower), overtaking 6 confirmations has probability < 0.024%—and requires burning millions of dollars in real electricity.",
+        "Only if an attacker acquires >50% of total hashpower (or >66% of bonded PoS stake) can they censor new transactions or rewrite recent blocks—and even a 51% attacker STILL cannot forge someone else's ECDSA signature, steal coins from arbitrary wallets, or mint coins beyond the 21M consensus cap because honest Full Nodes immediately reject invalid blocks.",
       ],
+      visualSlot: "currency-custody-51",
+      visualCaption: "FIG 5.4 — Interactive 3D diorama of an Air-Gapped Hardware Signer feeding a Cold Storage Vault alongside a 6-confirmation canonical chain resisting an orphan 51% fork.",
+      equation: {
+        name: "Nakamoto Probabilistic Reorg Bound (Gambler's Ruin)",
+        latex: "P_{\\text{reorg}}(z) \\approx \\left(\\frac{q}{p}\\right)^z, \\qquad p = 1 - q > 0.5, \\quad z = \\text{confirmations}",
+        meaning: "Reorganization probability decays exponentially with each confirmation z whenever honest hashpower p exceeds attacker share q.",
+      },
+      callout: {
+        kind: "warning",
+        title: "What a 51% Attacker CAN vs CANNOT Do",
+        body: "CAN: double-spend their OWN recent payments or temporarily censor new TXs. CANNOT: steal your coins (no private key), change the 21M supply cap, or alter protocol rules enforced by independent Full Nodes.",
+      },
       links: [
         { targetId: "crypto-foundations", label: "Cryptography in General", reason: "Revisit the 4 cryptographic pillars that make self-custodied digital cash possible." },
         { targetId: "crypto-blockchain", label: "Blockchain Architecture", reason: "Review Merkle proofs, P2P gossip, and fork-choice finality." },
@@ -119,13 +142,108 @@ export const WIKI_CRYPTOCURRENCY: CryptoLesson = {
     {
       id: "lightning-and-multisig",
       number: "6",
-      title: "Instant Payments (Lightning Network) & Multi-Sig Custody Architecture",
-      lead: "Waiting 10 minutes and paying a $2 on-chain fee doesn't work for buying a $4 coffee. The Lightning Network solves retail payments using cryptographic 2-of-2 Payment Channels.",
+      title: "Instant Payments (Lightning Network HTLCs) & 2-of-3 Multi-Sig Custody",
+      lead: "Waiting 10 minutes and paying an on-chain fee doesn't work for buying a $4 coffee. The Lightning Network solves retail payments using cryptographic 2-of-2 Payment Channels anchored to Layer 1.",
       paragraphs: [
-        "Alice and Bob lock funds into a shared 2-of-2 Multi-Sig UTXO on Layer 1. Once open, they can trade thousands of instant off-chain payments back and forth in 50 milliseconds for sub-satoshi fees simply by co-signing updated balance sheets—using Hashed Timelock Contracts (HTLCs) to route payments atomically across multiple hops. Only opening and final channel settlement ever touch the base blockchain. For long-term savings, 2-of-3 Multi-Sig vaults distribute signing authority across three independent hardware keys so no single lost or stolen seed phrase can ever lose funds.",
+        "Alice and Bob lock funds into a shared 2-of-2 Multi-Sig UTXO on Layer 1. Once open, they exchange thousands of instant off-chain payments in ~50 milliseconds for sub-satoshi fees simply by co-signing updated commitment balance sheets. To prevent either party from broadcasting an old, favorable balance sheet to L1, every state update exchanges revocation secrets (LN-Penalty): cheating lets the counterparty sweep 100% of the channel balance!",
+        "Payments route across strangers without trust using Hashed Timelock Contracts (HTLCs): an intermediate node only receives Alice's coins if it reveals the SHA-256 preimage proving it paid Bob first. For long-term cold savings, 2-of-3 Multi-Sig vaults distribute signing authority across three independent hardware keys (e.g., Home Key, Bank Safety Box, Cold Backup) so losing or exposing any single seed phrase never loses funds.",
       ],
       visualSlot: "currency-lightning",
-      visualCaption: "FIG 5.4 — Live Lightning Network 2-of-2 off-chain balance updates paired with a 2-of-3 Multi-Sig self-custody hardware vault.",
+      visualCaption: "FIG 5.5 — Interactive 3D Lightning 2-of-2 payment channel zipping instant off-chain sats above L1 settlement blocks, paired with physical Hardware Wallet keys unlocking a 2-of-3 Multi-Sig Vault.",
+    },
+    {
+      id: "consensus-pow-vs-pos",
+      number: "7",
+      title: "Consensus Engines Compared: Proof-of-Work (ASICs) vs Proof-of-Stake (Slashing)",
+      lead: "Without a central identity registry, an attacker could spin up 1,000,000 fake IP addresses (a Sybil Attack) to outvote honest nodes. Cryptocurrencies defeat Sybil attacks by tying block-production rights to a scarce, unforgeable physical or economic resource.",
+      paragraphs: [
+        "Proof-of-Work (Bitcoin, Litecoin) anchors consensus to external thermodynamics: specialized SHA-256² ASIC rigs grind trillions of nonces per second until a block header hashes below the difficulty target. Because electricity and silicon cannot be faked, rewriting history requires re-expending the cumulative energy of every subsequent block.",
+        "Proof-of-Stake (Ethereum, Solana, Cosmos) replaces electrical burn with bonded capital: validators lock 32 ETH into a smart contract deposit and take turns proposing and attesting to blocks. Under Casper FFG finality, once 2/3 of staked ETH attests to a checkpoint, reverting it mathematically requires provably double-signing—triggering automatic Slashing that destroys (burns) the attacker's staked collateral.",
+      ],
+      visualSlot: "currency-consensus-3d",
+      visualCaption: "FIG 5.6 — Interactive 3D comparison of a PoW ASIC Mining Rig grinding nonces with spinning cooling fans versus a PoS Validator Beacon Cluster enforcing 66% attestation finality and slashing.",
+      table: {
+        caption: "Sybil-Resistance Consensus Trade-Offs (PoW vs PoS)",
+        headers: ["Property", "Proof-of-Work (Bitcoin)", "Proof-of-Stake (Ethereum)"],
+        rows: [
+          ["Scarce Resource", "External electricity + SHA-256 ASIC silicon", "Internal bonded native capital (32 ETH / validator)"],
+          ["Finality Type", "Probabilistic (6 blocks ≈ 60 min economic finality)", "Deterministic Casper FFG (~12.8 min / 2 epochs)"],
+          ["Attack Penalty", "Wasted electricity & depreciated ASIC hardware", "Protocol-level Slashing burns attacker's staked ETH"],
+          ["Energy Footprint", "High (~150 TWh/yr global thermodynamic anchor)", "Minimal (~99.95% lower after Ethereum's 2022 Merge)"],
+        ],
+      },
+    },
+    {
+      id: "defi-amm-and-stablecoins",
+      number: "8",
+      title: "Smart Contracts, DeFi AMMs (x · y = k) & Stablecoin Settlement Rails",
+      lead: "Beyond simple peer-to-peer transfers, programmable blockchains turn money into composable software—enabling 24/7 decentralized exchanges, lending vaults, and dollar-pegged stablecoins without brokers or clearinghouses.",
+      paragraphs: [
+        "Traditional stock exchanges rely on centralized Order Books matching buyers and sellers. On-chain Automated Market Makers (AMMs like Uniswap) replace order books with a deterministic Liquidity Pool holding reserves x (e.g., ETH) and y (e.g., USDC) governed by the Constant Product Invariant x · y = k. When Alice deposits Δx ETH into the pool, the smart contract automatically releases Δy USDC such that (x + Δx)(y - Δy) = k, pricing every trade algorithmically while distributing a 0.3% swap fee pro-rata to Liquidity Providers (LPs).",
+        "Because native cryptocurrencies fluctuate in price, Stablecoins bridge crypto settlement rails to fiat units of account—either via 1:1 audited treasury reserves (USDC, USDT) or over-collateralized crypto vaults (DAI/USDS, locking $150+ of ETH to mint $100 of stablecoin with automated on-chain liquidation if collateral drops).",
+      ],
+      visualSlot: "currency-defi-amm",
+      visualCaption: "FIG 5.7 — Interactive 3D DeFi AMM Liquidity Pool: watch the ETH and USDC reserve tanks rise and fall inversely along the constant-product curve x · y = k as traders swap.",
+      equation: {
+        name: "Constant Product AMM Pricing Formula (Uniswap v2)",
+        latex: "x \\cdot y = k \\implies \\Delta y = \\frac{y \\cdot (0.997 \\cdot \\Delta x)}{x + (0.997 \\cdot \\Delta x)}",
+        meaning: "Large swaps move further up the hyperbolic curve (price impact / slippage), ensuring the pool can never be completely drained of either asset.",
+      },
+    },
+    {
+      id: "account-abstraction-and-privacy",
+      number: "9",
+      title: "Next-Gen UX & Privacy: Account Abstraction (ERC-4337), Passkeys & Shielded Pools",
+      lead: "Forcing mainstream users to guard 12-word paper seed phrases and pay gas in volatile native tokens has been crypto's biggest adoption barrier—Smart Contract Accounts and ZK Privacy Pools are fixing both.",
+      paragraphs: [
+        "Under Account Abstraction (ERC-4337 / RIP-7560), your wallet is no longer a raw ECDSA keypair—it is a programmable smart contract supporting FaceID/TouchID WebAuthn Passkeys (P-256 hardware enclave signing), Social Recovery Guardians (recovering a lost phone via 2-of-3 trusted friends), Session Keys (one-click gaming/trading without popups), and Paymasters that let apps sponsor gas fees or accept USDC for gas.",
+        "On the privacy frontier, because public UTXO and Account ledgers expose every transfer permanently, cryptographic Privacy Pools (Zcash Halo2, Railgun, Privacy Pools) use Zero-Knowledge Proofs so users can prove their deposited coins came from a compliant, non-illicit set WITHOUT revealing which exact address sent or received the funds.",
+      ],
+      table: {
+        caption: "Traditional EOA Wallets vs Smart Account Abstraction (ERC-4337)",
+        headers: ["Capability", "Legacy EOA (MetaMask / BIP-39)", "Smart Account (ERC-4337 + Passkeys)"],
+        rows: [
+          ["Key Custody", "Single 12/24-word seed phrase (single point of failure)", "Device Secure Enclave Passkey + Social Recovery"],
+          ["Gas Payment", "Must hold native ETH/SOL before first TX", "Paymasters sponsor gas or accept USDC/stablecoins"],
+          ["Batching", "1 signature per action (Approve → Swap = 2 TXs)", "Atomic batching (Approve + Swap in 1 click)"],
+          ["Spend Limits", "All-or-nothing unlimited key authority", "Daily caps, session keys, & multi-sig thresholds"],
+        ],
+      },
+    },
+    {
+      id: "tokens-rwas-and-oracles",
+      number: "10",
+      title: "Token Standards (ERC-20 / NFTs), Real-World Assets & Decentralized Oracles",
+      lead: "Smart-contract blockchains standardize fungible tokens, treasury bills, and digital collectibles—but because blockchains are deterministic sandboxes, they cannot call external HTTP APIs directly.",
+      paragraphs: [
+        "An ERC-20 token (like USDC or UNI) is simply a standardized smart-contract ledger mapping addresses to balances with `transfer()` and `approve()` functions, while ERC-721/1155 tokens track unique non-fungible deeds or Real-World Assets (tokenized T-bills, gold, equities) with programmable 24/7 atomic settlement.",
+        "How does a DeFi lending protocol know the current USD price of ETH without trusting a single centralized API? Decentralized Oracle Networks (like Chainlink or Pyth) aggregate signed price feeds from dozens of independent institutional data providers and publish medianized updates on-chain—while on-chain Time-Weighted Average Prices (TWAPs) resist single-block flash-loan price manipulation.",
+      ],
+      table: {
+        caption: "On-Chain Asset Standards & Price Oracle Models",
+        headers: ["Standard / System", "Asset / Data Type", "Key Mechanism"],
+        rows: [
+          ["ERC-20 / SPL", "Fungible tokens & stablecoins", "Shared balance mapping + `transferFrom` composability"],
+          ["ERC-721 / ERC-1155", "NFTs, deeds, RWA certificates", "Unique tokenID ownership + metadata URI"],
+          ["Decentralized Oracles", "Off-chain FX, ETH/USD, Proof-of-Reserve", "Multi-node median aggregation + cryptographic signatures"],
+          ["Uniswap v3 TWAP", "Manipulation-resistant on-chain price", "Geometric mean accumulator across multiple blocks"],
+        ],
+      },
+    },
+    {
+      id: "institutional-custody-and-compliance",
+      number: "11",
+      title: "Institutional Custody Architecture, Proof-of-Reserves & On-Chain Forensics",
+      lead: "Securing billions of dollars for ETFs, exchanges, and treasuries requires blending cold-storage cryptography, cryptographic Proof-of-Reserves, and real-time risk controls.",
+      paragraphs: [
+        "Exchanges and ETF custodians segregate funds into a 3-tier Hot/Warm/Cold architecture: <2% sits in automated Hot Wallets for instant withdrawals, ~8% in policy-gated Warm MPC Wallets with velocity limits, and >90% in geographically distributed, air-gapped Cold Multi-Sig HSM Vaults requiring M-of-N executive quorums and 24-hour timelocks.",
+        "After high-profile centralized exchange collapses, leading custodians adopted Cryptographic Proof-of-Reserves (Merkle Sum Trees + ZK-SNARKs): every customer can independently verify their exact balance is included inside the exchange's total liability root AND matches on-chain signed cold-wallet holdings—without revealing individual customer identities.",
+      ],
+      callout: {
+        kind: "origin",
+        title: "Don't Trust, Verify — From Retail Wallets to Global ETFs",
+        body: "Unlike opaque legacy balance sheets audited once a year, cryptographic Proof-of-Reserves + public blockchain ledgers allow solvency to be mathematically verified every single block in real time.",
+      },
     },
   ],
   entities: [

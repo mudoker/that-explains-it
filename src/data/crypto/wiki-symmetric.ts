@@ -132,6 +132,82 @@ export const WIKI_SYMMETRIC: CryptoLesson = {
         meaning: "Pure Add-XOR-Rotate operations eliminate S-Box cache-timing leaks while diffusing bits across all 512 state bits.",
       },
     },
+    {
+      id: "envelope-encryption-kms",
+      number: "7",
+      title: "Cloud KMS Envelope Encryption & Zero-Downtime Key Rotation",
+      lead: "Sending a 10 GB database backup to a Hardware Security Module (HSM) over the network for encryption would choke bandwidth—Envelope Encryption solves this with a two-tier key hierarchy.",
+      paragraphs: [
+        "In production cloud systems (AWS KMS, GCP Cloud KMS, HashiCorp Vault), your application generates a fresh 256-bit Data Encryption Key (DEK) locally in RAM and encrypts the 10 GB file at hardware AES-NI speed (>5 GB/s). It then sends ONLY the tiny 32-byte DEK to the Cloud KMS HSM to be encrypted ('wrapped') under a root Key Encryption Key (KEK) that never leaves the tamper-resistant HSM silicon.",
+        "The encrypted file and the wrapped DEK are stored together. When security policy mandates annual key rotation, the KMS simply re-wraps the 32-byte DEK under a new KEK in microseconds—eliminating the need to decrypt and re-encrypt terabytes of stored object data.",
+      ],
+      visualSlot: "symmetric-envelope",
+      visualCaption: "FIG 2.6 — Interactive 3D Envelope Encryption architecture: fast local AES-256 DEK encrypts bulk files while the Cloud KMS HSM vault wraps only the 32-byte key.",
+      equation: {
+        name: "Two-Tier Envelope Encryption",
+        latex: "C_{\\text{data}} = \\text{AES-GCM}_{\\text{DEK}}(M), \\qquad C_{\\text{key}} = \\text{Wrap}_{\\text{KEK}}(\\text{DEK})",
+        meaning: "Bulk throughput stays local at CPU speed while master key custody stays hardware-isolated inside the HSM.",
+      },
+    },
+    {
+      id: "aead-pitfalls-and-siv",
+      number: "8",
+      title: "AEAD Failure Modes: The GCM Nonce-Reuse 'Forbidden Attack' & AES-GCM-SIV",
+      lead: "AES-256-GCM is extraordinarily fast and secure—provided you NEVER violate its single golden rule: never encrypt two different messages with the same (Key, Nonce) pair.",
+      paragraphs: [
+        "Because AES-GCM uses CTR mode internally, encrypting two plaintexts M₁ and M₂ under the same Key K and 96-bit Nonce N generates the EXACT same keystream S. XORing the two ciphertexts immediately cancels the keystream (`C₁ ⊕ C₂ = M₁ ⊕ M₂`), leaking both plaintexts. Worse still, in Antoine Joux's 'Forbidden Attack', reusing a GCM nonce even ONCE exposes a polynomial equation in GF(2¹²⁸) that lets an attacker recover the secret GHASH authentication key H—allowing them to forge arbitrary valid authentication tags for ALL future messages under that key!",
+        "Because random 96-bit nonces hit the Birthday Paradox collision bound after ~2³² (~4 billion) messages under one key, high-throughput systems either use strict monotonic counters (TLS 1.3), rotate keys every ~2³⁰ packets, switch to 192-bit-nonce XChaCha20-Poly1305 (safe for random nonces up to ~2⁸⁰ messages), or adopt Nonce-Misuse-Resistant AES-GCM-SIV (RFC 8452), which derives a synthetic IV from the plaintext itself.",
+      ],
+      equation: {
+        name: "CTR Keystream Cancellation on Nonce Reuse",
+        latex: "C_1 \\oplus C_2 = (M_1 \\oplus S) \\oplus (M_2 \\oplus S) = M_1 \\oplus M_2",
+        meaning: "Reusing a (Key, Nonce) pair cancels the keystream completely and breaks both confidentiality and GCM GHASH authenticity.",
+      },
+      table: {
+        caption: "Modern AEAD Ciphers & Nonce Safety Limits",
+        headers: ["AEAD Cipher", "Nonce Size", "Random Nonce Limit", "Best Fit"],
+        rows: [
+          ["AES-256-GCM", "96 bits", "2³² msgs (use counter!)", "TLS 1.3, servers with AES-NI hardware"],
+          ["ChaCha20-Poly1305", "96 bits", "2³² msgs (use counter!)", "Mobile ARM CPUs, WireGuard, constant-time software"],
+          ["XChaCha20-Poly1305", "192 bits", "2⁸⁰ msgs (random safe!)", "Stateless cloud encryption, libsodium default"],
+          ["AES-256-GCM-SIV", "96 bits", "Misuse-resistant!", "Distributed systems where nonce uniqueness is hard"],
+        ],
+      },
+    },
+    {
+      id: "disk-encryption-xts",
+      number: "9",
+      title: "Full-Disk & Storage Encryption: AES-XTS, Sector Tweaks & Why GCM Doesn't Fit",
+      lead: "Encrypting a 2 TB NVMe SSD is fundamentally different from encrypting a network packet: disk sectors have fixed 512-byte or 4 KB sizes with zero room to append a 12-byte nonce and 16-byte authentication tag.",
+      paragraphs: [
+        "If you encrypted every 4 KB disk sector with raw AES-ECB or a reused CTR counter, identical file blocks across the drive would produce identical ciphertext—and overwriting a single sector would reuse the keystream! Full-disk encryption standards (BitLocker, FileVault 2, Linux dm-crypt/LUKS) solve this with AES-XTS (XEX-based Tweaked-codebook mode with ciphertext Stealing, IEEE 1619).",
+        "AES-XTS splits the key into two halves (K₁, K₂): it encrypts the disk's physical sector number i using K₂ to generate a unique per-sector Tweak T = AES_{K₂}(i) · αʲ in GF(2¹²⁸), then XORs T before and after encrypting each 16-byte block with K₁. This guarantees zero storage expansion, random-access sector reads/writes, and distinct ciphertexts even when identical files sit at different disk offsets.",
+      ],
+      equation: {
+        name: "AES-XTS Tweaked Sector Block Encryption",
+        latex: "C_j = \\text{AES}_{K_1}\\!\\left(P_j \\oplus T_j\\right) \\oplus T_j, \\qquad T_j = \\text{AES}_{K_2}(\\text{sector}) \\otimes \\alpha^j \\;\\text{ in }\\; \\text{GF}(2^{128})",
+        meaning: "Multiplying the encrypted sector index by powers of α gives every 16-byte block on disk a unique tweak with zero extra storage bytes.",
+      },
+    },
+    {
+      id: "hardware-acceleration-aesni",
+      number: "10",
+      title: "Hardware Acceleration (AES-NI, ARMv8 Crypto) & Cache-Timing Defenses",
+      lead: "Before hardware AES instructions arrived in 2010, software AES implementations used 4 KB lookup tables (T-tables) in L1 cache—which leaked secret key bytes to co-located VMs via cache-timing side-channels.",
+      paragraphs: [
+        "Modern x86-64 CPUs (AES-NI + PCLMULQDQ) and ARM64 chips (Apple M-series, AWS Graviton) execute an entire AES round—SubBytes, ShiftRows, MixColumns, and AddRoundKey—in a single constant-time silicon instruction (`AESENC`) with zero data-dependent memory lookups. Not only does this boost throughput from ~200 MB/s to >15 GB/s per core, it completely eliminates L1 cache-timing key extraction.",
+        "On embedded microcontrollers or legacy ARM devices lacking AES silicon, ChaCha20-Poly1305 shines because its entire state transition uses only 32-bit Addition, Rotation, and XOR (ARX) operations—which are naturally constant-time on every CPU ever built and 3× faster than bit-sliced software AES.",
+      ],
+      table: {
+        caption: "Symmetric Cipher Throughput & Side-Channel Safety by Hardware",
+        headers: ["Platform", "AES-256-GCM", "ChaCha20-Poly1305", "Timing Safety"],
+        rows: [
+          ["Modern x86-64 / Apple Silicon", "8–20 GB/s (AES-NI / ARMv8)", "3–6 GB/s (AVX2 / NEON)", "Constant-time in silicon"],
+          ["Budget ARM Phone / IoT", "0.1–0.3 GB/s (software)", "0.6–1.5 GB/s (NEON)", "ChaCha20 natively constant-time"],
+          ["Legacy Lookup-Table AES", "~0.2 GB/s (T-tables)", "N/A", "VULNERABLE to L1 cache-timing!"],
+        ],
+      },
+    },
   ],
   entities: [
     { id: "keyvault", name: "Shared Secret Key K", role: "256-bit Master Key", detail: "Identical key held by both Alice and Bob; must never be exposed on the wire.", badge: "256-bit", tone: "accent" },

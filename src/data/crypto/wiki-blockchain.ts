@@ -120,6 +120,71 @@ export const WIKI_BLOCKCHAIN: CryptoLesson = {
       visualSlot: "blockchain-l2",
       visualCaption: "FIG 4.4 — Animated Layer-2 Rollup pipeline batching 1,000 off-chain transactions into compressed EIP-4844 blobs + a compact ZK validity proof settled on Layer 1.",
     },
+    {
+      id: "data-availability-and-mev",
+      number: "7",
+      title: "Data Availability (EIP-4844 Blobs), Rollup Sequencers & MEV Mitigation",
+      lead: "Posting raw transaction calldata on Layer 1 was the #1 bottleneck for Layer-2 fees—until EIP-4844 (Proto-Danksharding) introduced temporary KZG-committed Data Blobs.",
+      paragraphs: [
+        "Instead of permanently bloating every Full Node's hard drive forever, EIP-4844 lets Rollup Sequencers attach 128 KB Data Blobs that are pruned after ~18 days once Layer-1 finality is locked in, cutting L2 transaction fees by 10×–100× while preserving cryptographic KZG polynomial commitments.",
+        "Meanwhile, because public mempools reveal pending DEX swaps before inclusion, Maximal Extractable Value (MEV) searchers can reorder or sandwich user transactions. Modern blockchains mitigate MEV centralization through Proposer-Builder Separation (PBS) and encrypted mempools so block proposers commit to orderings without peeking at payloads.",
+      ],
+      visualSlot: "blockchain-mev",
+      visualCaption: "FIG 4.5 — Interactive 3D Layer-2 Rollup Sequencer batching user transactions through a ZK Validity Prover onto Layer-1 Data Availability blob blocks.",
+    },
+    {
+      id: "bridges-and-interoperability",
+      number: "8",
+      title: "Cross-Chain Bridges, State Bloat & Light-Client Interoperability",
+      lead: "Blockchains are isolated deterministic islands—Ethereum cannot natively see Bitcoin's UTXO set. Moving assets across chains requires a Bridge, historically the #1 target of billion-dollar Web3 exploits.",
+      paragraphs: [
+        "Early cross-chain bridges relied on a small trusted Multi-Sig committee (e.g., 5-of-9 signers) holding locked ETH on Chain A and minting wrapped tokens on Chain B. If hackers compromised 5 of those 9 keys (as in the $625M Ronin and $320M Wormhole hacks), they minted infinite unbacked tokens out of thin air.",
+        "Modern Trust-Minimized Bridges replace multi-sig committees with On-Chain Light Clients and ZK Consensus Proofs (e.g., IBC in Cosmos, ZK-Sync/Succinct SP1): a smart contract on Chain B directly verifies a succinct ZK-SNARK proving that ≥67% of Chain A's validators signed a block header containing the lock transaction—reducing bridge trust to pure mathematics.",
+      ],
+      table: {
+        caption: "Cross-Chain Bridge Security Architectures",
+        headers: ["Bridge Type", "Verification Mechanism", "Trust Assumption", "Security Level"],
+        rows: [
+          ["Custodial Multi-Sig", "5-of-9 external committee signs mints", "Honest majority of keyholders", "Low (frequent $100M+ exploit target)"],
+          ["Optimistic Bridge", "Watchers challenge fraudulent relays in window", "At least 1 honest online watcher", "Medium-High (slower finality)"],
+          ["ZK Light-Client Bridge", "Smart contract verifies ZK proof of Chain A consensus", "Only Chain A + Chain B consensus math", "Highest (trust-minimized)"],
+        ],
+      },
+    },
+    {
+      id: "state-tries-and-verkle",
+      number: "9",
+      title: "State Storage Under the Hood: UTXO Sets, Merkle Patricia Tries & Verkle Trees",
+      lead: "Storing 200+ million accounts and smart-contract storage slots so any node can prove any single balance in milliseconds requires specialized authenticated tree structures.",
+      paragraphs: [
+        "Bitcoin keeps state lean with a flat LevelDB UTXO Set (~10 GB) of unspent coin outputs. Ethereum, because smart contracts maintain arbitrary key-value storage, organizes global state into a 16-way Modified Merkle Patricia Trie (MPT) whose single 32-byte `stateRoot` lives inside every block header.",
+        "However, proving a single leaf in a 16-way MPT requires shipping all 15 sibling hashes at every tree level (~3–4 KB per proof), making 'stateless clients' too bandwidth-heavy. Upcoming Verkle Trees replace SHA-256 hashes with Vector Commitments (polynomial Pedersen/KZG commitments) across a wide 256-way branching factor—shrinking state proofs by >20× (to ~150 bytes) so lightweight validators can verify blocks without storing a terabyte of disk state!",
+      ],
+      table: {
+        caption: "Authenticated Blockchain State Data Structures",
+        headers: ["Structure", "Branching", "Proof Size", "Used By"],
+        rows: [
+          ["UTXO Set + Binary Merkle", "2-way", "~350 bytes (TX only)", "Bitcoin, Litecoin, Cardano"],
+          ["Merkle Patricia Trie (MPT)", "16-way", "~3–4 KB per slot", "Ethereum (current), Polygon, BSC"],
+          ["Verkle Tree (Vector Comm.)", "256-way", "~150 bytes!", "Ethereum Stateless Client roadmap"],
+        ],
+      },
+    },
+    {
+      id: "p2p-resilience-and-eclipse",
+      number: "10",
+      title: "Network-Layer Resilience: Eclipse Attacks, Compact Blocks & Censorship Resistance",
+      lead: "Consensus math assumes honest nodes can actually hear each other—if an attacker surrounds your node with fake peers, they can feed you a fabricated reality without owning 51% of hashpower.",
+      paragraphs: [
+        "In an Eclipse Attack, an adversary monopolizes all 8–12 outbound TCP connections of a victim Full Node, isolating it from the true P2P gossip mesh to trick a merchant into accepting a double-spent 0-conf or short-fork payment. Bitcoin Core defends against eclipse attacks by bucketing peer IP addresses across /16 subnets, maintaining anchor connections across restarts, and rotating feeler connections continuously.",
+        "To keep global block propagation under 500 milliseconds (preventing accidental forks and miner centralization), BIP-152 Compact Block Relay sends only 6-byte short TXIDs instead of full 2 MB blocks—because receiving peers ALREADY have 99% of those transactions sitting in their local Mempool, cutting propagation bandwidth by >95%!",
+      ],
+      callout: {
+        kind: "detail",
+        title: "Why Running Your Own Full Node Matters",
+        body: "A Full Node never trusts miners, exchanges, or wallet providers—it independently re-executes every signature, UTXO rule, and 21M issuance cap from Genesis. Even if 99% of miners colluded to print extra coins, your laptop Full Node would silently reject their invalid blocks.",
+      },
+    },
   ],
   entities: [
     { id: "mempool", name: "Global Mempool", role: "Pending TX Staging", detail: "Unconfirmed transactions wait in each peer's RAM sorted by fee rate before block inclusion.", badge: "Queue", tone: "neutral" },

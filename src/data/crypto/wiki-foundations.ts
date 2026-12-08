@@ -143,6 +143,77 @@ export const WIKI_FOUNDATIONS: CryptoLesson = {
         meaning: "Argon2id slows brute-force of human passwords via memory hardness; HKDF derives independent subkeys from strong entropy.",
       },
     },
+    {
+      id: "zero-knowledge-proofs",
+      number: "7",
+      title: "Zero-Knowledge Proofs (zk-SNARKs / zk-STARKs) & Verifiable Privacy",
+      lead: "Can Alice mathematically prove she knows a secret password, owns sufficient funds, or executed a million-line program correctly—without revealing a single bit of the secret input?",
+      paragraphs: [
+        "Zero-Knowledge Proofs (invented by Goldwasser, Micali, and Rackoff in 1985) satisfy three strict properties: Completeness (an honest prover always convinces the verifier), Soundness (a cheating prover cannot forge a valid proof), and Zero-Knowledge (the verifier learns NOTHING beyond the bare fact that the statement is true).",
+        "Modern zk-SNARKs (Groth16, PLONK) and quantum-resistant zk-STARKs compile arbitrary computations into algebraic polynomial circuits, producing a tiny ~200-byte proof π that any verifier can check in milliseconds—powering private payments (Zcash), anonymous credentials, and Layer-2 ZK Rollups.",
+      ],
+      visualSlot: "foundations-zkp",
+      visualCaption: "FIG 1.6 — Interactive 3D Zero-Knowledge Proof diorama: Prover Alice locks secret witness w in her private vault while the zk-SNARK circuit outputs a succinct proof π verified as TRUE by Bob.",
+      equation: {
+        name: "Zero-Knowledge Relation & Succinct Verification",
+        latex: "\\mathcal{P}(x, w) \\to \\pi, \\qquad \\mathcal{V}(x, \\pi) \\in \\{\\text{TRUE}, \\text{FALSE}\\}, \\quad |\\pi| = O(1)",
+        meaning: "Verifier checks proof π against public input x in constant time without ever accessing private witness w.",
+      },
+    },
+    {
+      id: "side-channels-and-real-failures",
+      number: "8",
+      title: "Real-World Engineering Pitfalls: Timing Side-Channels, RNG Failures & Constant-Time Code",
+      lead: "Modern cryptography is rarely broken by solving the underlying math—it is almost always broken by leaky implementations, weak random number generators, or non-constant-time comparisons.",
+      paragraphs: [
+        "Consider a naive MAC verification check using standard string equality (`if (tagA === tagB)`). Standard comparisons abort on the FIRST mismatched byte, returning a few nanoseconds faster when byte 0 is wrong than when bytes 0..14 match. By measuring microsecond response-time differences over a LAN, an attacker can forge a valid 16-byte authentication tag byte-by-byte in just 16 × 256 = 4,096 queries instead of 2¹²⁸! Production libraries eliminate this with constant-time XOR accumulation (`diff |= a[i] ^ b[i]`) that executes the exact same CPU instructions regardless of input.",
+        "Equally lethal are CSPRNG (randomness) failures: in 2010, Sony's PlayStation 3 reused a constant ECDSA nonce k when signing firmware, allowing hackers to solve for Sony's master private key with one line of algebra (`d = (s·k - z) / r`). In 2008, a commented-out line in Debian's OpenSSL shrunk its entropy pool to just 32,768 possible SSH/TLS keys—compromising millions of servers overnight.",
+      ],
+      table: {
+        caption: "Famous Cryptographic Implementation Failures & Modern Defenses",
+        headers: ["Incident / Bug", "Root Cause", "Impact", "Modern Engineering Defense"],
+        rows: [
+          ["PS3 ECDSA Hack (2010)", "Reused constant signing nonce k", "Master private key extracted algebraically", "RFC 6979 deterministic nonces / Ed25519"],
+          ["Debian OpenSSL (2008)", "Entropy reduced to 15-bit PID space", "Only 32,768 possible RSA/SSH keys", "OS kernel CSPRNG (`getrandom()` / `/dev/urandom`)"],
+          ["Lucky13 / POODLE (2013)", "CBC MAC-then-Encrypt padding oracle", "Plaintext recovered byte-by-byte in TLS", "AEAD ciphers (AES-GCM, ChaCha20-Poly1305)"],
+          ["Timing Side-Channels", "Early-exit `memcmp()` or key-dependent branches", "Key or MAC tag leaked via latency", "Constant-time bitwise ops (`crypto.timingSafeEqual`)"],
+        ],
+      },
+    },
+    {
+      id: "hsms-and-secure-enclaves",
+      number: "9",
+      title: "Hardware Security Modules (HSMs), Secure Enclaves & Physical Tamper Defense",
+      lead: "Even mathematically unbreakable cryptography fails if malware or a cloud insider can read your private key out of server RAM. Hardware isolation moves key storage and signing into dedicated tamper-resistant silicon.",
+      paragraphs: [
+        "Every modern smartphone and laptop ships with a hardware Secure Enclave (Apple Secure Enclave, Android StrongBox Titan M2, PC TPM 2.0) that generates private keys inside an isolated processor with its own encrypted memory. When an app asks to sign a login challenge or payment, the OS sends ONLY the 32-byte digest into the enclave and receives back the signature—even a root-level OS compromise cannot export the raw private key bytes.",
+        "Banks, Certificate Authorities, and cloud providers go further with FIPS 140-3 Level 3/4 Hardware Security Modules (HSMs): steel-encased appliances wrapped in conductive tamper meshes that instantaneously zeroize (erase) all keys if anyone drills the chassis, freezes the RAM, or probes voltage rails.",
+      ],
+      table: {
+        caption: "Key Isolation Tiers (Software RAM → Secure Enclave → FIPS HSM)",
+        headers: ["Isolation Tier", "Key Exportable?", "Tamper Protection", "Typical Deployment"],
+        rows: [
+          ["Process RAM / `.env`", "Yes (memory dump)", "None", "Ephemeral session keys only"],
+          ["TPM 2.0 / Secure Enclave", "No (non-exportable)", "Isolated silicon + rate-limiting", "Passkeys, BitLocker/FileVault, mobile wallets"],
+          ["FIPS 140-3 Level 3+ HSM", "No (M-of-N quorum)", "Active physical mesh + instant zeroization", "Root CAs, Cloud KMS, banking payment rails"],
+        ],
+      },
+    },
+    {
+      id: "entropy-and-shamir-sharing",
+      number: "10",
+      title: "True Randomness (TRNG vs CSPRNG) & Shamir's Secret Sharing (t-of-n Thresholds)",
+      lead: "Every key, nonce, and salt in cryptography starts with unpredictable entropy—and once minted, critical master secrets must survive both theft AND accidental loss.",
+      paragraphs: [
+        "Computers are deterministic machines, so operating systems harvest physical quantum/thermal noise from ring-oscillator jitter, CPU RDRAND instructions, and interrupt timings (True Random Number Generators) to seed a Cryptographically Secure Pseudorandom Number Generator (CSPRNG like ChaCha20-DRBG). Never use `Math.random()` for security—its internal state can be predicted after observing just a few outputs.",
+        "To eliminate single points of failure on master backups, Adi Shamir (1979) invented polynomial Secret Sharing: encode a secret S as the y-intercept f(0) = S of a random degree-(t−1) polynomial over a finite field, then hand out n points (xᵢ, f(xᵢ)). Any t shares reconstruct S via Lagrange interpolation, while t−1 shares reveal ZERO information—even to an attacker with infinite compute!",
+      ],
+      equation: {
+        name: "Shamir's t-of-n Threshold Polynomial (Lagrange Reconstruction)",
+        latex: "f(x) = S + a_1 x + a_2 x^2 + \\dots + a_{t-1} x^{t-1} \\pmod p, \\qquad S = \\sum_{j=1}^{t} y_j \\prod_{m \\neq j} \\frac{-x_m}{x_j - x_m} \\pmod p",
+        meaning: "Any t points uniquely determine the degree-(t−1) curve and recover S = f(0); fewer than t points leave S information-theoretically undetermined.",
+      },
+    },
   ],
   entities: [
     { id: "csprng", name: "CSPRNG Entropy Pool", role: "Randomness Source", detail: "Harvests hardware thermal jitter to mint unpredictable 256-bit keys and nonces.", badge: "256-bit", tone: "neutral" },

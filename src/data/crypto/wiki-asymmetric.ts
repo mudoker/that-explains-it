@@ -132,6 +132,78 @@ export const WIKI_ASYMMETRIC: CryptoLesson = {
       visualSlot: "asymmetric-tls13",
       visualCaption: "FIG 3.4 — Live TLS 1.3 1-RTT handshake sequence connecting Browser and HTTPS Server from ClientHello key shares to AES-256-GCM application data.",
     },
+    {
+      id: "pki-and-certificate-chains",
+      number: "7",
+      title: "X.509 Public Key Infrastructure (PKI), Certificate Chains & Transparency Logs",
+      lead: "Diffie-Hellman stops passive eavesdroppers—but how does your browser know the public key it just received actually belongs to your bank and not to an active Man-in-the-Middle?",
+      paragraphs: [
+        "Public Key Infrastructure (PKI) binds domain identities to public keys through a hierarchical chain of cryptographic signatures. Your OS and browser ship with ~140 trusted Root Certificate Authorities (CAs) whose private keys live inside air-gapped offline HSM vaults. Root CAs sign Intermediate CAs, which verify domain ownership (e.g., via ACME / Let's Encrypt) and sign short-lived Leaf TLS certificates.",
+        "When you visit an HTTPS site, your browser walks the signature chain from Leaf → Intermediate → Root CA and checks Certificate Transparency (CT) Merkle logs to ensure no compromised CA secretly issued a rogue certificate for that domain.",
+      ],
+      visualSlot: "asymmetric-pki",
+      visualCaption: "FIG 3.6 — Interactive 3D X.509 PKI trust chain from offline Root CA vault through Intermediate CA and Leaf TLS server to the user's verified browser padlock.",
+      table: {
+        caption: "X.509 Certificate Hierarchy Tiers",
+        headers: ["Tier", "Storage", "Validity", "Role"],
+        rows: [
+          ["Root CA", "Air-gapped offline HSM", "15–25 years", "Pre-installed trust anchor in OS/browser store"],
+          ["Intermediate CA", "Online hardened HSM", "3–5 years", "Signs leaf certs; revocable without breaking root"],
+          ["Leaf TLS Cert", "Web / Edge Server", "47–90 days", "Proves domain identity during TLS 1.3 handshake"],
+        ],
+      },
+    },
+    {
+      id: "signal-double-ratchet",
+      number: "8",
+      title: "End-to-End Encrypted Messaging: X3DH & The Signal Double Ratchet",
+      lead: "TLS protects your connection to a server, but the server still reads your messages. Modern E2EE messengers (Signal, WhatsApp, iMessage) combine Asymmetric + Symmetric ratchets so not even the server—or a future key thief—can read your chat history.",
+      paragraphs: [
+        "When Alice messages Bob while Bob's phone is offline, she fetches Bob's signed Pre-Key Bundle from the server and runs Extended Triple Diffie-Hellman (X3DH)—combining long-term identity keys with a one-time ephemeral X25519 key to establish an initial shared root secret with zero live round-trips.",
+        "Every single message then advances the Double Ratchet: a Symmetric KDF Ratchet hashes the chain key forward one-way (providing Forward Secrecy so stealing today's phone key cannot decrypt yesterday's messages), while every reply performs a brand-new Diffie-Hellman Asymmetric Ratchet step (providing Post-Compromise / 'Self-Healing' Security so even if a spyware implant steals your current session state, security heals automatically as soon as Alice and Bob exchange one message!).",
+      ],
+      equation: {
+        name: "Double Ratchet Key Evolution (Forward + Post-Compromise Secrecy)",
+        latex: "(K_{\\text{root}}', K_{\\text{chain}}) = \\text{HKDF}(K_{\\text{root}}, \\text{X25519}(d_{\\text{new}}, Q_{\\text{peer}})), \\qquad K_{\\text{msg},i} = \\text{HMAC}(K_{\\text{chain},i}, \\text{0x01})",
+        meaning: "Each turn injects fresh asymmetric DH entropy while each message irreversibly advances the symmetric chain key.",
+      },
+    },
+    {
+      id: "signature-schemes-compared",
+      number: "9",
+      title: "Modern Signature Schemes Compared: RSA-PSS, ECDSA, Ed25519, Schnorr & BLS",
+      lead: "Not all digital signatures are created equal—modern engineering chooses schemes based on nonce safety, verification speed, signature size, and whether thousands of signatures can be aggregated into one.",
+      paragraphs: [
+        "Classic ECDSA (secp256k1, P-256) is fragile: if a buggy RNG ever reuses the signing nonce k across two messages, the private key is immediately exposed. Ed25519 (Daniel J. Bernstein, 2011) eliminates nonce-reuse catastrophes by deriving k deterministically via SHA-512(privateKey ∥ message), runs in constant time on Twisted Edwards curves, and verifies >20,000 signatures/second on a single CPU core.",
+        "For consensus networks with 1,000,000+ validators (like Ethereum's Beacon Chain), verifying individual signatures would choke block times. BLS12-381 Pairing Signatures enable non-interactive Signature Aggregation: 100,000 validator signatures can be multiplied together into ONE single 48-byte aggregate signature verified in a single pairing check!",
+      ],
+      table: {
+        caption: "Production Digital Signature Schemes Compared",
+        headers: ["Scheme", "Sig Size", "Nonce Safety", "Aggregation?", "Primary Adoption"],
+        rows: [
+          ["RSA-2048-PSS", "256 bytes", "Deterministic/PSS", "No", "Legacy X.509 CAs, firmware signing"],
+          ["ECDSA (secp256k1)", "64 bytes", "Fragile (use RFC 6979)", "No", "Bitcoin legacy, Ethereum TXs, WebAuthn (P-256)"],
+          ["Ed25519", "64 bytes", "Built-in deterministic", "Batch verify", "SSH, Signal, Solana, TLS 1.3, Git signing"],
+          ["Schnorr (BIP-340)", "64 bytes", "Deterministic", "Yes (MuSig2)", "Bitcoin Taproot multi-sig & privacy"],
+          ["BLS12-381", "48 bytes", "Deterministic", "Yes (100k → 1!)", "Ethereum PoS Beacon Chain attestations"],
+        ],
+      },
+    },
+    {
+      id: "mpc-threshold-and-passkeys",
+      number: "10",
+      title: "Threshold Signatures (MPC / FROST) & Phishing-Resistant Passkeys (WebAuthn)",
+      lead: "Two modern asymmetric breakthroughs are eliminating passwords and single-key custody risks altogether: Multi-Party Computation (MPC) Threshold Signatures and hardware-bound FIDO2 Passkeys.",
+      paragraphs: [
+        "In Threshold Signatures (FROST for Schnorr/Ed25519, GG20/CGGMP for ECDSA), a single private key is NEVER assembled in one place—not even at creation! Instead, 3 independent devices run Distributed Key Generation (DKG) so each holds a secret share dᵢ. Any 2 devices jointly compute a standard 64-byte signature over the network without ever reconstructing d, making multi-party custody indistinguishable on-chain from a single-key signature.",
+        "Meanwhile, FIDO2 / WebAuthn Passkeys replace phishable passwords with domain-bound P-256 asymmetric keypairs inside your phone or YubiKey Secure Enclave. Because the browser cryptographically binds the origin (`https://yourbank.com`) into the signed challenge, a lookalike phishing site (`https://yourbannk.com`) can NEVER replay or trick your Passkey into signing!",
+      ],
+      callout: {
+        kind: "why",
+        title: "Why Passkeys Defeat Even Sophisticated Real-Time Phishing Proxies",
+        body: "Unlike SMS codes or 6-digit TOTP authenticator apps (which an attacker's reverse-proxy phishing page can steal and replay in real time), a WebAuthn Passkey signature mathematically covers the TLS origin domain verified by your browser—making cross-domain phishing cryptographically impossible.",
+      },
+    },
   ],
   entities: [
     { id: "keygen", name: "Bob's KeyGen HSM", role: "Keypair Mint", detail: "Generates private scalar d (or primes p,q) and derives public key Q = d·G inside tamper-proof hardware.", badge: "d → Q", tone: "accent" },
