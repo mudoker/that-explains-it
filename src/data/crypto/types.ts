@@ -37,6 +37,14 @@ export type CryptoVisualSlot =
   | "asymmetric-tls13"
   | "blockchain-l2"
   | "currency-lightning"
+  | "currency-custody-51"
+  | "currency-consensus-3d"
+  | "currency-defi-amm"
+  | "foundations-zkp"
+  | "symmetric-envelope"
+  | "asymmetric-pki"
+  | "blockchain-mev"
+  | "pqc-migration"
 
 export interface CryptoEntity {
   id: string
