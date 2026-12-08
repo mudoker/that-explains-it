@@ -121,10 +121,10 @@ export function MechanismCanvas({
   const effectiveHighlightId = hoverInfo?.partId ?? highlightedPartId
 
   // Latest props in refs for 60fps loop
-  const propsRef = React.useRef({ inputs, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
+  const propsRef = React.useRef({ inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
   React.useEffect(() => {
-    propsRef.current = { inputs, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange }
-  }, [inputs, isBroken, failureMode, isPaused, speedMultiplier, effectiveHighlightId, scrubAngle, onAngleChange])
+    propsRef.current = { inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange }
+  }, [inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, effectiveHighlightId, scrubAngle, onAngleChange])
 
   const syncScaleBar = React.useCallback(() => {
     const h = containerRef.current?.clientHeight || 720
@@ -231,7 +231,7 @@ export function MechanismCanvas({
       animId = requestAnimationFrame(animate)
       const dt = Math.min((now - lastTime) / 1000, 0.1)
       lastTime = now
-      const { inputs: inp, isBroken: broken, failureMode: fm, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
+      const { inputs: inp, viewMode: vm, isBroken: broken, failureMode: fm, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
 
       const inputFactor =
         (inp["throttle"] ? inp["throttle"] / 85 : 1) *
@@ -263,7 +263,7 @@ export function MechanismCanvas({
       camera.lookAt(cameraTargetRef.current)
 
       // Mechanical Rotors, Kinematics, Wind Waves, Highlights & Multi-Effect Failure VFX
-      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, failureMode: fm, highlightedPartId: hlId })
+      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, isExploded: vm === "exploded", failureMode: fm, highlightedPartId: hlId })
       renderer.render(scene, camera)
     }
 
