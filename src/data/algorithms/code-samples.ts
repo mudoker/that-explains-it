@@ -47,6 +47,29 @@ const lineGroups: Record<string, number[][]> = {
   "dsa-a-star": [[2,3,4,5],[6,7,9],[10,11,12,13],[10,11,12,13],[6,7,9],[10,11,12,13],[10,11,12,13],[10,11,12,13],[6,7,9],[10,11,12,13],[10,11,12,13],[7,8,16]],
 }
 
+// Empty lines separate the main phases of each algorithm without duplicating
+// whitespace in the examples or changing their step-line definitions.
+const blankLinesAfter: Record<string, number[]> = {
+  "dsa-binary-search": [3, 9],
+  "dsa-quick-sort": [2, 4, 10, 11],
+  "dsa-merge-sort": [2, 5, 7, 11, 13],
+  "dsa-bfs": [3, 6, 10],
+  "dsa-dijkstra": [4, 7, 12, 14],
+  "dsa-a-star": [5, 8, 13, 15],
+}
+
+function addReadableSpacing(lessonId: string, code: string) {
+  const gaps = new Set(blankLinesAfter[lessonId] ?? [])
+  return code.split("\n").flatMap((line, index) =>
+    gaps.has(index + 1) ? [line, ""] : [line]
+  ).join("\n")
+}
+
+function remapStepLines(lessonId: string, lines: number[]) {
+  const gaps = blankLinesAfter[lessonId] ?? []
+  return lines.map((line) => line + gaps.filter((gap) => gap < line).length)
+}
+
 const languageKeys: CodeLanguage[] = ["javascript", "java", "cpp"]
 
 export function getCodeSamples(lesson: AlgorithmLesson): CodeSample[] {
@@ -56,7 +79,7 @@ export function getCodeSamples(lesson: AlgorithmLesson): CodeSample[] {
   return languageKeys.map((language) => ({
     language,
     label: sample[language].label,
-    code: sample[language].code,
-    stepLines: lesson.trace.map((_, index) => groups[index] ?? []),
+    code: addReadableSpacing(lesson.id, sample[language].code),
+    stepLines: lesson.trace.map((_, index) => remapStepLines(lesson.id, groups[index] ?? [])),
   }))
 }
