@@ -139,7 +139,7 @@ export function AppSidebar({
             playMechanicalClick()
             onNavigate("dashboard")
           }}
-          className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex cursor-pointer items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-sidebar-accent/70 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:w-9 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
         >
           <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--iso-claude-orange)] text-[var(--ink-primary)] shadow-xs">
             <ChevronsUpDown className="size-5" />
