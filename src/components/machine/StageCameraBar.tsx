@@ -76,7 +76,7 @@ export function StageCameraBar({
             ? "border-[var(--ink-primary)] bg-[var(--iso-claude-orange)] text-[var(--ink-primary)]"
             : "border-[var(--ink-primary)]/40 bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:bg-[var(--tint-sand-orange)]"
         }`}
-        title="Toggle smooth 360° turntable rotation"
+        title="Toggle smooth 360° turntable spin (or press Middle Mouse Button)"
       >
         <RotateCw className={`size-3 ${autoRotate ? "animate-spin" : ""}`} />
         <span>360°</span>

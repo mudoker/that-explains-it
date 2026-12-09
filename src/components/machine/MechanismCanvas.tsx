@@ -1,6 +1,6 @@
 import * as React from "react"
 import * as THREE from "three"
-import type { FailureMode, MachineDefinition, ViewMode } from "@/types/machine"
+import type { AssemblyMode, FailureMode, MachineDefinition, ViewMode } from "@/types/machine"
 import { MODEL_REGISTRY } from "@/models"
 import { createEmptyMovingPartsState, type MovingPartsState } from "@/lib/three/types"
 import { computeLiveScaleBar, parseMeters } from "@/lib/three/scale-utils"
@@ -61,9 +61,72 @@ function getFitFrame(bounds: THREE.Box3, focusBounds: THREE.Box3, azimuth: numbe
   return { distance: Math.max(0.1, required * 1.3), target }
 }
 
+type XRayMaterialState = {
+  material: THREE.Material & { opacity?: number; depthWrite?: boolean; depthTest?: boolean; transparent?: boolean; side?: THREE.Side }
+  opacity?: number
+  depthWrite?: boolean
+  depthTest?: boolean
+  transparent?: boolean
+  side?: THREE.Side
+}
+
+type XRayMeshState = { mesh: THREE.Mesh; renderOrder: number }
+
+function collectXRayState(root: THREE.Object3D) {
+  const materials = new Map<THREE.Material, XRayMaterialState>()
+  const meshes: XRayMeshState[] = []
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    meshes.push({ mesh: object, renderOrder: object.renderOrder })
+    const list = Array.isArray(object.material) ? object.material : [object.material]
+    for (const material of list) {
+      if (materials.has(material)) continue
+      const renderable = material as XRayMaterialState["material"]
+      materials.set(material, {
+        material: renderable,
+        opacity: renderable.opacity,
+        transparent: renderable.transparent,
+        depthWrite: renderable.depthWrite,
+        depthTest: renderable.depthTest,
+        side: renderable.side,
+      })
+    }
+  })
+  return { materials: [...materials.values()], meshes }
+}
+
+function setXRay(state: ReturnType<typeof collectXRayState> | null, enabled: boolean) {
+  if (!state) return
+  for (const { material, opacity, transparent, depthWrite, depthTest, side } of state.materials) {
+    if (enabled) {
+      // Lower every surface's authored alpha, including glass, so stacked
+      // shells cannot build back into an opaque cover.
+      if (opacity !== undefined) material.opacity = opacity * 0.14
+      material.transparent = true
+      material.depthWrite = false
+      material.depthTest = false
+      material.side = THREE.DoubleSide
+      material.needsUpdate = true
+    } else {
+      if (opacity !== undefined) material.opacity = opacity
+      if (transparent !== undefined) material.transparent = transparent
+      if (depthWrite !== undefined) material.depthWrite = depthWrite
+      if (depthTest !== undefined) material.depthTest = depthTest
+      if (side !== undefined) material.side = side
+      material.needsUpdate = true
+    }
+  }
+  state.meshes.forEach(({ mesh, renderOrder }, index) => {
+    // A fixed model-space traversal order avoids camera-depth sorting, which
+    // changed alpha compositing as the user orbited around the model.
+    mesh.renderOrder = enabled ? index + 1 : renderOrder
+  })
+}
+
 export interface MechanismCanvasProps {
   machine: MachineDefinition
   viewMode: ViewMode
+  assemblyMode: AssemblyMode
   inputs: Record<string, number>
   isBroken: boolean
   failureMode?: FailureMode | null
@@ -79,6 +142,7 @@ export interface MechanismCanvasProps {
 export function MechanismCanvas({
   machine,
   viewMode,
+  assemblyMode,
   inputs,
   isBroken,
   failureMode = null,
@@ -94,6 +158,7 @@ export function MechanismCanvas({
   const sceneRef = React.useRef<THREE.Scene | null>(null)
   const cameraRef = React.useRef<THREE.PerspectiveCamera | null>(null)
   const partsRef = React.useRef<MovingPartsState>(createEmptyMovingPartsState())
+  const xrayStateRef = React.useRef<ReturnType<typeof collectXRayState> | null>(null)
   const raycasterRef = React.useRef(new THREE.Raycaster())
 
   const modelConfig = MODEL_REGISTRY[machine.id] ?? MODEL_REGISTRY["turbofan"]
@@ -112,7 +177,22 @@ export function MechanismCanvas({
   const autoRotateRef = React.useRef(false)
   const [autoRotate, setAutoRotate] = React.useState(false)
   const [activePreset, setActivePreset] = React.useState<CameraPresetId | null>("iso")
-  const dragRef = React.useRef({ active: false, moved: false, x: 0, y: 0 })
+  const [dragCursor, setDragCursor] = React.useState<"orbit" | "pan" | null>(null)
+  const dragRef = React.useRef<{
+    active: boolean
+    moved: boolean
+    button: number
+    mode: "orbit" | "pan"
+    x: number
+    y: number
+  }>({
+    active: false,
+    moved: false,
+    button: 0,
+    mode: "orbit",
+    x: 0,
+    y: 0,
+  })
   const [hoverInfo, setHoverInfo] = React.useState<HoverCalloutInfo | null>(null)
   const [scaleInfo, setScaleInfo] = React.useState(() =>
     computeLiveScaleBar(baseDist, 36, 720, metersPerSceneUnit, baseDist)
@@ -121,10 +201,10 @@ export function MechanismCanvas({
   const effectiveHighlightId = hoverInfo?.partId ?? highlightedPartId
 
   // Latest props in refs for 60fps loop
-  const propsRef = React.useRef({ inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
+  const propsRef = React.useRef({ inputs, viewMode, assemblyMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
   React.useEffect(() => {
-    propsRef.current = { inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange }
-  }, [inputs, viewMode, isBroken, failureMode, isPaused, speedMultiplier, effectiveHighlightId, scrubAngle, onAngleChange])
+    propsRef.current = { inputs, viewMode, assemblyMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange }
+  }, [inputs, viewMode, assemblyMode, isBroken, failureMode, isPaused, speedMultiplier, effectiveHighlightId, scrubAngle, onAngleChange])
 
   const syncScaleBar = React.useCallback(() => {
     const h = containerRef.current?.clientHeight || 720
@@ -177,6 +257,7 @@ export function MechanismCanvas({
     const firstModelChild = scene.children.length
     modelConfig.builder(scene, parts)
     const modelRoot = scene.children.slice(firstModelChild).find((child) => child instanceof THREE.Group)
+    xrayStateRef.current = modelRoot ? collectXRayState(modelRoot) : null
     modelBoundsRef.current = modelRoot ? new THREE.Box3().setFromObject(modelRoot) : null
     focusBoundsRef.current = null
     if (modelRoot) {
@@ -231,7 +312,7 @@ export function MechanismCanvas({
       animId = requestAnimationFrame(animate)
       const dt = Math.min((now - lastTime) / 1000, 0.1)
       lastTime = now
-      const { inputs: inp, viewMode: vm, isBroken: broken, failureMode: fm, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
+      const { inputs: inp, assemblyMode: am, isBroken: broken, failureMode: fm, isPaused: paused, speedMultiplier: mult, highlightedPartId: hlId, scrubAngle: scrub, onAngleChange: reportAngle } = propsRef.current
 
       const inputFactor =
         (inp["throttle"] ? inp["throttle"] / 85 : 1) *
@@ -263,7 +344,7 @@ export function MechanismCanvas({
       camera.lookAt(cameraTargetRef.current)
 
       // Mechanical Rotors, Kinematics, Wind Waves, Highlights & Multi-Effect Failure VFX
-      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, isExploded: vm === "exploded", failureMode: fm, highlightedPartId: hlId })
+      stepMechanismAnimation({ scene, parts, dt, now, elapsed, rotSpeed, crankAngle, inputFactor, isBroken: broken, isExploded: am === "exploded", failureMode: fm, highlightedPartId: hlId })
       renderer.render(scene, camera)
     }
 
@@ -282,6 +363,8 @@ export function MechanismCanvas({
       window.removeEventListener("resize", onResize)
       resizeObserver?.disconnect()
       cancelAnimationFrame(animId)
+      setXRay(xrayStateRef.current, false)
+      xrayStateRef.current = null
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement)
       renderer.dispose()
     }
@@ -291,19 +374,21 @@ export function MechanismCanvas({
   React.useEffect(() => {
     const parts = partsRef.current
     const hasCustomCutaway = parts.cutawayShells.length > 0
+    setXRay(xrayStateRef.current, viewMode === "xray")
     parts.cutawayShells.forEach((shell) => (shell.visible = viewMode !== "cutaway"))
-    parts.explodables.forEach(({ mesh, basePos, explodeDir }) => {
-      mesh.position.copy(basePos)
-      if (viewMode === "exploded") mesh.position.add(explodeDir)
-    })
     parts.materials.forEach((m) => {
       m.clippingPlanes = viewMode === "cutaway" && !hasCustomCutaway ? [parts.clippingPlane] : []
-      m.transparent = viewMode === "xray"
-      m.opacity = viewMode === "xray" ? 0.34 : 1.0
-      m.depthWrite = viewMode !== "xray"
       m.needsUpdate = true
     })
   }, [viewMode, machine.id])
+
+  // Assembly state composes independently with Solid, Section, or X-Ray.
+  React.useEffect(() => {
+    partsRef.current.explodables.forEach(({ mesh, basePos, explodeDir }) => {
+      mesh.position.copy(basePos)
+      if (assemblyMode === "exploded") mesh.position.add(explodeDir)
+    })
+  }, [assemblyMode, machine.id])
 
   // Direct 3D Raycast Hit Helper
   const raycastPartId = (clientX: number, clientY: number): string | null => {
@@ -321,6 +406,53 @@ export function MechanismCanvas({
     return null
   }
 
+  const handleMouseDown = (e: React.MouseEvent) => {
+    // Middle Click: Spin / Auto-Rotate Toggle & Orbit
+    if (e.button === 1) {
+      e.preventDefault()
+      handleToggleAutoRotate()
+      dragRef.current = {
+        active: true,
+        moved: false,
+        button: 1,
+        mode: "orbit",
+        x: e.clientX,
+        y: e.clientY,
+      }
+      setDragCursor("orbit")
+      return
+    }
+
+    // Right Click: Drag / Pan across screen plane
+    if (e.button === 2) {
+      e.preventDefault()
+      dragRef.current = {
+        active: true,
+        moved: false,
+        button: 2,
+        mode: "pan",
+        x: e.clientX,
+        y: e.clientY,
+      }
+      setDragCursor("pan")
+      return
+    }
+
+    // Left Click: Orbit when dragged, Select when clicked (Shift+Left Click also pans)
+    if (e.button === 0) {
+      const mode = e.shiftKey ? "pan" : "orbit"
+      dragRef.current = {
+        active: true,
+        moved: false,
+        button: 0,
+        mode,
+        x: e.clientX,
+        y: e.clientY,
+      }
+      setDragCursor(mode)
+    }
+  }
+
   const handleMouseMove = (e: React.MouseEvent) => {
     if (dragRef.current.active) {
       const dx = e.clientX - dragRef.current.x
@@ -328,9 +460,31 @@ export function MechanismCanvas({
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragRef.current.moved = true
       dragRef.current.x = e.clientX
       dragRef.current.y = e.clientY
-      camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45 + 360) % 360
-      camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
-      if (activePreset !== null) setActivePreset(null)
+
+      if (dragRef.current.mode === "pan") {
+        // Dragging / panning camera target across screen plane
+        const camera = cameraRef.current
+        const container = containerRef.current
+        if (camera && container) {
+          const dist = camAngleRef.current.dist
+          const fovRad = THREE.MathUtils.degToRad(camera.fov)
+          const targetHeight = 2 * Math.tan(fovRad / 2) * dist
+          const targetWidth = targetHeight * camera.aspect
+          const factorX = targetWidth / Math.max(1, container.clientWidth)
+          const factorY = targetHeight / Math.max(1, container.clientHeight)
+
+          const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0)
+          const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1)
+
+          cameraTargetRef.current.addScaledVector(right, -dx * factorX)
+          cameraTargetRef.current.addScaledVector(up, dy * factorY)
+        }
+      } else {
+        // Orbit / spin around camera target
+        camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45 + 360) % 360
+        camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
+        if (activePreset !== null) setActivePreset(null)
+      }
       return
     }
     const hitId = raycastPartId(e.clientX, e.clientY)
@@ -353,8 +507,10 @@ export function MechanismCanvas({
 
   const handleMouseUp = (e: React.MouseEvent) => {
     const wasClick = dragRef.current.active && !dragRef.current.moved
+    const btn = dragRef.current.button
     dragRef.current.active = false
-    if (wasClick && onSelectPart) {
+    setDragCursor(null)
+    if (wasClick && btn === 0 && onSelectPart) {
       const hitId = raycastPartId(e.clientX, e.clientY)
       if (hitId) onSelectPart(hitId === highlightedPartId ? null : hitId)
     }
@@ -393,19 +549,55 @@ export function MechanismCanvas({
     if (next) setActivePreset(null)
   }
 
+  const cursorClass =
+    dragCursor === "pan"
+      ? "cursor-move"
+      : dragCursor === "orbit"
+      ? "cursor-grabbing"
+      : hoverInfo
+      ? "cursor-pointer"
+      : "cursor-grab active:cursor-grabbing"
+
   return (
     <div
       ref={containerRef}
-      className={`relative size-full select-none iso-stage-bg overflow-hidden ${hoverInfo ? "cursor-pointer" : "cursor-grab active:cursor-grabbing"}`}
-      onMouseDown={(e) => (dragRef.current = { active: true, moved: false, x: e.clientX, y: e.clientY })}
+      className={`relative size-full select-none iso-stage-bg overflow-hidden ${cursorClass}`}
+      onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
-      onMouseLeave={() => { dragRef.current.active = false; setHoverInfo(null) }}
+      onContextMenu={(e) => e.preventDefault()}
+      onMouseLeave={() => {
+        dragRef.current.active = false
+        setDragCursor(null)
+        setHoverInfo(null)
+      }}
       onWheel={(e) => adjustZoom(Math.exp(e.deltaY * 0.0012))}
     >
       <PartCalloutOverlay info={hoverInfo} />
       <StageCameraBar autoRotate={autoRotate} activePreset={activePreset} onSelectPreset={handleSelectPreset} onToggleAutoRotate={handleToggleAutoRotate} />
-      <StageScaleBar scaleInfo={scaleInfo} onZoomIn={() => adjustZoom(1 / 1.25)} onZoomOut={() => adjustZoom(1.25)} onResetZoom={() => { camAngleRef.current.dist = fitDistanceRef.current; syncScaleBar() }} />
+      <StageScaleBar
+        scaleInfo={scaleInfo}
+        onZoomIn={() => adjustZoom(1 / 1.25)}
+        onZoomOut={() => adjustZoom(1.25)}
+        onResetZoom={() => {
+          camAngleRef.current.dist = fitDistanceRef.current
+          const bounds = modelBoundsRef.current
+          const container = containerRef.current
+          if (bounds && container) {
+            const fitFrame = getFitFrame(
+              bounds,
+              focusBoundsRef.current ?? bounds,
+              camAngleRef.current.az,
+              camAngleRef.current.el,
+              container.clientWidth,
+              container.clientHeight,
+              cameraRef.current?.fov ?? 36
+            )
+            cameraTargetRef.current.copy(fitFrame.target)
+          }
+          syncScaleBar()
+        }}
+      />
     </div>
   )
 }
