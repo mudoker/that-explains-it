@@ -87,6 +87,7 @@ export function buildRadialCrankcaseAndRods(
   masterRodGroup.position.set(0, 0.14, 0)
   crankGroup.add(masterRodGroup)
   parts.orbitingUprightZ.push(masterRodGroup)
+  parts.masterRodGroup = masterRodGroup
 
   const hubDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.12, 24), pal.terracotta)
   hubDisc.rotation.x = Math.PI / 2
@@ -94,22 +95,8 @@ export function buildRadialCrankcaseAndRods(
   masterRodGroup.add(hubDisc)
   tagPart(parts, "master-rod", hubDisc)
 
-  // H-Beam Master Rod Stem with Dual Flanges pointing along +Y (Cylinder #1)
-  const masterStem = new THREE.Group()
-  masterStem.position.set(0, 0.46, 0)
-  masterRodGroup.add(masterStem)
-
-  const stemWeb = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.72, 0.042), pal.terracotta)
-  attachInkOutline(stemWeb, 16)
-  masterStem.add(stemWeb)
-  for (const xFlange of [-0.046, 0.046]) {
-    const flange = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.72, 0.086), pal.terracotta)
-    flange.position.x = xFlange
-    masterStem.add(flange)
-  }
-  tagPart(parts, "master-rod", masterStem)
-
-  // 8 Knuckle Pins + Retaining Plates + H-Beam Articulated Slave Rods strictly in XY plane (z = 0)
+  // 8 articulated slave-rod pivots; their links are created after the piston
+  // endpoints exist, then kept connected to both joints during animation.
   for (let k = 1; k < 9; k++) {
     const ka = (k / 9) * Math.PI * 2 + Math.PI / 2
     const kp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.16, 10), pal.silver)
@@ -118,19 +105,7 @@ export function buildRadialCrankcaseAndRods(
     attachInkOutline(kp, 16)
     masterRodGroup.add(kp)
 
-    const slaveRod = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.64, 0.056), pal.skyBlue)
-    slaveRod.position.set(Math.cos(ka) * 0.48, Math.sin(ka) * 0.48, 0)
-    slaveRod.rotation.z = ka - Math.PI / 2
-    attachInkOutline(slaveRod, 14)
-    masterRodGroup.add(slaveRod)
-    tagPart(parts, "articulated-rods", slaveRod)
   }
-
-  parts.brokenTiltParts.push({
-    obj: masterStem,
-    baseRot: masterStem.rotation.clone(),
-    brokenRot: new THREE.Euler(0, 0, 0.42),
-  })
 
   // 3. PLANETARY 4-LOBE DUAL-TRACK CAM RING (Disjoint Front Plane z = +0.35)
   const camRingGroup = new THREE.Group()

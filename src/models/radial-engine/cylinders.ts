@@ -181,9 +181,55 @@ export function buildRadialCylinders(
     parts.pistons.push({
       mesh: pistonGroup,
       basePos: pistonGroup.position.clone(),
-      angleOffset: (c * Math.PI * 4) / 9,
+      angleOffset: (c * Math.PI * 2) / 9,
       cylIdx: c,
     })
+
+    // The gudgeon pin crosses the piston normal to its travel axis.
+    const wristPin = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.58, 12), pal.steel)
+    wristPin.rotation.x = Math.PI / 2
+    attachInkOutline(wristPin, 14)
+    pistonGroup.add(wristPin)
+
+    const masterRodGroup = parts.masterRodGroup
+    if (masterRodGroup) {
+      const directionAngle = Math.PI / 2 + angle
+      const pivot = c === 0
+        ? new THREE.Vector3(0, 0, 0)
+        : new THREE.Vector3(
+            Math.cos(directionAngle) * 0.21,
+            Math.sin(directionAngle) * 0.21,
+            0
+          )
+      const link = new THREE.Group()
+      masterRodGroup.add(link)
+
+      if (c === 0) {
+        const web = new THREE.Mesh(new THREE.BoxGeometry(0.085, 1, 0.042), pal.terracotta)
+        attachInkOutline(web, 16)
+        web.position.y = 0.5
+        link.add(web)
+        for (const xFlange of [-0.046, 0.046]) {
+          const flange = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1, 0.086), pal.terracotta)
+          flange.position.set(xFlange, 0.5, 0)
+          link.add(flange)
+        }
+        tagPart(parts, "master-rod", link)
+        parts.brokenTiltParts.push({
+          obj: link,
+          baseRot: link.rotation.clone(),
+          brokenRot: new THREE.Euler(0, 0, 0.42),
+        })
+      } else {
+        const web = new THREE.Mesh(new THREE.BoxGeometry(0.062, 1, 0.056), pal.skyBlue)
+        attachInkOutline(web, 14)
+        web.position.y = 0.5
+        link.add(web)
+        tagPart(parts, "articulated-rods", link)
+      }
+
+      parts.connectingRods.push({ mesh: link, piston: pistonGroup, pivot })
+    }
 
     tagPart(parts, "cylinders", cylGroup)
     engineGroup.add(cylGroup)
