@@ -5,27 +5,56 @@ import { attachInkOutline, tagPart } from "@/lib/three/materials"
 
 /**
  * Ultrasonic Diffuser Ceramic Teardrop Dome Shell (Complete in Solid, open in Section!)
- * + Internal Anti-Splash Baffle + Tapered Mist Chimney Nozzle Sub-Assembly
+ * + Molded Inner Reservoir Lid + Anti-Splash Baffle + Condensation-Return Mist Chimney
  */
 export function buildDiffuserMistChimney(
   root: THREE.Group,
   parts: MovingPartsState,
   pal: LigneClairePalette
 ) {
-  // 1. Internal Anti-Splash Guard & Tapered Mist Chimney Funnel
+  // 1. Molded Inner Reservoir Lid + Suspended Anti-Splash Baffle + Condensation Mist Chimney
   const chimneyGroup = new THREE.Group()
   chimneyGroup.position.y = 0.42
   root.add(chimneyGroup)
 
+  // Molded Inner Reservoir Lid Collar & Silicone Gasket seated flush onto Tank Rim (y = -0.30 local)
+  const lidGasket = new THREE.Mesh(new THREE.TorusGeometry(0.74, 0.026, 8, 28), pal.darkInk)
+  lidGasket.rotation.x = Math.PI / 2
+  lidGasket.position.y = -0.30
+  chimneyGroup.add(lidGasket)
+
+  const innerLid = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.76, 0.10, 28, 1, true), pal.whiteShell)
+  innerLid.position.y = -0.25
+  attachInkOutline(innerLid, 22)
+  chimneyGroup.add(innerLid)
+
+  // 3 Radial Support Struts suspending the Conical Anti-Splash Baffle directly over Piezo Fountain
+  for (let s = 0; s < 3; s++) {
+    const a = (s / 3) * Math.PI * 2
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.035, 0.03), pal.steel)
+    strut.position.set(Math.cos(a) * 0.44, -0.22, Math.sin(a) * 0.44)
+    strut.rotation.y = -a
+    chimneyGroup.add(strut)
+  }
+
   const splashGuard = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.22, 20, 1, true), pal.silver)
-  splashGuard.position.y = -0.26
+  splashGuard.position.y = -0.24
   attachInkOutline(splashGuard, 20)
   chimneyGroup.add(splashGuard)
 
+  // Tapered Mist Chimney Funnel + 3 Internal Condensation-Return Baffle Vanes
   const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.52, 0.88, 26, 1, true), pal.skyBlue)
   funnel.position.y = 0.22
   attachInkOutline(funnel, 22)
   chimneyGroup.add(funnel)
+
+  for (let v = 0; v < 3; v++) {
+    const a = (v / 3) * Math.PI * 2 + 0.4
+    const vane = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.54, 0.02), pal.silver)
+    vane.position.set(Math.cos(a) * 0.24, 0.22, Math.sin(a) * 0.24)
+    vane.rotation.y = -a
+    chimneyGroup.add(vane)
+  }
 
   const nozzleLip = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.028, 10, 24), pal.whiteShell)
   nozzleLip.rotation.x = Math.PI / 2
