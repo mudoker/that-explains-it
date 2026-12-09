@@ -42,16 +42,34 @@ export function stepMechanismAnimation({
   parts.camRingsZ.forEach((c) => (c.rotation.z = rotSpeed * 0.125))
 
   parts.pistons.forEach((p) => {
-    const ang = ((crankAngle + p.angleOffset) % (Math.PI * 4) + Math.PI * 4) % (Math.PI * 4)
-    p.mesh.position.y = p.basePos.y + Math.cos(ang) * 0.28
+    const pistonAngle = crankAngle + p.angleOffset
+    const firingAngle = ((crankAngle + (p.cylIdx * Math.PI * 4) / 9) % (Math.PI * 4) + Math.PI * 4) % (Math.PI * 4)
+    p.mesh.position.y = p.basePos.y + Math.cos(pistonAngle) * 0.14
     const head = parts.cylinderHeads[p.cylIdx]
     if (head) {
       const mat = head.material as THREE.MeshLambertMaterial
-      const firing = ang >= 0 && ang <= 1.35 && !isBroken
+      const firing = firingAngle <= 1.35 && !isBroken
       mat.emissive.setHex(firing ? 0xec8b53 : 0x000000)
-      mat.emissiveIntensity = firing ? Math.sin((ang / 1.35) * Math.PI) * 1.5 : 0
+      mat.emissiveIntensity = firing ? Math.sin((firingAngle / 1.35) * Math.PI) * 1.5 : 0
     }
   })
+
+  const masterRodGroup = parts.masterRodGroup
+  if (masterRodGroup && parts.connectingRods.length && !isExploded) {
+    masterRodGroup.updateWorldMatrix(true, true)
+    for (const rod of parts.connectingRods) {
+      const pistonWorld = rod.piston.getWorldPosition(new THREE.Vector3())
+      const pistonLocal = masterRodGroup.worldToLocal(pistonWorld)
+      const link = new THREE.Vector2(
+        pistonLocal.x - rod.pivot.x,
+        pistonLocal.y - rod.pivot.y
+      )
+
+      rod.mesh.position.copy(rod.pivot)
+      rod.mesh.rotation.z = Math.atan2(link.y, link.x) - Math.PI / 2
+      rod.mesh.scale.y = Math.max(0.01, link.length())
+    }
+  }
 
   parts.rockerArms.forEach((rk) => {
     const deg = ((((crankAngle + (rk.cylIdx * Math.PI * 4) / 9) * 180) / Math.PI) % 720 + 720) % 720
@@ -82,10 +100,11 @@ export function stepMechanismAnimation({
       ring.userData.baseScaleZ ?? (0.92 + 0.14 * Math.sin(now * 0.02))
     )
   })
-  updateFluidWindWaves(parts.windWaves, elapsed, inputFactor, !isBroken)
-  updateAcousticSoundWaves(parts.soundWaves, elapsed, inputFactor, !isBroken)
+  updateFluidWindWaves(parts.windWaves, elapsed, inputFactor, !isBroken && !isExploded)
+  updateAcousticSoundWaves(parts.soundWaves, elapsed, inputFactor, !isBroken && !isExploded)
   parts.droplets.forEach((d) => {
-    d.mesh.visible = !isBroken
+    d.mesh.visible = !isBroken && !isExploded
+    if (!d.mesh.visible) return
     d.mesh.position.y = d.basePos.y - ((elapsed * 0.65 + d.phase) % 1) * d.fallDist
   })
   parts.algoNodes.forEach((n) => {

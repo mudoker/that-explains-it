@@ -35,6 +35,8 @@ export interface MovingPartsState {
   rotorsX: THREE.Object3D[]
   contraRotorsZ: THREE.Object3D[]
   orbitingUprightZ: THREE.Object3D[]
+  masterRodGroup: THREE.Group | null
+  connectingRods: { mesh: THREE.Group; piston: THREE.Object3D; pivot: THREE.Vector3 }[]
   camRingsZ: THREE.Object3D[]
   pistons: { mesh: THREE.Object3D; angleOffset: number; basePos: THREE.Vector3; cylIdx: number }[]
   rockerArms: {
@@ -72,6 +74,8 @@ export function createEmptyMovingPartsState(): MovingPartsState {
     rotorsX: [],
     contraRotorsZ: [],
     orbitingUprightZ: [],
+    masterRodGroup: null,
+    connectingRods: [],
     camRingsZ: [],
     pistons: [],
     rockerArms: [],
