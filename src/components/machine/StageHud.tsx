@@ -1,11 +1,13 @@
 import { Play, Pause, Scissors, Layers, Eye, Box, AlertTriangle, RotateCcw, X } from "lucide-react"
-import type { MachineDefinition, ViewMode } from "@/types/machine"
+import type { AssemblyMode, MachineDefinition, ViewMode } from "@/types/machine"
 import { playMechanicalClick, playFailureWarning } from "@/lib/audio"
+import { StageCameraBar, type CameraPresetId } from "./StageCameraBar"
 
 interface StageHudProps {
   machine: MachineDefinition
   inputs: Record<string, number>
   viewMode: ViewMode
+  assemblyMode: AssemblyMode
   isPaused: boolean
   speedMultiplier: number
   activeFailureId: string | null
@@ -13,18 +15,24 @@ interface StageHudProps {
   cycleDegree: number
   highlightedPartId: string | null
   metricResult: { formatted: string; state: string; subText: string; isWarning?: boolean }
+  cameraPreset?: CameraPresetId | null
+  autoRotate?: boolean
   onViewModeChange: (m: ViewMode) => void
+  onAssemblyModeChange: (m: AssemblyMode) => void
   onTogglePause: () => void
   onSpeedChange: (s: number) => void
   onClearScrub: () => void
   onSelectFailure: (failureId: string | null) => void
   onClearHighlight: () => void
+  onSelectPreset?: (preset: CameraPresetId) => void
+  onToggleAutoRotate?: () => void
 }
 
 export function StageHud({
   machine,
   inputs,
   viewMode,
+  assemblyMode,
   isPaused,
   speedMultiplier,
   activeFailureId,
@@ -32,12 +40,17 @@ export function StageHud({
   cycleDegree,
   highlightedPartId,
   metricResult,
+  cameraPreset,
+  autoRotate,
   onViewModeChange,
+  onAssemblyModeChange,
   onTogglePause,
   onSpeedChange,
   onClearScrub,
   onSelectFailure,
   onClearHighlight,
+  onSelectPreset,
+  onToggleAutoRotate,
 }: StageHudProps) {
   const activePart = machine.parts.find((p) => p.id === highlightedPartId)
   const failureOptions = machine.failureModes?.length
@@ -94,28 +107,64 @@ export function StageHud({
             </div>
           </div>
 
-          <div className="flex items-center gap-1 pointer-events-auto rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
-            {[
-              { id: "solid" as ViewMode, label: "Solid", icon: Box },
-              { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
-              { id: "exploded" as ViewMode, label: "Exploded", icon: Layers },
-              { id: "xray" as ViewMode, label: "X-Ray", icon: Eye },
-            ].map((vm) => {
-              const Icon = vm.icon
-              return (
-                <button
-                  key={vm.id}
-                  onClick={() => {
-                    playMechanicalClick()
-                    onViewModeChange(vm.id)
-                  }}
-                  className={`btn-tactile px-2 py-0.5 text-xs ${viewMode === vm.id ? "btn-tactile-primary" : ""}`}
-                >
-                  <Icon className="size-3" />
-                  <span className="font-mono text-[11px]">{vm.label}</span>
-                </button>
-              )
-            })}
+          <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+            <div className="flex flex-wrap items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
+              <div role="group" aria-label="Model view" className="flex items-center gap-1">
+                {[
+                  { id: "solid" as ViewMode, label: "Solid", icon: Box },
+                  { id: "cutaway" as ViewMode, label: "Section", icon: Scissors },
+                  { id: "xray" as ViewMode, label: "X-Ray", icon: Eye },
+                ].map((mode) => {
+                  const Icon = mode.icon
+                  return (
+                    <button
+                      key={mode.id}
+                      aria-pressed={viewMode === mode.id}
+                      onClick={() => {
+                        playMechanicalClick()
+                        onViewModeChange(mode.id)
+                      }}
+                      className={`btn-tactile px-2 py-0.5 text-xs whitespace-nowrap ${viewMode === mode.id ? "btn-tactile-primary" : ""}`}
+                    >
+                      <Icon className="size-3" />
+                      <span className="font-mono text-[11px]">{mode.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <span aria-hidden="true" className="mx-1 h-5 w-px bg-[var(--border-medium)]" />
+              <div role="group" aria-label="Assembly state" className="flex items-center gap-1">
+                {[
+                  { id: "assembled" as AssemblyMode, label: "Assembled", icon: Box },
+                  { id: "exploded" as AssemblyMode, label: "Exploded", icon: Layers },
+                ].map((mode) => {
+                  const Icon = mode.icon
+                  return (
+                    <button
+                      key={mode.id}
+                      aria-pressed={assemblyMode === mode.id}
+                      onClick={() => {
+                        playMechanicalClick()
+                        onAssemblyModeChange(mode.id)
+                      }}
+                      className={`btn-tactile px-2 py-0.5 text-xs whitespace-nowrap ${assemblyMode === mode.id ? "btn-tactile-primary" : ""}`}
+                    >
+                      <Icon className="size-3" />
+                      <span className="font-mono text-[11px]">{mode.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {onSelectPreset && onToggleAutoRotate && (
+              <StageCameraBar
+                autoRotate={!!autoRotate}
+                activePreset={cameraPreset ?? null}
+                onSelectPreset={onSelectPreset}
+                onToggleAutoRotate={onToggleAutoRotate}
+              />
+            )}
           </div>
         </div>
 

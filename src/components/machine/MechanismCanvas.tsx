@@ -6,7 +6,7 @@ import { createEmptyMovingPartsState, type MovingPartsState } from "@/lib/three/
 import { computeLiveScaleBar, parseMeters } from "@/lib/three/scale-utils"
 import { stepMechanismAnimation } from "@/lib/three/animator"
 import { StageScaleBar } from "./StageScaleBar"
-import { StageCameraBar, getPresetAngles, type CameraPresetId } from "./StageCameraBar"
+import { getPresetAngles, type CameraPresetId } from "./StageCameraBar"
 import { PartCalloutOverlay, type HoverCalloutInfo } from "./PartCalloutOverlay"
 
 function getFitFrame(bounds: THREE.Box3, focusBounds: THREE.Box3, azimuth: number, elevation: number, width: number, height: number, fovDegrees: number) {
@@ -135,6 +135,10 @@ export interface MechanismCanvasProps {
   speedMultiplier: number
   highlightedPartId?: string | null
   scrubAngle?: number | null
+  cameraPreset?: CameraPresetId | null
+  autoRotate?: boolean
+  onCameraPresetChange?: (preset: CameraPresetId | null) => void
+  onToggleAutoRotate?: () => void
   onAngleChange?: (angleDegrees: number) => void
   onSelectPart?: (partId: string | null) => void
 }
@@ -150,6 +154,10 @@ export function MechanismCanvas({
   speedMultiplier,
   highlightedPartId = null,
   scrubAngle = null,
+  cameraPreset = "iso",
+  autoRotate = false,
+  onCameraPresetChange,
+  onToggleAutoRotate,
   onAngleChange,
   onSelectPart,
 }: MechanismCanvasProps) {
@@ -174,9 +182,11 @@ export function MechanismCanvas({
   }, [machine, modelConfig.sceneSpanUnits])
 
   const camAngleRef = React.useRef({ ...modelConfig.camera })
-  const autoRotateRef = React.useRef(false)
-  const [autoRotate, setAutoRotate] = React.useState(false)
-  const [activePreset, setActivePreset] = React.useState<CameraPresetId | null>("iso")
+  const autoRotateRef = React.useRef(autoRotate)
+  React.useEffect(() => {
+    autoRotateRef.current = autoRotate
+  }, [autoRotate])
+
   const [dragCursor, setDragCursor] = React.useState<"orbit" | "pan" | null>(null)
   const dragRef = React.useRef<{
     active: boolean
@@ -410,7 +420,7 @@ export function MechanismCanvas({
     // Middle Click: Spin / Auto-Rotate Toggle & Orbit
     if (e.button === 1) {
       e.preventDefault()
-      handleToggleAutoRotate()
+      if (onToggleAutoRotate) onToggleAutoRotate()
       dragRef.current = {
         active: true,
         moved: false,
@@ -483,7 +493,7 @@ export function MechanismCanvas({
         // Orbit / spin around camera target
         camAngleRef.current.az = (camAngleRef.current.az + dx * 0.45 + 360) % 360
         camAngleRef.current.el = Math.max(-82, Math.min(82, camAngleRef.current.el - dy * 0.45))
-        if (activePreset !== null) setActivePreset(null)
+        if (onCameraPresetChange) onCameraPresetChange(null)
       }
       return
     }
@@ -522,14 +532,23 @@ export function MechanismCanvas({
     syncScaleBar()
   }
 
-  const handleSelectPreset = (preset: CameraPresetId) => {
-    const next = getPresetAngles(preset, modelConfig.camera)
+  React.useEffect(() => {
+    if (!cameraPreset) return
+    const next = getPresetAngles(cameraPreset, modelConfig.camera)
     camAngleRef.current.az = next.az
     camAngleRef.current.el = next.el
     const bounds = modelBoundsRef.current
     const container = containerRef.current
     if (bounds && container) {
-      const fitFrame = getFitFrame(bounds, focusBoundsRef.current ?? bounds, next.az, next.el, container.clientWidth, container.clientHeight, cameraRef.current?.fov ?? 36)
+      const fitFrame = getFitFrame(
+        bounds,
+        focusBoundsRef.current ?? bounds,
+        next.az,
+        next.el,
+        container.clientWidth,
+        container.clientHeight,
+        cameraRef.current?.fov ?? 36
+      )
       const fitDistance = fitFrame.distance
       fitDistanceRef.current = fitDistance
       maxDistanceRef.current = fitDistance * 8
@@ -537,17 +556,7 @@ export function MechanismCanvas({
       cameraTargetRef.current.copy(fitFrame.target)
       syncScaleBar()
     }
-    autoRotateRef.current = false
-    setAutoRotate(false)
-    setActivePreset(preset)
-  }
-
-  const handleToggleAutoRotate = () => {
-    const next = !autoRotateRef.current
-    autoRotateRef.current = next
-    setAutoRotate(next)
-    if (next) setActivePreset(null)
-  }
+  }, [cameraPreset, modelConfig.camera, syncScaleBar])
 
   const cursorClass =
     dragCursor === "pan"
@@ -574,7 +583,6 @@ export function MechanismCanvas({
       onWheel={(e) => adjustZoom(Math.exp(e.deltaY * 0.0012))}
     >
       <PartCalloutOverlay info={hoverInfo} />
-      <StageCameraBar autoRotate={autoRotate} activePreset={activePreset} onSelectPreset={handleSelectPreset} onToggleAutoRotate={handleToggleAutoRotate} />
       <StageScaleBar
         scaleInfo={scaleInfo}
         onZoomIn={() => adjustZoom(1 / 1.25)}

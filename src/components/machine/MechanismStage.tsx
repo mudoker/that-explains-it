@@ -1,9 +1,10 @@
 import * as React from "react"
 import { BookOpen, Layers, HelpCircle, SlidersHorizontal, Wrench } from "lucide-react"
-import type { MachineDefinition, ViewMode } from "@/types/machine"
+import type { AssemblyMode, MachineDefinition, ViewMode } from "@/types/machine"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { MechanismCanvas } from "./MechanismCanvas"
 import { StageHud } from "./StageHud"
+import type { CameraPresetId } from "./StageCameraBar"
 import { TextbookManual } from "./TextbookManual"
 import { TextbookTabs } from "./TextbookTabs"
 import { getMachineQuiz } from "./quizzes"
@@ -18,10 +19,14 @@ export interface MechanismStageProps {
 
 export function MechanismStage({ machine }: MechanismStageProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("solid")
+  const [assemblyMode, setAssemblyMode] = React.useState<AssemblyMode>("assembled")
   const [isPaused, setIsPaused] = React.useState(false)
   const [speedMultiplier, setSpeedMultiplier] = React.useState(1.0)
   const [activeFailureId, setActiveFailureId] = React.useState<string | null>(null)
   const [activeTab, setActiveTab] = React.useState<"folio" | "plates" | "quiz" | "sandbox" | "specs">("folio")
+
+  const [cameraPreset, setCameraPreset] = React.useState<CameraPresetId | null>("iso")
+  const [autoRotate, setAutoRotate] = React.useState(false)
 
   const defaultInputs = React.useMemo(() => {
     const map: Record<string, number> = {}
@@ -134,6 +139,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
             machine={machine}
             inputs={inputs}
             viewMode={viewMode}
+            assemblyMode={assemblyMode}
             isPaused={isPaused}
             speedMultiplier={speedMultiplier}
             activeFailureId={activeFailureId}
@@ -141,7 +147,10 @@ export function MechanismStage({ machine }: MechanismStageProps) {
             cycleDegree={cycleDegree}
             highlightedPartId={highlightedPartId}
             metricResult={metricResult}
+            cameraPreset={cameraPreset}
+            autoRotate={autoRotate}
             onViewModeChange={setViewMode}
+            onAssemblyModeChange={setAssemblyMode}
             onTogglePause={() => {
               setIsPaused((p) => !p)
               if (scrubAngle !== null) setScrubAngle(null)
@@ -150,12 +159,24 @@ export function MechanismStage({ machine }: MechanismStageProps) {
             onClearScrub={() => setScrubAngle(null)}
             onSelectFailure={handleSelectFailure}
             onClearHighlight={() => setHighlightedPartId(null)}
+            onSelectPreset={(p) => {
+              setCameraPreset(p)
+              setAutoRotate(false)
+            }}
+            onToggleAutoRotate={() => {
+              setAutoRotate((r) => {
+                const next = !r
+                if (next) setCameraPreset(null)
+                return next
+              })
+            }}
           />
 
           <div className="relative flex-1">
             <MechanismCanvas
               machine={machine}
               viewMode={viewMode}
+              assemblyMode={assemblyMode}
               inputs={inputs}
               isBroken={isBroken}
               failureMode={activeFailure}
@@ -163,6 +184,16 @@ export function MechanismStage({ machine }: MechanismStageProps) {
               speedMultiplier={speedMultiplier}
               highlightedPartId={highlightedPartId}
               scrubAngle={scrubAngle}
+              cameraPreset={cameraPreset}
+              autoRotate={autoRotate}
+              onCameraPresetChange={setCameraPreset}
+              onToggleAutoRotate={() => {
+                setAutoRotate((r) => {
+                  const next = !r
+                  if (next) setCameraPreset(null)
+                  return next
+                })
+              }}
               onAngleChange={setLiveCrankAngle}
               onSelectPart={(id) => {
                 playMechanicalClick()
