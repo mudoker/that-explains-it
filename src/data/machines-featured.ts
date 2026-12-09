@@ -5,7 +5,7 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     id: "pocket-lighter",
     name: "Windproof Flint & Butane Pocket Lighter",
     shortName: "Pocket Lighter",
-    category: "Consumer Tech",
+    category: "Everyday Mechanics",
     tagline: "Pressurized liquid butane tank -> Brass jet valve -> 16-tooth flint striker -> Perforated windguard flame.",
     description:
       "A pocket-sized combustion device storing liquid butane at ~2.2 bar. Pressing the thumb lever lifts a precision brass jet valve so liquid flashes into flammable vapor, while spinning the knurled steel striker wheel shaves 1,600°C pyrophoric sparks off a spring-loaded ferrocerium flint rod to ignite a steady flame.",
@@ -103,7 +103,7 @@ export const FEATURED_MACHINES: MachineDefinition[] = [
     id: "desktop-monitor",
     name: "4K IPS / LED Desktop Monitor",
     shortName: "4K Desktop Monitor",
-    category: "Consumer Tech",
+    category: "Consumer Electronics",
     tagline: "24-LED backlight -> LGP diffuser -> TFT liquid crystal -> 36 RGB sub-pixels -> T-CON 4K scaler.",
     description:
       "A 27-inch 4K UHD precision display built from 6 laminated optical layers. White light from 24 edge-lit LEDs spreads uniformly through a PMMA light guide plate, passes through voltage-twisted liquid crystals controlled by a 4K T-CON scaler PCB, and filters through 24.8 million RGB sub-pixels to paint razor-sharp images.",

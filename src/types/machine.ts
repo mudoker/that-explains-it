@@ -1,7 +1,10 @@
 export type MachineCategory =
   | "Aerospace"
   | "HVAC / Thermal"
-  | "Consumer Tech"
+  | "Home Appliances"
+  | "Consumer Electronics"
+  | "Audio"
+  | "Everyday Mechanics"
   | "Algorithms"
   | "Horology"
   | "Biomedical"
@@ -21,7 +24,8 @@ export type ExplainerDomain =
   | "dsa"
   | "cloud"
 
-export type ViewMode = "solid" | "cutaway" | "exploded" | "xray"
+export type ViewMode = "solid" | "cutaway" | "xray"
+export type AssemblyMode = "assembled" | "exploded"
 
 export interface MachineEquation {
   name: string

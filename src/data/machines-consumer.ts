@@ -5,7 +5,7 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
     id: "bladeless-fan",
     name: "Bladeless Air Multiplier Fan",
     shortName: "Bladeless Fan",
-    category: "Consumer Tech",
+    category: "Home Appliances",
     tagline: "Hidden mixed-flow turbo impeller + 1.3 mm Coandă airfoil slit multiplying room airflow 15×.",
     description:
       "A wingless tower fan that conceals a high-speed 9-blade mixed-flow impeller inside its acoustic base. Pressurized air shoots through a 1.3 mm annular slit hugging a 16° airfoil ramp (Coandă effect), creating a low-pressure core that entrains 15× surrounding room air with zero choppy blade buffeting.",
@@ -121,7 +121,7 @@ export const CONSUMER_MACHINES: MachineDefinition[] = [
     id: "bluetooth-speaker",
     name: "Portable Bluetooth Acoustic Speaker",
     shortName: "Bluetooth Speaker",
-    category: "Consumer Tech",
+    category: "Audio",
     tagline: "Bluetooth 5.3 DSP + Class-D amp driving dual neodymium voice coils & twin passive bass radiators.",
     description:
       "A sealed acoustic cylinder converting wireless 2.4 GHz digital packets into rich stereo sound. A Class-D amplifier powered by dual 18650 Li-ion cells drives copper voice coils inside neodymium magnetic gaps, while trapped cabinet pressure pumps two weighted side passive radiators for deep low-frequency bass.",

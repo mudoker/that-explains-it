@@ -5,7 +5,7 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     id: "air-purifier",
     name: "3-Stage HEPA Air Purifier",
     shortName: "Air Purifier",
-    category: "Consumer Tech",
+    category: "Home Appliances",
     tagline: "360° intake -> Pre-filter -> Pleated H13 HEPA -> Activated carbon core -> Laser PM2.5 feedback.",
     description:
       "A cylindrical room purifier that pulls dusty indoor air through a 360° pleated H13 HEPA cartridge capturing 99.97% of 0.3 µm particles, adsorbs VOC odors inside an activated carbon honeycomb core, and monitors air quality live with a laser PM2.5 optical scattering sensor.",
@@ -103,7 +103,7 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     id: "ultrasonic-diffuser",
     name: "Ultrasonic Humidifier & Oil Diffuser",
     shortName: "Oil Diffuser",
-    category: "Consumer Tech",
+    category: "Home Appliances",
     tagline: "1.7 MHz piezoelectric ceramic transducer atomizing water & essential oils into cool micro-mist.",
     description:
       "A heat-free ultrasonic diffuser whose ceramic piezo disc vibrates 1.7 million times per second beneath a water-and-oil reservoir. Capillary standing waves shear off 3–5 µm micro-droplets that a quiet internal blower lifts smoothly up the mist chimney into the room.",
@@ -200,7 +200,7 @@ export const SMART_HOME_MACHINES: MachineDefinition[] = [
     id: "magsafe-charger",
     name: "MagSafe Qi2 Wireless Charging Stand",
     shortName: "MagSafe Charger",
-    category: "Consumer Tech",
+    category: "Consumer Electronics",
     tagline: "18 neodymium alignment magnets + 360 kHz Qi2 copper Tx/Rx coils transferring 15 W across air.",
     description:
       "A magnetic inductive power stand that snaps a smartphone's receiver coil dead-center over its flat copper transmitter coil. High-frequency alternating current (360 kHz) generates an oscillating magnetic field that induces charging current inside the phone without any metal plug.",

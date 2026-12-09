@@ -29,11 +29,32 @@ const DOMAIN_PRESETS: DomainPreset[] = [
     categories: ["Aerospace"],
   },
   {
-    id: "mechanical",
-    label: "Mechanical",
+    id: "automotive",
+    label: "Automotive",
+    color: "#ef4444",
+    accentClass: "text-red-500",
+    categories: ["Automotive"],
+  },
+  {
+    id: "home-hvac",
+    label: "Home & HVAC",
     color: "#0ea5e9",
     accentClass: "text-sky-500",
-    categories: ["Horology", "Robotics", "Hydraulics", "Automotive"],
+    categories: ["HVAC / Thermal", "Home Appliances"],
+  },
+  {
+    id: "electronics-audio",
+    label: "Electronics & Audio",
+    color: "#6366f1",
+    accentClass: "text-indigo-500",
+    categories: ["Consumer Electronics", "Audio"],
+  },
+  {
+    id: "everyday-mechanics",
+    label: "Everyday Mechanics",
+    color: "#f97316",
+    accentClass: "text-orange-500",
+    categories: ["Everyday Mechanics", "Horology", "Robotics", "Hydraulics"],
   },
   {
     id: "biomedical",
@@ -44,10 +65,10 @@ const DOMAIN_PRESETS: DomainPreset[] = [
   },
   {
     id: "ai-systems",
-    label: "AI & Systems",
+    label: "Networking & Systems",
     color: "#8b5cf6",
     accentClass: "text-violet-500",
-    categories: ["Deep Learning", "Distributed Systems", "Networking"],
+    categories: ["Networking", "Distributed Systems", "Deep Learning"],
   },
   {
     id: "dsa",
