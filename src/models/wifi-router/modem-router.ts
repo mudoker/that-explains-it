@@ -290,8 +290,9 @@ export function buildModemAndWifiRouter(
   attachInkOutline(scLatch, 16)
   scConnector.add(scLatch)
 
-  const scBoot = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 10), pal.sage)
-  scBoot.rotation.x = Math.PI / 2
+  // Tapered strain relief widens into the plug and narrows toward the cable.
+  const scBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.035, 0.12, 10), pal.sage)
+  scBoot.rotation.x = -Math.PI / 2
   scBoot.position.set(0, 0, -0.11)
   attachInkOutline(scBoot, 18)
   scConnector.add(scBoot)
@@ -299,10 +300,12 @@ export function buildModemAndWifiRouter(
   // Realistic Yellow Single-Mode Fiber Cable (entering from wall/back)
   const incomingFiber = buildCurvedConduit({
     points: [
-      new THREE.Vector3(-1.78, -0.60, -0.92),
-      new THREE.Vector3(-1.78, -0.58, -0.74),
-      new THREE.Vector3(-1.78, -0.46, -0.58),
-      new THREE.Vector3(-1.78, -0.32, -0.56),
+      new THREE.Vector3(-1.78, -0.78, -0.92),
+      new THREE.Vector3(-1.78, -0.76, -0.78),
+      new THREE.Vector3(-1.78, -0.68, -0.72),
+      new THREE.Vector3(-1.78, -0.60, -0.64),
+      // The cable enters the narrow end of the SC/APC strain relief.
+      new THREE.Vector3(-1.78, -0.60, -0.57),
     ],
     radius: 0.015,
     material: pal.amber,
@@ -324,12 +327,13 @@ export function buildModemAndWifiRouter(
   root.add(ethCableGroup)
 
   const ethPoints = [
-    new THREE.Vector3(-1.78, -0.42, -0.38),   // Out from Modem RJ45
-    new THREE.Vector3(-1.58, -0.54, -0.22),
-    new THREE.Vector3(-1.24, -0.62, -0.04),
-    new THREE.Vector3(-0.84, -0.64, -0.18),
-    new THREE.Vector3(-0.52, -0.56, -0.32),
-    new THREE.Vector3(-0.28, -0.52, -0.38),   // In to Router WAN Port
+    new THREE.Vector3(-1.78, -0.42, -0.46),   // Seated flush in modem rear RJ45 aperture
+    new THREE.Vector3(-1.78, -0.44, -0.68),   // Exits straight out rear (-Z), clearing modem wall
+    new THREE.Vector3(-1.52, -0.58, -0.82),   // Sweeps cleanly behind modem & router
+    new THREE.Vector3(-1.12, -0.64, -0.84),   // Rests neatly on desk behind units
+    new THREE.Vector3(-0.74, -0.61, -0.78),   // Curves cleanly toward router WAN port
+    new THREE.Vector3(-0.63, -0.595, -0.68),  // Approaches straight from rear (-Z)
+    new THREE.Vector3(-0.63, -0.595, -0.58),  // Seated flush in router rear WAN RJ45 port
   ]
 
   const ethConduit = buildCurvedConduit({
@@ -341,12 +345,12 @@ export function buildModemAndWifiRouter(
 
   // Snagless Molded RJ45 Strain-Relief Connector Boots on both ends
   const startBoot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.12), pal.skyBlue)
-  startBoot.position.copy(ethPoints[0])
+  startBoot.position.set(-1.78, -0.42, -0.48)
   attachInkOutline(startBoot, 18)
   ethCableGroup.add(startBoot)
 
   const endBoot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 0.12), pal.skyBlue)
-  endBoot.position.copy(ethPoints[ethPoints.length - 1])
+  endBoot.position.set(-0.63, -0.595, -0.58)
   attachInkOutline(endBoot, 18)
   ethCableGroup.add(endBoot)
 
@@ -427,13 +431,14 @@ export function buildModemAndWifiRouter(
   }
 
   // U.FL Miniature Coaxial RF Pigtail Cables routing to Antenna Bases
-  const pigtailTargets = [-0.62, -0.22, 0.22, 0.62]
-  pigtailTargets.forEach((tx, idx) => {
+  const antennaXs = [-0.52, -0.18, 0.18, 0.52]
+  const pigtailStarts = [-0.38, -0.13, 0.13, 0.38]
+  antennaXs.forEach((tx, idx) => {
     const pigtail = buildCurvedConduit({
       points: [
-        new THREE.Vector3(rfCoords[Math.min(2, idx)], 0.10, 0.22),
-        new THREE.Vector3(tx * 0.75, 0.13, 0.05),
-        new THREE.Vector3(tx, 0.16, -0.42),
+        new THREE.Vector3(pigtailStarts[idx], 0.10, 0.22),
+        new THREE.Vector3((pigtailStarts[idx] + tx) / 2, 0.15, -0.06),
+        new THREE.Vector3(tx, 0.19, -0.49),
       ],
       radius: 0.007,
       material: pal.copper,
@@ -441,33 +446,67 @@ export function buildModemAndWifiRouter(
     routerGroup.add(pigtail)
   })
 
-  // Rear 5-Port Gigabit Ethernet Switch Block (1× Blue 2.5G WAN + 4× Yellow 1G LAN)
-  const wanPort = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.14), pal.skyBlue)
-  wanPort.position.set(-0.28, 0.04, -0.44)
-  attachInkOutline(wanPort, 18)
-  routerGroup.add(wanPort)
+  // Rear five-port switch: recessed sockets sit flush in the rear chassis face.
+  const rearPortXs = [-0.48, -0.24, 0, 0.24, 0.48]
+  rearPortXs.forEach((x, index) => {
+    const housing = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.15, 0.075), pal.slate)
+    housing.position.set(x, -0.075, -0.49)
+    attachInkOutline(housing, 16)
+    routerGroup.add(housing)
 
-  for (let lan = 0; lan < 4; lan++) {
-    const lanPort = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.14), pal.amber)
-    lanPort.position.set(-0.08 + lan * 0.16, 0.04, -0.44)
-    attachInkOutline(lanPort, 18)
-    routerGroup.add(lanPort)
-  }
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.125, 0.088, 0.012), pal.darkInk)
+    mouth.position.set(x, -0.075, -0.533)
+    routerGroup.add(mouth)
+
+    const colorKey = new THREE.Mesh(new THREE.BoxGeometry(0.064, 0.012, 0.006), index === 0 ? pal.skyBlue : pal.amber)
+    colorKey.position.set(x, -0.116, -0.542)
+    routerGroup.add(colorKey)
+
+    for (let contact = 0; contact < 5; contact++) {
+      const pin = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.004, 0.004), pal.silver)
+      pin.position.set(x - 0.028 + contact * 0.014, -0.048, -0.541)
+      routerGroup.add(pin)
+    }
+
+    const label = new THREE.Mesh(new THREE.BoxGeometry(index === 0 ? 0.11 : 0.07, 0.012, 0.006), index === 0 ? pal.skyBlue : pal.amber)
+    label.position.set(x, 0.018, -0.535)
+    routerGroup.add(label)
+  })
 
   tagPart(parts, "router-soc", pcb)
   tagPart(parts, "router-soc", socBase)
 
-  // 3C. Removable Slotted Top Router Enclosure Shell (opens in Cutaway!)
+  // 3C. Flush Clamshell Top Router Enclosure Shell (100% sealed down to y = 0.00 in Solid; opens in Section!)
   const topLid = new THREE.Group()
-  const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.14, 0.98), pal.whiteShell)
-  lidMesh.position.y = 0.16
-  attachInkOutline(lidMesh, 18)
-  topLid.add(lidMesh)
+
+  // Top roof plate sitting above heatsink (y = 0.215)
+  const lidRoof = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.04, 0.98), pal.whiteShell)
+  lidRoof.position.y = 0.215
+  attachInkOutline(lidRoof, 18)
+  topLid.add(lidRoof)
+
+  // 4 Flush Perimeter Side Skirts extending down to y = 0.00 to seal seamlessly onto routerBase!
+  const frontSkirt = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.20, 0.03), pal.whiteShell)
+  frontSkirt.position.set(0, 0.10, 0.475)
+  attachInkOutline(frontSkirt, 18)
+  topLid.add(frontSkirt)
+
+  const rearSkirt = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.20, 0.03), pal.whiteShell)
+  rearSkirt.position.set(0, 0.10, -0.475)
+  attachInkOutline(rearSkirt, 18)
+  topLid.add(rearSkirt)
+
+  for (const side of [-1, 1]) {
+    const sideSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.20, 0.92), pal.whiteShell)
+    sideSkirt.position.set(side * 0.635, 0.10, 0)
+    attachInkOutline(sideSkirt, 18)
+    topLid.add(sideSkirt)
+  }
 
   // Aerodynamic Chevron Heat Ventilation Louvers along Center Ridge
   for (let v = -4; v <= 4; v++) {
     const vent = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.018, 0.038), pal.slate)
-    vent.position.set(0, 0.235, v * 0.088)
+    vent.position.set(0, 0.24, v * 0.088)
     topLid.add(vent)
   }
 
@@ -480,20 +519,21 @@ export function buildModemAndWifiRouter(
     explodeDir: new THREE.Vector3(0, 0.92, 0),
   })
 
-  // 3D. 4 High-Gain Dual-Band Dipole Antennas with Articulating Knuckle Hinges
+  // 3D. 4 High-Gain Dual-Band Dipole Antennas Mounted Flush on Rear Bracket Bar
   const antennaGroup = new THREE.Group()
   routerGroup.add(antennaGroup)
 
-  const antConfigs: [number, number, number][] = [
-    [-0.62, -0.44, 0.16],
-    [-0.22, -0.48, 0.06],
-    [0.22, -0.48, -0.06],
-    [0.62, -0.44, -0.16],
-  ]
+  const antBracketBar = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.06, 0.08), pal.slate)
+  antBracketBar.position.set(0, 0.19, -0.50)
+  attachInkOutline(antBracketBar, 18)
+  antennaGroup.add(antBracketBar)
+
+  const antConfigs: [number, number, number][] = antennaXs.map((x) => [x, -0.51, x < 0 ? 0.045 : -0.045])
 
   for (const [ax, az, tiltZ] of antConfigs) {
     const singleAntenna = new THREE.Group()
-    singleAntenna.position.set(ax, 0.06, az)
+    // Seated flush on top of the rear antenna bracket bar!
+    singleAntenna.position.set(ax, 0.25, az)
     antennaGroup.add(singleAntenna)
 
     // Knurled Gold-Plated RP-SMA Base Collar
