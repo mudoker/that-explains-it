@@ -31,7 +31,7 @@ print_usage() {
   echo ""
   echo "Options:"
   echo "  --all       Install suite for all supported platforms (agy, Claude, Cursor)"
-  echo "  --agy       Install skills into Antigravity (~/.gemini/skills & ~/.gemini/antigravity-cli/skills)"
+  echo "  --agy       Install skills into Antigravity (~/.gemini/config/skills, ~/.agents/skills, ~/.gemini/skills & ~/.gemini/antigravity-cli/skills)"
   echo "  --claude    Install skills into Claude Code (~/.claude/skills)"
   echo "  --cursor    Install rules into Cursor (~/.cursor/rules & local .cursor/rules)"
   echo "  --verify    Check status of installed skills across platforms"
@@ -39,39 +39,61 @@ print_usage() {
   echo ""
 }
 
-SKILLS=("explains-this" "isometric-ligne-claire-ui" "system-design" "data-structures-algorithms" "protocols-networks" "cloud-infrastructure" "ai-deep-learning")
+SKILLS=("explains-this" "machine" "isometric-ligne-claire-ui" "system-design" "data-structures-algorithms" "protocols-networks" "cloud-infrastructure" "ai-deep-learning")
 
 # 1. Install for Antigravity (agy)
 install_agy() {
   log_info "Installing skills for Antigravity (agy)..."
   local GEMINI_SKILLS_DIR="${HOME}/.gemini/skills"
   local AGY_CLI_SKILLS_DIR="${HOME}/.gemini/antigravity-cli/skills"
+  local AGENTS_SKILLS_DIR="${HOME}/.agents/skills"
+  local GEMINI_CONFIG_SKILLS_DIR="${HOME}/.gemini/config/skills"
 
-  mkdir -p "${GEMINI_SKILLS_DIR}" "${AGY_CLI_SKILLS_DIR}"
+  mkdir -p "${GEMINI_SKILLS_DIR}" "${AGY_CLI_SKILLS_DIR}" "${AGENTS_SKILLS_DIR}" "${GEMINI_CONFIG_SKILLS_DIR}"
 
   for skill in "${SKILLS[@]}"; do
+    local src_skill="${SKILLS_DIR}/${skill}"
+    if [[ ! -f "${src_skill}/SKILL.md" ]]; then
+      log_warn "Skipping ${skill} (missing ${src_skill}/SKILL.md)"
+      continue
+    fi
+
     local target_gemini="${GEMINI_SKILLS_DIR}/${skill}"
     local target_agy="${AGY_CLI_SKILLS_DIR}/${skill}"
-    
+    local target_agents="${AGENTS_SKILLS_DIR}/${skill}"
+    local target_config="${GEMINI_CONFIG_SKILLS_DIR}/${skill}"
+
     mkdir -p "${target_gemini}" "${target_agy}"
-    cp -r "${SKILLS_DIR}/${skill}/"* "${target_gemini}/"
-    cp -r "${SKILLS_DIR}/${skill}/"* "${target_agy}/"
-    
-    # Also link or copy kit and common for reference
-    mkdir -p "${target_gemini}/kit" "${target_gemini}/common"
-    cp -r "${KIT_DIR}/"* "${target_gemini}/kit/"
-    cp -r "${COMMON_DIR}/"* "${target_gemini}/common/"
+    cp -r "${src_skill}/"* "${target_gemini}/"
+    cp -r "${src_skill}/"* "${target_agy}/"
 
-    mkdir -p "${target_agy}/kit" "${target_agy}/common"
-    cp -r "${KIT_DIR}/"* "${target_agy}/kit/"
-    cp -r "${COMMON_DIR}/"* "${target_agy}/common/"
+    if [[ -d "${KIT_DIR}" ]]; then
+      mkdir -p "${target_gemini}/kit" "${target_agy}/kit"
+      cp -r "${KIT_DIR}/"* "${target_gemini}/kit/"
+      cp -r "${KIT_DIR}/"* "${target_agy}/kit/"
+    fi
+    if [[ -d "${COMMON_DIR}" ]]; then
+      mkdir -p "${target_gemini}/common" "${target_agy}/common"
+      cp -r "${COMMON_DIR}/"* "${target_gemini}/common/"
+      cp -r "${COMMON_DIR}/"* "${target_agy}/common/"
+    fi
 
-    log_success "Installed ${skill} to agy directories"
+    # Symlink into ~/.agents/skills and ~/.gemini/config/skills so every agy session discovers them live
+    rm -rf "${target_agents}" "${target_config}"
+    ln -s "${src_skill}" "${target_agents}"
+    ln -s "${target_agents}" "${target_config}"
+
+    log_success "Installed & linked ${skill} across all agy skill directories"
   done
 
   # Install dedicated suite installer skill
-  mkdir -p "${GEMINI_SKILLS_DIR}/that-explains-it-installer"
-  cp -r "${SKILLS_DIR}/installer/"* "${GEMINI_SKILLS_DIR}/that-explains-it-installer/"
+  if [[ -f "${SKILLS_DIR}/installer/SKILL.md" ]]; then
+    mkdir -p "${GEMINI_SKILLS_DIR}/that-explains-it-installer"
+    cp -r "${SKILLS_DIR}/installer/"* "${GEMINI_SKILLS_DIR}/that-explains-it-installer/"
+    rm -rf "${AGENTS_SKILLS_DIR}/that-explains-it-installer" "${GEMINI_CONFIG_SKILLS_DIR}/that-explains-it-installer"
+    ln -s "${SKILLS_DIR}/installer" "${AGENTS_SKILLS_DIR}/that-explains-it-installer"
+    ln -s "${AGENTS_SKILLS_DIR}/that-explains-it-installer" "${GEMINI_CONFIG_SKILLS_DIR}/that-explains-it-installer"
+  fi
 }
 
 # 2. Install for Claude Code
@@ -113,9 +135,18 @@ install_cursor() {
 verify_installation() {
   echo -e "\n${BOLD}--- Installation Verification ---${RESET}"
   
-  echo -e "\n${BOLD}Antigravity (~/.gemini/skills):${RESET}"
+  echo -e "\n${BOLD}Antigravity Global (~/.gemini/config/skills & ~/.agents/skills):${RESET}"
   for skill in "${SKILLS[@]}"; do
-    if [[ -f "${HOME}/.gemini/skills/${skill}/SKILL.md" ]]; then
+    if [[ -f "${HOME}/.gemini/config/skills/${skill}/SKILL.md" && -f "${HOME}/.agents/skills/${skill}/SKILL.md" ]]; then
+      echo -e "  ${GREEN}✓${RESET} ${skill}"
+    else
+      echo -e "  ${AMBER}✗${RESET} ${skill} (missing)"
+    fi
+  done
+
+  echo -e "\n${BOLD}Antigravity CLI (~/.gemini/skills & ~/.gemini/antigravity-cli/skills):${RESET}"
+  for skill in "${SKILLS[@]}"; do
+    if [[ -f "${HOME}/.gemini/skills/${skill}/SKILL.md" && -f "${HOME}/.gemini/antigravity-cli/skills/${skill}/SKILL.md" ]]; then
       echo -e "  ${GREEN}✓${RESET} ${skill}"
     else
       echo -e "  ${AMBER}✗${RESET} ${skill} (missing)"
