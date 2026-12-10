@@ -1,5 +1,5 @@
 import { Play, Pause, Scissors, Layers, Eye, Box, AlertTriangle, RotateCcw, X } from "lucide-react"
-import type { AssemblyMode, MachineDefinition, ViewMode } from "@/types/machine"
+import type { AssemblyMode, FailureEffect, MachineDefinition, ViewMode } from "@/types/machine"
 import { playMechanicalClick, playFailureWarning } from "@/lib/audio"
 import { StageCameraBar, type CameraPresetId } from "./StageCameraBar"
 
@@ -26,6 +26,13 @@ interface StageHudProps {
   onClearHighlight: () => void
   onSelectPreset?: (preset: CameraPresetId) => void
   onToggleAutoRotate?: () => void
+}
+
+const FAILURE_COLOR_TOKEN: Record<FailureEffect, string> = {
+  fire: "var(--status-fire)",
+  smoke: "var(--status-smoke)",
+  mechanical: "var(--status-mechanical)",
+  mist: "var(--status-mist)",
 }
 
 export function StageHud({
@@ -61,6 +68,7 @@ export function StageHud({
           shortName: "Inject Fault",
           title: machine.breakScenario.title,
           affectedPartId: machine.parts[0]?.id ?? "",
+          effect: "mechanical" as const,
         },
       ]
 
@@ -251,34 +259,39 @@ export function StageHud({
         {/* 1-CLICK SEGMENTED OPERATING MODE BAR: [● Normal] [Fault 1] [Fault 2] */}
         <div className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
           <button
+            aria-pressed={activeFailureId === null}
             onClick={() => {
               playMechanicalClick()
               onSelectFailure(null)
             }}
-            className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
-              activeFailureId === null ? "btn-tactile-primary" : ""
-            }`}
+            className="btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold"
+            style={{ backgroundColor: activeFailureId === null ? "var(--status-normal)" : undefined }}
             title="Normal Nominal Operation (No Highlight)"
           >
-            <span className="size-2 rounded-full bg-[#0F827D] border border-[var(--ink-primary)]" />
+            <span className="size-2 rounded-full border border-[var(--ink-primary)]" style={{ backgroundColor: "var(--status-normal)" }} />
             <span>Normal</span>
           </button>
 
           {failureOptions.map((fm) => {
             const isActive = activeFailureId === fm.id
+            const failureColor = FAILURE_COLOR_TOKEN[fm.effect]
             return (
               <button
                 key={fm.id}
+                aria-pressed={isActive}
                 onClick={() => {
                   playFailureWarning()
                   onSelectFailure(isActive ? null : fm.id)
                 }}
-                className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
-                  isActive ? "btn-tactile-coral animate-pulse" : ""
-                }`}
+                className="btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold"
+                style={{
+                  backgroundColor: isActive
+                    ? failureColor
+                    : `color-mix(in srgb, ${failureColor} 14%, var(--bg-surface))`,
+                }}
                 title={fm.title}
               >
-                <AlertTriangle className="size-3" />
+                <AlertTriangle className="size-3" style={{ color: isActive ? "var(--ink-primary)" : failureColor }} />
                 <span>{fm.shortName}</span>
               </button>
             )

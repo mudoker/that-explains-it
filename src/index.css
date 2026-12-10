@@ -181,7 +181,7 @@ html.sand {
     --card-foreground: var(--ink-primary);
     --popover: var(--bg-surface);
     --popover-foreground: var(--ink-primary);
-    --primary: var(--iso-claude-orange-hover);
+    --primary: var(--iso-claude-orange);
     --primary-foreground: var(--ink-primary);
     --secondary: var(--bg-surface-warm);
     --secondary-foreground: var(--ink-primary);
@@ -192,7 +192,7 @@ html.sand {
     --destructive: oklch(0.577 0.245 27.325);
     --border: var(--border-medium);
     --input: var(--border-medium);
-    --ring: var(--iso-claude-orange-hover);
+    --ring: var(--iso-claude-orange);
     --chart-1: oklch(0.55 0.12 55);
     --chart-2: oklch(0.65 0.10 70);
     --chart-3: oklch(0.45 0.08 45);
@@ -200,12 +200,12 @@ html.sand {
     --chart-5: oklch(0.35 0.05 60);
     --sidebar: var(--bg-stage);
     --sidebar-foreground: var(--ink-primary);
-    --sidebar-primary: var(--iso-claude-orange-hover);
+    --sidebar-primary: var(--iso-claude-orange);
     --sidebar-primary-foreground: var(--ink-primary);
     --sidebar-accent: var(--bg-surface-warm);
     --sidebar-accent-foreground: var(--ink-primary);
     --sidebar-border: var(--border-hairline);
-    --sidebar-ring: var(--iso-claude-orange-hover);
+    --sidebar-ring: var(--iso-claude-orange);
 
     --bg-canvas: #FAF7F0;
     --bg-stage: #FAF7F0;
@@ -223,6 +223,11 @@ html.sand {
     --iso-claude-orange: #EC8B53;
     --iso-claude-orange-hover: #E27A3F;
     --tint-sand-orange: #FDF0E6;
+    --status-normal: #35B85A;
+    --status-fire: #E45B4D;
+    --status-smoke: #73808C;
+    --status-mechanical: #D99017;
+    --status-mist: #2499C5;
 }
 
 @layer utilities {
@@ -333,6 +338,11 @@ html.sand {
   --iso-terracotta: #DF6347;        /* Diagonal hatch stripes, high-contrast focus */
   --iso-claude-orange: #EC8B53;     /* Primary active state: bright warm sandy orange */
   --iso-claude-orange-hover: #E27A3F;
+  --status-normal: #35B85A;
+  --status-fire: #E45B4D;
+  --status-smoke: #73808C;
+  --status-mechanical: #D99017;
+  --status-mist: #2499C5;
   --iso-cobalt: #2358C7;            /* Electric wires, active links, neutral cables */
   --iso-copper: #BC6929;            /* Live conduits, wooden bases, warm hardware */
   --iso-teal: #0F827D;              /* Telemetry indicator, verified status */
