@@ -129,7 +129,7 @@ const THEME_OPTIONS = [
     label: "Warm Sandy",
     description: "Parchment & Brass",
     icon: Flame,
-    swatches: ["#FAF7F0", "#F1ECE1", "#EC8B53"],
+    swatches: ["#f5efe2", "#e7dcc8", "#6f3c08"],
   },
   {
     id: "system" as const,

@@ -171,6 +171,8 @@ html.dark {
     --iso-claude-orange: #F0A36F;
     --iso-claude-orange-hover: #FFB27D;
     --tint-sand-orange: #493326;
+    --status-error: #FF8580;
+    --status-error-bg: #4B2527;
 }
 
 html.sand {
@@ -181,7 +183,7 @@ html.sand {
     --card-foreground: var(--ink-primary);
     --popover: var(--bg-surface);
     --popover-foreground: var(--ink-primary);
-    --primary: var(--iso-claude-orange);
+    --primary: var(--iso-claude-orange-hover);
     --primary-foreground: var(--ink-primary);
     --secondary: var(--bg-surface-warm);
     --secondary-foreground: var(--ink-primary);
@@ -192,7 +194,7 @@ html.sand {
     --destructive: oklch(0.577 0.245 27.325);
     --border: var(--border-medium);
     --input: var(--border-medium);
-    --ring: var(--iso-claude-orange);
+    --ring: var(--iso-claude-orange-hover);
     --chart-1: oklch(0.55 0.12 55);
     --chart-2: oklch(0.65 0.10 70);
     --chart-3: oklch(0.45 0.08 45);
@@ -200,12 +202,12 @@ html.sand {
     --chart-5: oklch(0.35 0.05 60);
     --sidebar: var(--bg-stage);
     --sidebar-foreground: var(--ink-primary);
-    --sidebar-primary: var(--iso-claude-orange);
+    --sidebar-primary: var(--iso-claude-orange-hover);
     --sidebar-primary-foreground: var(--ink-primary);
     --sidebar-accent: var(--bg-surface-warm);
     --sidebar-accent-foreground: var(--ink-primary);
     --sidebar-border: var(--border-hairline);
-    --sidebar-ring: var(--iso-claude-orange);
+    --sidebar-ring: var(--iso-claude-orange-hover);
 
     --bg-canvas: #FAF7F0;
     --bg-stage: #FAF7F0;
@@ -225,9 +227,11 @@ html.sand {
     --tint-sand-orange: #FDF0E6;
     --status-normal: #35B85A;
     --status-fire: #E45B4D;
-    --status-smoke: #73808C;
+    --status-smoke: #D97706;
     --status-mechanical: #D99017;
     --status-mist: #2499C5;
+    --status-error: #C62828;
+    --status-error-bg: #FDECEC;
 }
 
 @layer utilities {
@@ -340,9 +344,11 @@ html.sand {
   --iso-claude-orange-hover: #E27A3F;
   --status-normal: #35B85A;
   --status-fire: #E45B4D;
-  --status-smoke: #73808C;
+  --status-smoke: #D97706;
   --status-mechanical: #D99017;
   --status-mist: #2499C5;
+  --status-error: #C62828;
+  --status-error-bg: #FDECEC;
   --iso-cobalt: #2358C7;            /* Electric wires, active links, neutral cables */
   --iso-copper: #BC6929;            /* Live conduits, wooden bases, warm hardware */
   --iso-teal: #0F827D;              /* Telemetry indicator, verified status */
