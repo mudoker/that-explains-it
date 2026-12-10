@@ -183,9 +183,7 @@ export function MechanismCanvas({
 
   const camAngleRef = React.useRef({ ...modelConfig.camera })
   const autoRotateRef = React.useRef(autoRotate)
-  React.useEffect(() => {
-    autoRotateRef.current = autoRotate
-  }, [autoRotate])
+  const [hoverInfo, setHoverInfo] = React.useState<HoverCalloutInfo | null>(null)
 
   const [dragCursor, setDragCursor] = React.useState<"orbit" | "pan" | null>(null)
   const dragRef = React.useRef<{
@@ -203,12 +201,16 @@ export function MechanismCanvas({
     x: 0,
     y: 0,
   })
-  const [hoverInfo, setHoverInfo] = React.useState<HoverCalloutInfo | null>(null)
+
+  React.useEffect(() => {
+    autoRotateRef.current = autoRotate
+  }, [autoRotate])
   const [scaleInfo, setScaleInfo] = React.useState(() =>
     computeLiveScaleBar(baseDist, 36, 720, metersPerSceneUnit, baseDist)
   )
 
-  const effectiveHighlightId = hoverInfo?.partId ?? highlightedPartId
+  const effectiveHoverInfo = autoRotate || dragCursor !== null ? null : hoverInfo
+  const effectiveHighlightId = effectiveHoverInfo?.partId ?? highlightedPartId
 
   // Latest props in refs for 60fps loop
   const propsRef = React.useRef({ inputs, viewMode, assemblyMode, isBroken, failureMode, isPaused, speedMultiplier, highlightedPartId: effectiveHighlightId, scrubAngle, onAngleChange })
@@ -417,6 +419,9 @@ export function MechanismCanvas({
   }
 
   const handleMouseDown = (e: React.MouseEvent) => {
+    // Hide annotation callout on interaction
+    setHoverInfo(null)
+
     // Middle mouse drag orbits; auto-rotate is only controlled by its button.
     if (e.button === 1) {
       e.preventDefault()
@@ -464,6 +469,8 @@ export function MechanismCanvas({
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (dragRef.current.active) {
+      // Always hide annotation callout while dragging or orbiting
+      if (hoverInfo) setHoverInfo(null)
       const dx = e.clientX - dragRef.current.x
       const dy = e.clientY - dragRef.current.y
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
@@ -502,6 +509,13 @@ export function MechanismCanvas({
       }
       return
     }
+
+    // Do not show callout annotations while turntable auto-rotation is active
+    if (autoRotateRef.current) {
+      if (hoverInfo) setHoverInfo(null)
+      return
+    }
+
     const hitId = raycastPartId(e.clientX, e.clientY)
     if (hitId) {
       const rect = containerRef.current!.getBoundingClientRect()
@@ -532,6 +546,7 @@ export function MechanismCanvas({
   }
 
   const adjustZoom = (factor: number) => {
+    if (hoverInfo) setHoverInfo(null)
     const maxDistance = maxDistanceRef.current
     camAngleRef.current.dist = Math.max(2.4, Math.min(maxDistance, camAngleRef.current.dist * factor))
     syncScaleBar()
@@ -587,7 +602,7 @@ export function MechanismCanvas({
       }}
       onWheel={(e) => adjustZoom(Math.exp(e.deltaY * 0.0012))}
     >
-      <PartCalloutOverlay info={hoverInfo} />
+      <PartCalloutOverlay info={effectiveHoverInfo} />
       <StageScaleBar
         scaleInfo={scaleInfo}
         onZoomIn={() => adjustZoom(1 / 1.25)}
