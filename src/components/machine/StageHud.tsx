@@ -35,6 +35,10 @@ const FAILURE_COLOR_TOKEN: Record<FailureEffect, string> = {
   mist: "var(--status-mist)",
 }
 
+function getFailureIconColor(effect: FailureEffect) {
+  return FAILURE_COLOR_TOKEN[effect]
+}
+
 export function StageHud({
   machine,
   inputs,
@@ -259,13 +263,13 @@ export function StageHud({
         {/* 1-CLICK SEGMENTED OPERATING MODE BAR: [● Normal] [Fault 1] [Fault 2] */}
         <div className="pointer-events-auto flex items-center gap-1 rounded-sm border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-1 shadow-[2px_2px_0_var(--ink-primary)]">
           <button
-            aria-pressed={activeFailureId === null}
             onClick={() => {
               playMechanicalClick()
               onSelectFailure(null)
             }}
-            className="btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold"
-            style={{ backgroundColor: activeFailureId === null ? "var(--status-normal)" : undefined }}
+            className={`btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold ${
+              activeFailureId === null ? "btn-tactile-primary" : ""
+            }`}
             title="Normal Nominal Operation (No Highlight)"
           >
             <span className="size-2 rounded-full border border-[var(--ink-primary)]" style={{ backgroundColor: "var(--status-normal)" }} />
@@ -274,24 +278,24 @@ export function StageHud({
 
           {failureOptions.map((fm) => {
             const isActive = activeFailureId === fm.id
-            const failureColor = FAILURE_COLOR_TOKEN[fm.effect]
+            const failureColor = getFailureIconColor(fm.effect)
             return (
               <button
                 key={fm.id}
-                aria-pressed={isActive}
                 onClick={() => {
                   playFailureWarning()
                   onSelectFailure(isActive ? null : fm.id)
                 }}
                 className="btn-tactile py-1 px-2.5 text-[11px] font-mono font-bold"
-                style={{
-                  backgroundColor: isActive
-                    ? failureColor
-                    : `color-mix(in srgb, ${failureColor} 14%, var(--bg-surface))`,
-                }}
+                style={isActive ? {
+                  backgroundColor: "var(--status-error-bg)",
+                  borderColor: "var(--status-error)",
+                  boxShadow: "2px 2px 0 var(--status-error)",
+                  color: "var(--status-error)",
+                } : undefined}
                 title={fm.title}
               >
-                <AlertTriangle className="size-3" style={{ color: isActive ? "var(--ink-primary)" : failureColor }} />
+                <AlertTriangle className="size-3" style={{ color: isActive ? "var(--status-error)" : failureColor }} />
                 <span>{fm.shortName}</span>
               </button>
             )
