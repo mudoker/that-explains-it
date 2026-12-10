@@ -99,20 +99,41 @@ export function buildTeslaMotorsAndWheels(
     cornerGroup.add(wheelSpin)
     parts.rotorsZ.push(wheelSpin)
 
-    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 12, 26), pal.darkInk)
+    const tire = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.12, 16, 40), new THREE.MeshStandardMaterial({ color: 0x171b20, roughness: 0.86, metalness: 0.02 }))
     attachInkOutline(tire, 24)
     wheelSpin.add(tire)
 
-    const rimBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.16, 20), pal.silver)
+    const rimBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.17, 32), new THREE.MeshStandardMaterial({ color: 0x899197, metalness: 0.82, roughness: 0.26 }))
     rimBarrel.rotation.x = Math.PI / 2
     wheelSpin.add(rimBarrel)
 
-    for (let s = 0; s < 5; s++) {
-      const a = (s / 5) * Math.PI * 2
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.44, 0.04), pal.slate)
+    // Ten short machined spokes sit between the hub and rim, avoiding the
+    // oversized star shape of full-radius bars.
+    const spokeMat = new THREE.MeshStandardMaterial({ color: 0xc2c6c8, metalness: 0.88, roughness: 0.22 })
+    for (let s = 0; s < 10; s++) {
+      const a = (s / 10) * Math.PI * 2
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.235, 0.026), spokeMat)
       spoke.rotation.z = a
-      spoke.position.z = signZ * 0.08
+      spoke.position.set(-Math.sin(a) * 0.14, Math.cos(a) * 0.14, signZ * 0.09)
       wheelSpin.add(spoke)
+    }
+
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.082, 0.03, 28), spokeMat)
+    hub.rotation.x = Math.PI / 2
+    hub.position.z = signZ * 0.102
+    wheelSpin.add(hub)
+
+    const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.034, 24), pal.slate)
+    centerCap.rotation.x = Math.PI / 2
+    centerCap.position.z = signZ * 0.106
+    wheelSpin.add(centerCap)
+
+    for (let lug = 0; lug < 5; lug++) {
+      const a = (lug / 5) * Math.PI * 2
+      const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 8), pal.darkInk)
+      nut.rotation.x = Math.PI / 2
+      nut.position.set(Math.cos(a) * 0.064, Math.sin(a) * 0.064, signZ * 0.111)
+      wheelSpin.add(nut)
     }
 
     tagPart(parts, "wheels-suspension", cornerGroup)

@@ -49,12 +49,17 @@ export function buildTeslaBodyAndCabin(
   cabinGroup.position.set(0, -0.08, 0)
   root.add(cabinGroup)
 
-  const dashBeam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.20, 1.42), pal.cream)
+  const cabinTrim = new THREE.MeshStandardMaterial({ color: 0x343a40, roughness: 0.72, metalness: 0.04 })
+  const seatLeather = new THREE.MeshStandardMaterial({ color: 0x24292e, roughness: 0.82, metalness: 0.02 })
+  const seatPanel = new THREE.MeshStandardMaterial({ color: 0x41474b, roughness: 0.78, metalness: 0.02 })
+  parts.materials.push(cabinTrim, seatLeather, seatPanel)
+
+  const dashBeam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.20, 1.42), cabinTrim)
   dashBeam.position.set(0.72, 0.16, 0)
   attachInkOutline(dashBeam, 18)
   cabinGroup.add(dashBeam)
 
-  const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.18, 0.28), pal.slate)
+  const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.18, 0.28), cabinTrim)
   consoleBox.position.set(0.14, 0.01, 0)
   attachInkOutline(consoleBox, 18)
   cabinGroup.add(consoleBox)
@@ -80,18 +85,18 @@ export function buildTeslaBodyAndCabin(
 
   for (const sx of [0.02, -0.76]) {
     for (const sz of [-0.36, 0.36]) {
-      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.36), pal.whiteShell)
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.09, 0.36), seatLeather)
       cushion.position.set(sx, -0.06, sz)
       attachInkOutline(cushion, 18)
       cabinGroup.add(cushion)
 
-      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.46, 0.34), pal.whiteShell)
+      const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.46, 0.34), seatLeather)
       backrest.position.set(sx - 0.17, 0.17, sz)
       backrest.rotation.z = 0.24
       attachInkOutline(backrest, 18)
       cabinGroup.add(backrest)
 
-      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.20), pal.cream)
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.13, 0.20), seatPanel)
       headrest.position.set(sx - 0.23, 0.43, sz)
       attachInkOutline(headrest, 18)
       cabinGroup.add(headrest)
@@ -113,21 +118,28 @@ export function buildTeslaBodyAndCabin(
   const lowerGeo = new THREE.ExtrudeGeometry(createLowerBeltlineShape(), {
     depth: 1.56,
     bevelEnabled: true,
-    bevelThickness: 0.10,
-    bevelSize: 0.06,
-    bevelSegments: 4,
+    bevelThickness: 0.045,
+    bevelSize: 0.035,
+    bevelSegments: 3,
   })
   lowerGeo.translate(0, 0, -0.78)
-  const lowerBody = new THREE.Mesh(lowerGeo, pal.terracotta)
+  const paint = new THREE.MeshPhysicalMaterial({ color: 0x985747, metalness: 0.58, roughness: 0.3, clearcoat: 0.72, clearcoatRoughness: 0.24 })
+  parts.materials.push(paint)
+  const lowerBody = new THREE.Mesh(lowerGeo, paint)
   attachInkOutline(lowerBody, 26)
   bodyGroup.add(lowerBody)
 
   // Tier B: Narrower Tapered Panoramic Glass Greenhouse Canopy (True Coupe Tumblehome!)
-  const canopyMat = new THREE.MeshLambertMaterial({
-    color: 0x263142,
+  const canopyMat = new THREE.MeshPhysicalMaterial({
+    color: 0x344653,
     transparent: true,
-    opacity: 0.84,
+    opacity: 0.52,
     side: THREE.DoubleSide,
+    depthWrite: false,
+    roughness: 0.16,
+    metalness: 0.08,
+    clearcoat: 0.8,
+    clearcoatRoughness: 0.12,
   })
   parts.materials.push(canopyMat)
 
@@ -143,6 +155,45 @@ export function buildTeslaBodyAndCabin(
   attachInkOutline(greenhouse, 26)
   bodyGroup.add(greenhouse)
 
+  // Window pillars and bright lower glass trim define a real glazed cabin,
+  // instead of one uninterrupted dark slab.
+  const pillarMat = new THREE.MeshStandardMaterial({ color: 0x252a30, metalness: 0.24, roughness: 0.34 })
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0xb8bdc0, metalness: 0.72, roughness: 0.28 })
+  parts.materials.push(pillarMat, trimMat)
+  for (const side of [-1, 1]) {
+    for (const pillar of [
+      { x: 0.72, y: 0.43, height: 0.48, angle: -0.63 },
+      { x: -0.26, y: 0.62, height: 0.28, angle: 0 },
+      { x: -1.38, y: 0.43, height: 0.48, angle: 0.63 },
+    ]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.045, pillar.height, 0.035), pillarMat)
+      post.position.set(pillar.x, pillar.y, side * 0.56)
+      post.rotation.z = pillar.angle
+      bodyGroup.add(post)
+    }
+
+    const windowBeltTrim = new THREE.Mesh(new THREE.BoxGeometry(2.62, 0.018, 0.022), trimMat)
+    windowBeltTrim.position.set(-0.39, 0.222, side * 0.79)
+    bodyGroup.add(windowBeltTrim)
+
+    // Fine door shut lines follow the doors down to the rocker panel.
+    const seamMat = new THREE.MeshBasicMaterial({ color: 0x34383c })
+    for (const x of [-0.48, 0.70]) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.009, 0.38, 0.012), seamMat)
+      seam.position.set(x, -0.07, side * 0.804)
+      bodyGroup.add(seam)
+    }
+
+    for (const x of [-0.86, 0.27]) {
+      const handleBase = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.024), pillarMat)
+      handleBase.position.set(x, 0.075, side * 0.806)
+      bodyGroup.add(handleBase)
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.012), trimMat)
+      handle.position.set(x, 0.079, side * 0.82)
+      bodyGroup.add(handle)
+    }
+  }
+
   // Muscular Wheel-Arch Fender Flare Moldings (All 4 Corners!)
   for (const fx of [-1.42, 1.42]) {
     for (const signZ of [-1, 1]) {
@@ -157,19 +208,16 @@ export function buildTeslaBodyAndCabin(
 
   // Aero Mirrors, Flush Door Handles, Swept Matrix Headlights, Carbon Spoiler & Diffuser
   for (const signZ of [-1, 1]) {
-    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.085, 0.22), pal.terracotta)
-    mirror.position.set(0.68, 0.28, signZ * 0.86)
+    const mirrorStem = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.035, 0.10), pillarMat)
+    mirrorStem.position.set(0.79, 0.25, signZ * 0.78)
+    bodyGroup.add(mirrorStem)
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.22), paint)
+    mirror.position.set(0.81, 0.29, signZ * 0.89)
     attachInkOutline(mirror, 18)
     bodyGroup.add(mirror)
 
-    for (const hx of [0.06, -0.76]) {
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.028, 0.025), pal.darkInk)
-      handle.position.set(hx, 0.08, signZ * 0.89)
-      bodyGroup.add(handle)
-    }
-
     // Swept LED Matrix Headlight Cluster
-    const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.075, 0.34), pal.iceBlue)
+    const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.055, 0.27), new THREE.MeshStandardMaterial({ color: 0xdce7e7, emissive: 0x78919c, emissiveIntensity: 0.12, metalness: 0.18, roughness: 0.24 }))
     headlight.position.set(2.08, -0.02, signZ * 0.56)
     headlight.rotation.z = -0.24
     attachInkOutline(headlight, 18)
@@ -186,6 +234,16 @@ export function buildTeslaBodyAndCabin(
   frontGrille.position.set(2.24, -0.24, 0)
   bodyGroup.add(frontGrille)
 
+  // Narrow lower intake slats and a centered radar/sensor panel.
+  for (let slat = -2; slat <= 2; slat++) {
+    const intakeSlat = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.012, 0.74), trimMat)
+    intakeSlat.position.set(2.275, -0.245 + slat * 0.018, 0)
+    bodyGroup.add(intakeSlat)
+  }
+  const radarPanel = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.045, 0.16), pillarMat)
+  radarPanel.position.set(2.278, -0.20, 0)
+  bodyGroup.add(radarPanel)
+
   // Rear Carbon Ducktail Spoiler Lip + Full-Width LED Taillight Bar + 5-Fin Aero Diffuser
   const rearSpoiler = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 1.48), pal.darkInk)
   rearSpoiler.position.set(-2.14, 0.24, 0)
@@ -193,7 +251,7 @@ export function buildTeslaBodyAndCabin(
   attachInkOutline(rearSpoiler, 18)
   bodyGroup.add(rearSpoiler)
 
-  const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.085, 1.54), pal.sandyOrange)
+  const taillight = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.035, 1.36), new THREE.MeshStandardMaterial({ color: 0x9f3131, emissive: 0x5c1010, emissiveIntensity: 0.22, roughness: 0.28 }))
   taillight.position.set(-2.22, 0.08, 0)
   attachInkOutline(taillight, 18)
   bodyGroup.add(taillight)
