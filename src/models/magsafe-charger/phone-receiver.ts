@@ -19,9 +19,10 @@ export function buildMagSafePhoneReceiver(
   parts: MovingPartsState,
   pal: LigneClairePalette
 ) {
-  // Snapped flush against puck front face (angle -0.22 matches stand puck)
+  // Snapped flush against puck front face (angle -0.22 matches stand puck).
+  // The small z overlap closes the seam between the rear glass and the silicone face.
   const phoneGroup = new THREE.Group()
-  phoneGroup.position.set(0, 0.26, 0.145)
+  phoneGroup.position.set(0, 0.26, 0.13)
   phoneGroup.rotation.x = -0.22
   root.add(phoneGroup)
 

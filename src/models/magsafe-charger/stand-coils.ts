@@ -395,20 +395,39 @@ export function buildMagSafeStandAndCoils(
     magnetGroup.add(mag)
   }
 
-  // 6 O'Clock Vertical Orientation Alignment Magnet Bar
-  const alignBar = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.22, 0.028), pal.skyBlue)
-  alignBar.position.set(0, -0.78, 0)
+  // 6 O'Clock Orientation Alignment Magnet Bar (Seated cleanly inside puck rim)
+  const alignBar = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.026), pal.skyBlue)
+  alignBar.position.set(0, -0.56, 0)
   attachInkOutline(alignBar, 18)
   magnetGroup.add(alignBar)
   tagPart(parts, "magnet-ring", magnetGroup)
 
-  // 10. FLUSH SILICONE CHARGING FACE COVER (cutawayShell so Section reveals internal coil!)
-  const puckFace = new THREE.Mesh(new THREE.CylinderGeometry(0.67, 0.67, 0.024, 36), pal.whiteShell)
+  // 10. FLUSH SEALED ALUMINUM BEZEL RIM & SILICONE FACE COVER (100% closed in Solid; opens in Section!)
+  const puckCover = new THREE.Group()
+
+  // Wrap-around CNC aluminum perimeter bezel wall sealing puckShell (z=0.01) to puckFace (z=0.085)
+  const puckBezelWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.682, 0.682, 0.088, 36, 1, true),
+    pal.silver
+  )
+  puckBezelWall.rotation.x = Math.PI / 2
+  puckBezelWall.position.z = 0.044
+  attachInkOutline(puckBezelWall, 20)
+  puckCover.add(puckBezelWall)
+
+  // Front chamfered aluminum lip ring
+  const puckFrontLip = new THREE.Mesh(new THREE.TorusGeometry(0.674, 0.014, 8, 36), pal.silver)
+  puckFrontLip.position.z = 0.082
+  puckCover.add(puckFrontLip)
+
+  const puckFace = new THREE.Mesh(new THREE.CylinderGeometry(0.672, 0.672, 0.022, 36), pal.whiteShell)
   puckFace.rotation.x = Math.PI / 2
-  puckFace.position.z = 0.075
+  puckFace.position.z = 0.078
   attachInkOutline(puckFace, 20)
-  puckGroup.add(puckFace)
-  parts.cutawayShells.push(puckFace)
+  puckCover.add(puckFace)
+
+  puckGroup.add(puckCover)
+  parts.cutawayShells.push(puckCover)
 
   parts.explodables.push({
     mesh: puckGroup,
