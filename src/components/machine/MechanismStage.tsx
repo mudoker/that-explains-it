@@ -187,13 +187,7 @@ export function MechanismStage({ machine }: MechanismStageProps) {
               cameraPreset={cameraPreset}
               autoRotate={autoRotate}
               onCameraPresetChange={setCameraPreset}
-              onToggleAutoRotate={() => {
-                setAutoRotate((r) => {
-                  const next = !r
-                  if (next) setCameraPreset(null)
-                  return next
-                })
-              }}
+              onStopAutoRotate={() => setAutoRotate(false)}
               onAngleChange={setLiveCrankAngle}
               onSelectPart={(id) => {
                 playMechanicalClick()

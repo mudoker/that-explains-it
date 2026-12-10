@@ -138,7 +138,7 @@ export interface MechanismCanvasProps {
   cameraPreset?: CameraPresetId | null
   autoRotate?: boolean
   onCameraPresetChange?: (preset: CameraPresetId | null) => void
-  onToggleAutoRotate?: () => void
+  onStopAutoRotate?: () => void
   onAngleChange?: (angleDegrees: number) => void
   onSelectPart?: (partId: string | null) => void
 }
@@ -157,7 +157,7 @@ export function MechanismCanvas({
   cameraPreset = "iso",
   autoRotate = false,
   onCameraPresetChange,
-  onToggleAutoRotate,
+  onStopAutoRotate,
   onAngleChange,
   onSelectPart,
 }: MechanismCanvasProps) {
@@ -417,10 +417,9 @@ export function MechanismCanvas({
   }
 
   const handleMouseDown = (e: React.MouseEvent) => {
-    // Middle Click: Spin / Auto-Rotate Toggle & Orbit
+    // Middle mouse drag orbits; auto-rotate is only controlled by its button.
     if (e.button === 1) {
       e.preventDefault()
-      if (onToggleAutoRotate) onToggleAutoRotate()
       dragRef.current = {
         active: true,
         moved: false,
@@ -467,7 +466,13 @@ export function MechanismCanvas({
     if (dragRef.current.active) {
       const dx = e.clientX - dragRef.current.x
       const dy = e.clientY - dragRef.current.y
-      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragRef.current.moved = true
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        dragRef.current.moved = true
+        if (dragRef.current.mode === "orbit" && autoRotateRef.current) {
+          autoRotateRef.current = false
+          onStopAutoRotate?.()
+        }
+      }
       dragRef.current.x = e.clientX
       dragRef.current.y = e.clientY
 
