@@ -19,6 +19,7 @@ export interface MechanismStageProps {
     inputs: Record<string, number>
     isBroken: boolean
     activeFailureId: string | null
+    onInputChange: (id: string, val: number) => void
   }) => React.ReactNode
 }
 
@@ -214,6 +215,7 @@ export function MechanismStage({ machine, renderExtraManualSection }: MechanismS
                   inputs,
                   isBroken,
                   activeFailureId,
+                  onInputChange: (id, val) => setInputs((p) => ({ ...p, [id]: val })),
                 })}
               />
             ) : (
