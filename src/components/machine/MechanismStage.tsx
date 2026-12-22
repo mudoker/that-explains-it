@@ -15,9 +15,14 @@ export interface MechanismStageProps {
   machine: MachineDefinition
   onNavigateDashboard?: () => void
   onSelectMachine?: (machine: MachineDefinition) => void
+  renderExtraManualSection?: (ctx: {
+    inputs: Record<string, number>
+    isBroken: boolean
+    activeFailureId: string | null
+  }) => React.ReactNode
 }
 
-export function MechanismStage({ machine }: MechanismStageProps) {
+export function MechanismStage({ machine, renderExtraManualSection }: MechanismStageProps) {
   const [viewMode, setViewMode] = React.useState<ViewMode>("solid")
   const [assemblyMode, setAssemblyMode] = React.useState<AssemblyMode>("assembled")
   const [isPaused, setIsPaused] = React.useState(false)
@@ -205,6 +210,11 @@ export function MechanismStage({ machine }: MechanismStageProps) {
                 onSelectPart={setHighlightedPartId}
                 onSelectFailure={handleSelectFailure}
                 onOpenQuiz={() => setActiveTab("quiz")}
+                extraManualSection={renderExtraManualSection?.({
+                  inputs,
+                  isBroken,
+                  activeFailureId,
+                })}
               />
             ) : (
               <TextbookTabs

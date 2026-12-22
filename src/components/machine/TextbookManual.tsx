@@ -17,6 +17,7 @@ interface TextbookManualProps {
   onSelectPart: (partId: string | null) => void
   onSelectFailure: (failureId: string | null) => void
   onOpenQuiz: () => void
+  extraManualSection?: React.ReactNode
 }
 
 export function TextbookManual({
@@ -30,6 +31,7 @@ export function TextbookManual({
   onSelectPart,
   onSelectFailure,
   onOpenQuiz,
+  extraManualSection,
 }: TextbookManualProps) {
   const [showLiveValues, setShowLiveValues] = React.useState(true)
   const [copiedIdx, setCopiedIdx] = React.useState<number | null>(null)
@@ -84,6 +86,7 @@ export function TextbookManual({
           {[
             { id: "sec-principle", label: "§1.1 Principle" },
             { id: "sec-how-it-works", label: "§1.2 How It Works" },
+            ...(extraManualSection ? [{ id: "sec-pipeline-lab", label: "§1.3 Pipeline Lab" }] : []),
             { id: "sec-equations", label: "§1.4 Live Equations" },
             { id: "sec-failure", label: "§1.6 Fault Modes" },
             { id: "sec-quiz", label: "§1.7 Quiz" },
@@ -135,6 +138,9 @@ export function TextbookManual({
         highlightedPartId={highlightedPartId}
         onSelectPart={onSelectPart}
       />
+
+      {/* OPTIONAL §1.3 INTERACTIVE PIPELINE LAB */}
+      {extraManualSection}
 
       {/* §1.4 ENRICHED INTERACTIVE GOVERNING EQUATIONS & LIVE SUBSTITUTION */}
       <section id="sec-equations" className="flex flex-col gap-3.5">
