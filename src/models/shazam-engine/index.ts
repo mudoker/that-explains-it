@@ -17,8 +17,8 @@ export function buildShazamEngineModel(scene: THREE.Scene, parts: MovingPartsSta
   const root = new THREE.Group()
   scene.add(root)
 
-  buildAudioFrontend(root, parts, pal)
-  buildSpectrogramStage(root, parts, pal)
+  buildAudioFrontend(root, parts)
+  buildSpectrogramStage(root, parts)
   buildCloudMatcher(root, parts, pal)
 
   attachFailureVfx(scene, parts, new THREE.Vector3(0.05, -0.05, 0))

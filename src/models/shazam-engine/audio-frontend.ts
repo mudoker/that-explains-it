@@ -1,6 +1,5 @@
 import * as THREE from "three"
 import type { MovingPartsState } from "@/lib/three/types"
-import type { LigneClairePalette } from "@/lib/three/materials"
 import { buildAcousticSoundWaves } from "@/lib/three/components/sound-waves"
 import { solveShazamPipeline } from "@/data/shazam-solver"
 import { buildSpeakerAndPhoneHardware } from "./speaker-phone-details"
@@ -11,10 +10,9 @@ import { drawShazamPhoneOled } from "./oled-draw"
  */
 export function buildAudioFrontend(
   root: THREE.Group,
-  parts: MovingPartsState,
-  pal: LigneClairePalette
+  parts: MovingPartsState
 ) {
-  const { wooferGroup, panel } = buildSpeakerAndPhoneHardware(root, parts, pal)
+  const { wooferGroup, panel } = buildSpeakerAndPhoneHardware(root, parts)
 
   // Expanding Acoustic Music Wavefronts (Speaker -> Smartphone Mic)
   buildAcousticSoundWaves(root, parts, {
