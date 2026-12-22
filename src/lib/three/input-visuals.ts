@@ -423,5 +423,38 @@ export function applyMachineInputVisuals(params: {
       }
       break
     }
+
+    case "shazam-audio-fingerprinting": {
+      const snr = inputs["snrDb"] ?? 5
+      const clip = inputs["clipSec"] ?? 5
+      const fanOut = inputs["fanOut"] ?? 6
+      const pitch = Math.abs(inputs["pitchShift"] ?? 0)
+      const snrNorm = Math.max(0.25, Math.min(1, (snr + 15) / 35))
+
+      parts.soundWaves.forEach((sw) => {
+        sw.speed = 0.85 + (clip / 10) * 0.65
+        sw.maxScale = 1.45 + (1 - snrNorm) * 0.55
+        const mat = sw.mesh.material as THREE.MeshBasicMaterial
+        if (mat && typeof mat.opacity === "number") {
+          mat.opacity *= 0.45 + snrNorm * 0.55
+        }
+      })
+
+      if (!isBroken) {
+        setGroupEmissive(
+          parts.highlightGroups["target-zone-hasher"],
+          pitch > 2 ? 0xef4444 : 0xec8b53,
+          0.12 + (fanOut / 10) * 0.28,
+          highlightedPartId === "target-zone-hasher"
+        )
+        setGroupEmissive(
+          parts.highlightGroups["ram-index-blades"],
+          0x0f827d,
+          0.08 + (clip / 10) * 0.22,
+          highlightedPartId === "ram-index-blades"
+        )
+      }
+      break
+    }
   }
 }
