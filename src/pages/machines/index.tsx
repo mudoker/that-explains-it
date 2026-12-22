@@ -11,6 +11,7 @@ import { WifiRouterPage } from "./WifiRouterPage"
 import { PocketLighterPage } from "./PocketLighterPage"
 import { DesktopMonitorPage } from "./DesktopMonitorPage"
 import { TeslaEvPage } from "./TeslaEvPage"
+import { ShazamPage } from "./ShazamPage"
 import { AStarPage } from "./AStarPage"
 import { QuickSortPage } from "./QuickSortPage"
 import { DijkstraPage } from "./DijkstraPage"
@@ -28,6 +29,7 @@ const PAGE_REGISTRY: Record<string, React.ComponentType<MechanismStageProps>> = 
   "pocket-lighter": PocketLighterPage,
   "desktop-monitor": DesktopMonitorPage,
   "tesla-ev": TeslaEvPage,
+  "shazam-audio-fingerprinting": ShazamPage,
   "a-star-pathfinding": AStarPage,
   "quicksort-partition": QuickSortPage,
   "dijkstra-graph": DijkstraPage,
