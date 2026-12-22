@@ -6,6 +6,7 @@ import { MathFormula } from "@/components/ui/math-formula"
 import { MACHINE_WALKTHROUGHS, type MechanismStep } from "./how-it-works-data"
 import { SMART_HOME_WALKTHROUGHS } from "./how-it-works-smart-home"
 import { FEATURED_WALKTHROUGHS } from "./how-it-works-featured"
+import { SHAZAM_WALKTHROUGHS } from "./how-it-works-shazam"
 import { StepTechnicalSketch, getSketchKind } from "./StepTechnicalSketch"
 
 interface HowItWorksStepsProps {
@@ -44,6 +45,7 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
     MACHINE_WALKTHROUGHS[machine.id] ??
     SMART_HOME_WALKTHROUGHS[machine.id] ??
     FEATURED_WALKTHROUGHS[machine.id] ??
+    SHAZAM_WALKTHROUGHS[machine.id] ??
     machine.parts.map((p, idx) => ({
       step: idx + 1,
       title: p.name,

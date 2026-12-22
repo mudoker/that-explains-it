@@ -21,6 +21,10 @@ export type SketchKind =
   | "lighter-spark"
   | "display-stack"
   | "ev-skateboard"
+  | "spectrogram"
+  | "constellation"
+  | "hash-shard"
+  | "offset-histogram"
   | "electronics"
   | "component"
 
@@ -37,6 +41,10 @@ export function getSketchKind(machineId: string, partId: string, title: string):
   if (s.includes("flint") || s.includes("striker") || s.includes("butane") || s.includes("windguard")) return "lighter-spark"
   if (s.includes("led-backlight") || s.includes("rgb") || s.includes("polarizer") || s.includes("lgp") || s.includes("pixel")) return "display-stack"
   if (s.includes("4680") || s.includes("drive-unit") || s.includes("skateboard") || s.includes("aero-body") || s.includes("sic")) return "ev-skateboard"
+  if (s.includes("spectrogram") || s.includes("stft") || s.includes("hann")) return "spectrogram"
+  if (s.includes("constellation") || s.includes("target-zone") || s.includes("peak") || s.includes("combinatorial")) return "constellation"
+  if (s.includes("hash-shard") || s.includes("ram-index") || s.includes("catalog-nvme") || s.includes("shard")) return "hash-shard"
+  if (s.includes("histogram") || s.includes("coherency") || s.includes("offset")) return "offset-histogram"
   if (s.includes("fan") || s.includes("impeller") || s.includes("rotor")) return "fan"
   if (s.includes("compress") || s.includes("hpc") || s.includes("spool")) return "compressor"
   if (s.includes("combust") || s.includes("ignition") || s.includes("fuel")) return "combustor"
@@ -93,6 +101,10 @@ export function StepTechnicalSketch({ kind, step, label, active }: { kind: Sketc
       {kind === "lighter-spark" && <g><rect x="52" y="54" width="38" height="32" rx="2" fill="#BAE6FD" stroke={ink} strokeWidth="1.5" /><path d="M71 54V42" stroke={orange} strokeWidth="4" /><path d="M63 40Q71 16 79 40Z" fill={orange} stroke="#B85825" /><circle cx="136" cy="52" r="14" fill="#CAC4B8" stroke={ink} strokeWidth="1.8" /><path d="M136 66V86" stroke={ink} strokeWidth="4" strokeDasharray="3 2" /><path d="M118 46L92 38M118 54L96 48" stroke={orange} strokeWidth="1.8" strokeDasharray="3 2" /><text x="58" y="103" fill={ink} fontSize="8" fontFamily="monospace">FLINT SPARK + BUTANE → FLAME</text></g>}
       {kind === "display-stack" && <g>{[0, 1, 2, 3].map((i) => <rect key={i} x={48 + i * 44} y="30" width="22" height="52" rx="2" fill={i === 0 ? "#F5C378" : i === 1 ? "#BAE6FD" : i === 2 ? "#B8DFB0" : "#1A202C"} stroke={ink} strokeWidth="1.5" />)}<path d="M30 56H226" stroke={orange} strokeWidth="2.2" strokeDasharray="5 3" /><text x="52" y="103" fill={ink} fontSize="8" fontFamily="monospace">LED → LGP → RGB LCD → GLASS</text></g>}
       {kind === "ev-skateboard" && <g><rect x="56" y="58" width="148" height="16" rx="3" fill={blue} stroke={ink} strokeWidth="1.5" /><circle cx="72" cy="76" r="12" fill={ink} /><circle cx="188" cy="76" r="12" fill={ink} /><rect x="64" y="42" width="24" height="14" fill={orange} stroke={ink} /><rect x="172" y="42" width="24" height="14" fill={orange} stroke={ink} /><path d="M88 49H172" stroke={orange} strokeWidth="2.5" strokeDasharray="5 2" /><text x="54" y="103" fill={ink} fontSize="8" fontFamily="monospace">4680 PACK → 400 V → DUAL AWD</text></g>}
+      {kind === "spectrogram" && <g>{[0, 1, 2, 3, 4, 5, 6, 7, 8].map((c) => [0, 1, 2, 3].map((r) => <rect key={`${c}-${r}`} x={42 + c * 20} y={24 + r * 16} width="16" height="12" rx="1" fill={(c + r * 2) % 5 === 0 ? orange : (c * 3 + r) % 4 === 0 ? blue : "#EAE3D4"} stroke={ink} strokeWidth=".8" />))}<rect x="116" y="20" width="8" height="70" fill={orange} opacity="0.35" stroke={orange} /><text x="64" y="103" fill={ink} fontSize="8" fontFamily="monospace">1024-PT STFT → TIME × FREQ</text></g>}
+      {kind === "constellation" && <g><rect x="34" y="24" width="192" height="62" rx="2" fill="#1A202C" stroke={ink} /><rect x="108" y="28" width="96" height="54" fill={orange} fillOpacity="0.16" stroke={orange} strokeDasharray="3 2" /><line x1="76" y1="62" x2="128" y2="38" stroke={orange} strokeWidth="1.6" /><line x1="76" y1="62" x2="162" y2="56" stroke={orange} strokeWidth="1.6" /><line x1="76" y1="62" x2="188" y2="42" stroke={orange} strokeWidth="1.6" /><circle cx="76" cy="62" r="5" fill={orange} stroke="#fff" /><circle cx="128" cy="38" r="3.5" fill={blue} stroke="#fff" /><circle cx="162" cy="56" r="3.5" fill={blue} stroke="#fff" /><circle cx="188" cy="42" r="3.5" fill={blue} stroke="#fff" /><text x="58" y="103" fill={ink} fontSize="8" fontFamily="monospace">ANCHOR → [f₁ | f₂ | Δt] HASH</text></g>}
+      {kind === "hash-shard" && <g><rect x="44" y="28" width="44" height="56" rx="2" fill="#B8DFB0" stroke={ink} strokeWidth="1.4" /><rect x="108" y="28" width="44" height="56" rx="2" fill="#A6C8F0" stroke={ink} strokeWidth="1.4" /><rect x="172" y="28" width="44" height="56" rx="2" fill="#F5C378" stroke={ink} strokeWidth="1.4" /><path d="M22 56H44M88 56H108M152 56H172" stroke={orange} strokeWidth="2" /><text x="56" y="103" fill={ink} fontSize="8" fontFamily="monospace">h mod S → O(1) RAM SHARDS</text></g>}
+      {kind === "offset-histogram" && <g>{[10, 18, 12, 22, 16, 62, 14, 20, 11, 17, 9].map((h, i) => <rect key={i} x={44 + i * 16} y={86 - h} width="12" height={h} rx="1" fill={i === 5 ? orange : muted} stroke={ink} strokeWidth=".8" />)}<text x="54" y="103" fill={ink} fontSize="8" fontFamily="monospace">τ* SPIKE → Δt COHERENCY LOCK</text></g>}
       {kind === "electronics" && <g><rect x="70" y="29" width="120" height="57" rx="3" fill="#B8DFB0" stroke={ink} strokeWidth="1.5" /><rect x="84" y="42" width="35" height="28" fill="#fff" stroke={ink} /><rect x="140" y="42" width="35" height="28" fill="#fff" stroke={ink} /><path d="M119 56H140M45 56H70" stroke={orange} strokeWidth="2" /><path d="m63 52 7 4-7 4M133 52l7 4-7 4" fill={orange} /><text x="83" y="101" fill={ink} fontSize="8" fontFamily="monospace">SIGNAL → POWER → OUTPUT</text></g>}
       {kind === "component" && <g><rect x="42" y="35" width="48" height="40" fill="#A6C8F0" stroke={ink} strokeWidth="1.5" /><rect x="106" y="35" width="48" height="40" fill="#F5C378" stroke={ink} strokeWidth="1.5" /><rect x="170" y="35" width="48" height="40" fill="#B8DFB0" stroke={ink} strokeWidth="1.5" /><path d="M90 55H106M154 55H170" stroke={orange} strokeWidth="2" /><text x="82" y="100" fill={ink} fontSize="8" fontFamily="monospace">ASSEMBLY FLOW · STEP {step}</text></g>}
       <circle cx="245" cy="14" r="5" fill={active ? orange : muted} />

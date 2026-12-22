@@ -1,6 +1,7 @@
 import type { MachineDefinition } from "@/types/machine"
 import { FEATURED_QUIZZES } from "./quizzes-featured"
 import { SMART_HOME_QUIZZES } from "./quizzes-smart-home"
+import { SHAZAM_QUIZZES } from "./quizzes-shazam"
 
 export interface QuizQuestion {
   id: number
@@ -750,6 +751,7 @@ export function getMachineQuiz(machine: MachineDefinition): QuizQuestion[] {
     CORE_QUIZZES[machine.id] ??
     FEATURED_QUIZZES[machine.id] ??
     SMART_HOME_QUIZZES[machine.id] ??
+    SHAZAM_QUIZZES[machine.id] ??
     CORE_QUIZZES["turbofan"]
   )
 }
