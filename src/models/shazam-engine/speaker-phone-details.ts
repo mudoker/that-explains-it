@@ -229,7 +229,7 @@ export function buildSpeakerAndPhoneHardware(
     width: 0.30,
     height: 0.60,
     pxW: 200,
-    pxH: 360,
+    pxH: 400,
     bezelMat: hw.charcoal,
   })
   panel.group.rotation.y = Math.PI / 2

@@ -195,8 +195,8 @@ export function buildCloudMatcher(
   const readout = createLiveInstrumentPanel(parts, {
     width: 0.94,
     height: 0.30,
-    pxW: 360,
-    pxH: 118,
+    pxW: 376,
+    pxH: 120,
     bezelMat: hw.charcoal,
   })
   readout.group.position.set(0, 0.68, -0.17)
@@ -228,8 +228,8 @@ export function buildCloudMatcher(
     if (readout.ctx && (lastDraw < 0 || elapsed - lastDraw > 0.12)) {
       lastDraw = elapsed
       const ctx = readout.ctx
-      const w = readout.canvas.width
-      const h = readout.canvas.height
+      const w = readout.logicalW
+      const h = readout.logicalH
       ctx.fillStyle = "#161B26"
       ctx.fillRect(0, 0, w, h)
       ctx.fillStyle = res.isMatched ? "#66C282" : "#DF6347"
