@@ -112,13 +112,20 @@ export function buildMonitorDisplayLayers(
   bezelGroup.add(polarizerGlass)
   parts.cutawayShells.push(polarizerGlass)
 
-  // Live Rendered 4K Display CanvasTexture (reacts to Brightness, Refresh Hz, Color Depth & Overdrive!)
+  // Live Rendered 4K Display CanvasTexture (2× supersampled + 16× anisotropic filtering!)
+  const logicalW = 512
+  const logicalH = 288
   const canvas = document.createElement("canvas")
-  canvas.width = 512
-  canvas.height = 288
+  canvas.width = logicalW * 2
+  canvas.height = logicalH * 2
   const ctx2d = canvas.getContext("2d")
+  if (ctx2d) ctx2d.scale(2, 2)
   const screenTex = new THREE.CanvasTexture(canvas)
   screenTex.colorSpace = THREE.SRGBColorSpace
+  screenTex.anisotropy = 16
+  screenTex.generateMipmaps = true
+  screenTex.minFilter = THREE.LinearMipmapLinearFilter
+  screenTex.magFilter = THREE.LinearFilter
   const screenMat = new THREE.MeshBasicMaterial({
     map: screenTex,
     transparent: true,
@@ -144,8 +151,8 @@ export function buildMonitorDisplayLayers(
     const nits = Math.round(60 + bright * 4.4)
     const lum = Math.max(0.14, bright / 100)
 
-    const w = canvas.width
-    const h = canvas.height
+    const w = logicalW
+    const h = logicalH
     ctx2d.clearRect(0, 0, w, h)
 
     if (isBroken) {
