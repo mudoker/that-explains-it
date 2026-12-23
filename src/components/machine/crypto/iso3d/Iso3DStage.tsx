@@ -220,7 +220,7 @@ export function Iso3DStage({
       antialias: !isMobile,
       powerPreference: "high-performance",
     })
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2))
     renderer.setSize(width, curH)
     renderer.shadowMap.enabled = true
     renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -230,7 +230,7 @@ export function Iso3DStage({
     const keyLight = new THREE.DirectionalLight(0xfff7eb, 1.35)
     keyLight.position.set(10, 16, 10)
     keyLight.castShadow = true
-    keyLight.shadow.mapSize.set(isMobile ? 256 : 512, isMobile ? 256 : 512)
+    keyLight.shadow.mapSize.set(isMobile ? 512 : 1024, isMobile ? 512 : 1024)
     keyLight.shadow.camera.left = -10
     keyLight.shadow.camera.right = 10
     keyLight.shadow.camera.top = 10

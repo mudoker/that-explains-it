@@ -348,7 +348,7 @@ export function MechanismCanvas({
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" })
     renderer.setSize(container.clientWidth, container.clientHeight)
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5))
     renderer.shadowMap.enabled = true
     renderer.localClippingEnabled = true
     rendererRef.current = renderer
@@ -376,6 +376,17 @@ export function MechanismCanvas({
     partsRef.current = parts
     const firstModelChild = scene.children.length
     modelConfig.builder(scene, parts)
+    const maxAniso = renderer.capabilities.getMaxAnisotropy()
+    scene.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material]
+      for (const m of mats) {
+        if ("map" in m && m.map instanceof THREE.Texture) {
+          m.map.anisotropy = Math.min(m.map.anisotropy || maxAniso, maxAniso)
+          m.map.needsUpdate = true
+        }
+      }
+    })
     const modelRoot = scene.children.slice(firstModelChild).find((child) => child instanceof THREE.Group)
     modelRootRef.current = modelRoot ?? null
     xrayStateRef.current = modelRoot ? collectXRayState(modelRoot) : null
