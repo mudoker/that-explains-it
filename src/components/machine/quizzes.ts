@@ -3,6 +3,7 @@ import { FEATURED_QUIZZES } from "./quizzes-featured"
 import { SMART_HOME_QUIZZES } from "./quizzes-smart-home"
 import { SHAZAM_QUIZZES } from "./quizzes-shazam"
 import { LLM_QUIZZES } from "./quizzes-llm"
+import { INTERNET_QUIZZES } from "./quizzes-internet"
 
 export interface QuizQuestion {
   id: number
@@ -754,6 +755,7 @@ export function getMachineQuiz(machine: MachineDefinition): QuizQuestion[] {
     SMART_HOME_QUIZZES[machine.id] ??
     SHAZAM_QUIZZES[machine.id] ??
     LLM_QUIZZES[machine.id] ??
+    INTERNET_QUIZZES[machine.id] ??
     CORE_QUIZZES["turbofan"]
   )
 }

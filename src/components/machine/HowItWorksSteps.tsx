@@ -8,6 +8,7 @@ import { SMART_HOME_WALKTHROUGHS } from "./how-it-works-smart-home"
 import { FEATURED_WALKTHROUGHS } from "./how-it-works-featured"
 import { SHAZAM_WALKTHROUGHS } from "./how-it-works-shazam"
 import { LLM_WALKTHROUGHS } from "./how-it-works-llm"
+import { INTERNET_WALKTHROUGHS } from "./how-it-works-internet"
 import { StepTechnicalSketch, getSketchKind } from "./StepTechnicalSketch"
 
 interface HowItWorksStepsProps {
@@ -48,6 +49,7 @@ export function HowItWorksSteps({ machine, highlightedPartId, onSelectPart }: Ho
     FEATURED_WALKTHROUGHS[machine.id] ??
     SHAZAM_WALKTHROUGHS[machine.id] ??
     LLM_WALKTHROUGHS[machine.id] ??
+    INTERNET_WALKTHROUGHS[machine.id] ??
     machine.parts.map((p, idx) => ({
       step: idx + 1,
       title: p.name,
