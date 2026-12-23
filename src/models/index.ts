@@ -14,6 +14,7 @@ import { buildDesktopMonitorModel } from "./desktop-monitor/index.ts"
 import { buildTeslaEvModel } from "./tesla-ev/index.ts"
 import { buildShazamEngineModel } from "./shazam-engine/index.ts"
 import { buildLlmTransformerModel } from "./llm-transformer/index.ts"
+import { buildInternetEngineModel } from "./internet-engine/index.ts"
 import { buildAStarModel } from "./a-star-pathfinding"
 import { buildQuickSortModel } from "./quicksort-partition"
 import { buildDijkstraModel } from "./dijkstra-graph"
@@ -92,6 +93,11 @@ export const MODEL_REGISTRY: Record<string, ModelConfig> = {
   },
   "llm-transformer-engine": {
     builder: buildLlmTransformerModel,
+    camera: { az: 18, el: 22, dist: 6.1 },
+    sceneSpanUnits: 4.9,
+  },
+  "internet-request-response": {
+    builder: buildInternetEngineModel,
     camera: { az: 18, el: 22, dist: 6.1 },
     sceneSpanUnits: 4.9,
   },
