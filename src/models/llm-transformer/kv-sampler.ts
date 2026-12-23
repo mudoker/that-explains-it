@@ -236,8 +236,8 @@ export function buildKvAndSampler(
   const oled = createLiveInstrumentPanel(parts, {
     width: 0.94,
     height: 0.30,
-    pxW: 360,
-    pxH: 118,
+    pxW: 376,
+    pxH: 120,
     bezelMat: hw.charcoal,
   })
   oled.group.position.set(0, 0.68, -0.17)

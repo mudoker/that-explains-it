@@ -9,8 +9,8 @@ import type { LlmSolveResult } from "@/data/llm-solver"
 export function drawLlmTelemetryOled(panel: LiveInstrumentPanel, res: LlmSolveResult) {
   const ctx = panel.ctx
   if (!ctx) return
-  const w = panel.canvas.width
-  const h = panel.canvas.height
+  const w = panel.logicalW
+  const h = panel.logicalH
   ctx.fillStyle = "#161B26"
   ctx.fillRect(0, 0, w, h)
   ctx.fillStyle = res.isOom ? "#DF6347" : "#66C282"

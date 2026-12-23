@@ -62,7 +62,7 @@ export function buildTokenizerAndEmbedding(
   const oled = createLiveInstrumentPanel(parts, {
     width: 0.60,
     height: 0.41,
-    pxW: 280,
+    pxW: 288,
     pxH: 196,
     bezelMat: hw.charcoal,
   })
@@ -207,8 +207,8 @@ export function buildTokenizerAndEmbedding(
     if (oled.ctx && (lastDraw < 0 || elapsed - lastDraw > 0.14)) {
       lastDraw = elapsed
       const ctx = oled.ctx
-      const w = oled.canvas.width
-      const h = oled.canvas.height
+      const w = oled.logicalW
+      const h = oled.logicalH
       ctx.fillStyle = "#161B26"
       ctx.fillRect(0, 0, w, h)
       ctx.fillStyle = "#EC8B53"
