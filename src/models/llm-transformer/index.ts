@@ -17,8 +17,8 @@ export function buildLlmTransformerModel(scene: THREE.Scene, parts: MovingPartsS
   const root = new THREE.Group()
   scene.add(root)
 
-  buildTokenizerAndEmbedding(root, parts, pal)
-  buildAttentionCore(root, parts, pal)
+  buildTokenizerAndEmbedding(root, parts)
+  buildAttentionCore(root, parts)
   buildKvAndSampler(root, parts, pal)
 
   attachFailureVfx(scene, parts, new THREE.Vector3(0.0, 0.1, 0))
