@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Play, Pause, RotateCcw, StepForward } from "lucide-react"
+import { Play, Pause, RotateCcw, StepForward, Zap } from "lucide-react"
 import {
   computeSoftmaxWithTemp,
   type LlmPromptPreset,
@@ -18,84 +18,87 @@ export function LlmSamplerAndAutoregress({
   res,
   isBroken,
 }: LlmSamplerAndAutoregressProps) {
-  const [streamState, setStreamState] = React.useState({
-    presetId: preset.id,
-    stepCount: 0,
-    autoStream: false,
-  })
+  const [streamState, setStreamState] = React.useState<{
+    presetId: string
+    chosenTokens: string[]
+    autoStream: boolean
+  }>({ presetId: preset.id, chosenTokens: [], autoStream: false })
+  const [topP, setTopP] = React.useState(0.9)
+  const [kvEnabled, setKvEnabled] = React.useState(true)
 
   const maxSteps = preset.continuations.length
-  const stepCount = streamState.presetId === preset.id ? streamState.stepCount : 0
+  const chosenTokens = streamState.presetId === preset.id ? streamState.chosenTokens : []
   const autoStream = streamState.presetId === preset.id ? streamState.autoStream : false
-  const safeStep = Math.min(stepCount, maxSteps)
-  const activeStepIdx = Math.min(safeStep, maxSteps - 1)
-  const activeStep = preset.continuations[activeStepIdx]
+  const safeStep = Math.min(chosenTokens.length, maxSteps)
+  const activeStep = preset.continuations[Math.min(safeStep, maxSteps - 1)]
   const isStreaming = autoStream && !res.isOom && !isBroken && safeStep < maxSteps
 
   React.useEffect(() => {
     if (!isStreaming) return
     const id = window.setTimeout(() => {
       setStreamState((prev) => {
-        const curStep = prev.presetId === preset.id ? prev.stepCount : 0
-        const nextStep = Math.min(maxSteps, curStep + 1)
-        return {
-          presetId: preset.id,
-          stepCount: nextStep,
-          autoStream: nextStep < maxSteps,
-        }
+        const cur = prev.presetId === preset.id ? prev.chosenTokens : []
+        if (cur.length >= maxSteps) return { ...prev, autoStream: false }
+        const nextTok = preset.continuations[cur.length].token
+        const next = [...cur, nextTok]
+        return { presetId: preset.id, chosenTokens: next, autoStream: next.length < maxSteps }
       })
     }, 650)
     return () => window.clearTimeout(id)
-  }, [isStreaming, preset.id, maxSteps, safeStep])
+  }, [isStreaming, preset, maxSteps, safeStep])
 
   const probs = React.useMemo(
-    () => computeSoftmaxWithTemp(activeStep.candidates, res.temperature, 0.9),
-    [activeStep.candidates, res.temperature]
+    () => computeSoftmaxWithTemp(activeStep.candidates, res.temperature, topP),
+    [activeStep.candidates, res.temperature, topP]
   )
 
-  const generatedTokens = preset.continuations.slice(0, safeStep).map((c) => c.token)
-  const filledKv = Math.max(1, Math.min(16, Math.ceil((res.contextLen / 128) * 16)))
+  const filledKv = Math.max(3, Math.min(16, Math.round(3 + (Math.log2(res.contextLen) / 7) * 13)))
+  const effectiveTps = res.isOom
+    ? 0
+    : kvEnabled
+      ? res.tokPerSec
+      : Math.max(1.2, Number((res.tokPerSec / Math.max(3.2, res.contextLen * 0.45)).toFixed(1)))
+
+  const appendBranchToken = (tok: string) => {
+    if (res.isOom || safeStep >= maxSteps) return
+    playMechanicalClick()
+    setStreamState({
+      presetId: preset.id,
+      chosenTokens: [...chosenTokens, tok],
+      autoStream: false,
+    })
+  }
 
   return (
-    <div className="space-y-3">
-      {/* Live Growing Autoregressive Text Stream */}
-      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-2.5">
+      {/* Live Autoregressive Text Stream */}
+      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-2.5">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-bold uppercase text-[var(--ink-primary)]">
-            Autoregressive Decode Loop ({safeStep}/{maxSteps} generated)
+            Autoregressive Loop ({safeStep}/{maxSteps}) · Click any bar below to branch!
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               disabled={res.isOom || safeStep >= maxSteps}
-              onClick={() => {
-                playMechanicalClick()
-                setStreamState({
-                  presetId: preset.id,
-                  stepCount: Math.min(maxSteps, safeStep + 1),
-                  autoStream: false,
-                })
-              }}
+              onClick={() => appendBranchToken(activeStep.token)}
               className="btn-tactile py-0.5 px-2 font-mono text-[10px] font-bold disabled:opacity-45"
             >
               <StepForward className="size-3" />
-              <span>+1 Token</span>
+              <span>+1</span>
             </button>
             <button
               type="button"
               disabled={res.isOom}
               onClick={() => {
                 playMechanicalClick()
-                const restart = safeStep >= maxSteps
                 setStreamState({
                   presetId: preset.id,
-                  stepCount: restart ? 0 : safeStep,
+                  chosenTokens: safeStep >= maxSteps ? [] : chosenTokens,
                   autoStream: !isStreaming,
                 })
               }}
-              className={`btn-tactile py-0.5 px-2 font-mono text-[10px] font-bold disabled:opacity-45 ${
-                isStreaming ? "btn-tactile-primary" : ""
-              }`}
+              className={`btn-tactile py-0.5 px-2 font-mono text-[10px] font-bold disabled:opacity-45 ${isStreaming ? "btn-tactile-primary" : ""}`}
             >
               {isStreaming ? <Pause className="size-3" /> : <Play className="size-3" />}
               <span>{isStreaming ? "Pause" : "Stream"}</span>
@@ -104,23 +107,19 @@ export function LlmSamplerAndAutoregress({
               type="button"
               onClick={() => {
                 playMechanicalClick()
-                setStreamState({ presetId: preset.id, stepCount: 0, autoStream: false })
+                setStreamState({ presetId: preset.id, chosenTokens: [], autoStream: false })
               }}
               className="btn-tactile py-0.5 px-1.5"
-              title="Reset sequence"
+              title="Reset"
             >
               <RotateCcw className="size-3" />
             </button>
           </div>
         </div>
-
-        <div className="min-h-[44px] rounded-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs leading-relaxed">
+        <div className="min-h-[42px] rounded-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 font-mono text-xs leading-relaxed">
           <span className="text-[var(--ink-secondary)]">{preset.prompt}</span>
-          {generatedTokens.map((tok, idx) => (
-            <span
-              key={idx}
-              className="mx-0.5 inline-block rounded-xs border border-[#EC8B53] bg-[#FDF0E6] px-1 text-[#1A202C] font-bold"
-            >
+          {chosenTokens.map((tok, idx) => (
+            <span key={idx} className="mx-0.5 inline-block rounded-xs border border-[#EC8B53] bg-[#FDF0E6] px-1 text-[#1A202C] font-bold">
               {tok}
             </span>
           ))}
@@ -128,45 +127,61 @@ export function LlmSamplerAndAutoregress({
         </div>
       </div>
 
-      {/* Temperature-Scaled Softmax + Top-p Nucleus Distribution */}
-      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-3">
-        <div className="mb-2 flex items-center justify-between font-mono text-[10px]">
+      {/* Temperature Softmax + Interactive Top-p Cutoff + Click-to-Branch */}
+      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-2.5">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
           <span className="font-bold text-[var(--ink-primary)]">
-            LM HEAD LOGITS → SOFTMAX (T = {res.temperature.toFixed(1)}, top-p = 0.90)
+            SOFTMAX (T={res.temperature.toFixed(1)}, top-p={topP.toFixed(2)})
           </span>
-          <span className="text-[var(--ink-muted)]">H ≈ {res.entropyBits} bits</span>
+          <label className="inline-flex items-center gap-1.5 text-[9.5px] text-[var(--ink-muted)]">
+            <span>Nucleus</span>
+            <input type="range" min={0.5} max={1.0} step={0.05} value={topP} onChange={(e) => setTopP(Number(e.target.value))} className="w-20 accent-[#EC8B53]" />
+          </label>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1">
           {probs.map((row) => {
             const pct = Math.round(row.prob * 1000) / 10
             return (
-              <div key={row.token} className="grid grid-cols-[74px_1fr_52px] items-center gap-2 font-mono text-[10px]">
-                <span className="truncate rounded-xs bg-[var(--bg-surface)] px-1.5 py-0.5 text-center font-bold border border-[var(--border-hairline)]">
+              <button
+                key={row.token}
+                type="button"
+                onClick={() => appendBranchToken(row.token)}
+                disabled={res.isOom || safeStep >= maxSteps}
+                className="grid w-full grid-cols-[72px_1fr_48px] items-center gap-2 rounded-xs px-0.5 py-0.5 font-mono text-[10px] hover:bg-[var(--tint-sand-orange)]/40 cursor-pointer disabled:cursor-not-allowed"
+                title={`Click to inject "${row.token}"`}
+              >
+                <span className="truncate rounded-xs border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 text-center font-bold">
                   {row.token === " " ? "␣" : row.token}
                 </span>
                 <div className="h-4 overflow-hidden rounded-xs border border-[var(--ink-primary)]/40 bg-[#161B26]">
                   <div
-                    className={`h-full transition-all duration-200 ${
-                      row.inNucleus ? "bg-[#EC8B53]" : "bg-slate-600"
-                    }`}
+                    className={`h-full transition-all duration-200 ${row.inNucleus ? "bg-[#EC8B53]" : "bg-slate-600"}`}
                     style={{ width: `${Math.max(2, pct)}%` }}
                   />
                 </div>
                 <span className="text-right font-bold tabular-nums">{pct.toFixed(1)}%</span>
-              </div>
+              </button>
             )
           })}
         </div>
       </div>
 
-      {/* Live 16-Slot KV Cache VRAM Bar + Prefill vs Decode Roofline */}
-      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-3 font-mono text-[10px]">
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1">
-          <span className="font-bold text-[var(--ink-primary)]">
-            HBM3e VRAM BUDGET ({res.totalVramGb} / {res.vramLimitGb} GB)
-          </span>
-          <span className={res.isOom ? "font-bold text-rose-600 dark:text-rose-400" : "text-emerald-700 dark:text-emerald-300 font-bold"}>
-            {res.isOom ? "CUDA OOM FAULT" : `${res.tokPerSec.toFixed(1)} tok/s · TTFT ${res.ttftMs}ms`}
+      {/* KV Cache ON/OFF + 16-Slot HBM3e VRAM Array */}
+      <div className="rounded-sm border border-[var(--ink-primary)] bg-[var(--bg-stage)] p-2.5 font-mono text-[10px]">
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              playMechanicalClick()
+              setKvEnabled((k) => !k)
+            }}
+            className={`btn-tactile py-0.5 px-2 text-[9.5px] font-bold ${kvEnabled ? "btn-tactile-primary" : ""}`}
+          >
+            <Zap className="size-3" />
+            <span>KV Cache {kvEnabled ? "ON · O(1)/tok" : "OFF · O(L²)"}</span>
+          </button>
+          <span className={res.isOom ? "font-bold text-rose-600 dark:text-rose-400" : "font-bold text-emerald-700 dark:text-emerald-300"}>
+            {res.isOom ? "CUDA OOM FAULT" : `${effectiveTps.toFixed(1)} tok/s · VRAM ${res.totalVramGb}/80 GB`}
           </span>
         </div>
         <div className="grid grid-cols-16 gap-0.5">
@@ -174,19 +189,14 @@ export function LlmSamplerAndAutoregress({
             <div
               key={i}
               className={`h-5 rounded-[2px] border border-[var(--ink-primary)]/40 ${
-                res.isOom
-                  ? "bg-rose-500"
-                  : i < filledKv
-                    ? "bg-[#EC8B53]"
-                    : "bg-[var(--bg-surface)]"
+                res.isOom ? "bg-rose-500" : kvEnabled && i < filledKv ? "bg-[#EC8B53]" : "bg-[var(--bg-surface)]"
               }`}
-              title={`KV Slot ${i + 1}`}
             />
           ))}
         </div>
-        <div className="mt-1.5 flex justify-between text-[9px] text-[var(--ink-muted)]">
+        <div className="mt-1 flex justify-between text-[9px] text-[var(--ink-muted)]">
           <span>Weights: {res.weightsGb} GB ({res.modelParams}B)</span>
-          <span>KV Cache: {res.kvCacheGb} GB ({res.contextLen}k ctx)</span>
+          <span>{kvEnabled ? `KV Cache: ${res.kvCacheGb} GB (${res.contextLen}k ctx)` : "Recomputing full history every step!"}</span>
         </div>
       </div>
     </div>
