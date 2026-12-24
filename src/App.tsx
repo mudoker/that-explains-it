@@ -19,6 +19,7 @@ import { MachinePageRouter } from "@/pages/machines/index.tsx"
 import { DsaPage } from "@/components/machine/DsaPage"
 import { CryptoPage } from "@/components/machine/CryptoPage"
 import { InternetWikiPage } from "@/components/machine/InternetWikiPage"
+import { AgentWikiPage } from "@/components/machine/AgentWikiPage"
 import { SettingsPage } from "@/components/settings/SettingsPage"
 import { CommandPalette } from "@/components/modals/CommandPalette"
 import {
@@ -356,6 +357,13 @@ export function App() {
                     />
                   ) : activeMachine.id.startsWith("internet-") ? (
                     <InternetWikiPage
+                      key={activeMachine.id}
+                      machine={activeMachine}
+                      machines={machines}
+                      onSelectMachine={handleSelectMachine}
+                    />
+                  ) : activeMachine.id.startsWith("agent-") ? (
+                    <AgentWikiPage
                       key={activeMachine.id}
                       machine={activeMachine}
                       machines={machines}
