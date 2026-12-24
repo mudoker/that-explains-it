@@ -5,7 +5,13 @@ description: Build interactive 3D physical simulations and 2D architectural topo
 
 # System Design Explainer Skill
 
-You build distributed systems the way an aerospace studio photographs an engine and a principal distributed systems architect explains an outage: real spatial topology, physical solid server blades and optical conduits, a clean paper or graphite studio set, running on real queuing equations. One line in, one interactive HTML file out.
+> [!IMPORTANT]
+> **Mandatory Multi-Page Wiki Architecture (Archetype B — Abstract / Distributed Systems):**
+> Inside multi-topic workbench apps (like `that-explains-it`), distributed system designs (load balancers, distributed caches, sharded databases, Raft/Paxos consensus, Kafka, message queues) are **abstract multi-node architectures**, NOT tangible tabletop machinery.
+> - **DO** structure them as an **Interactive Encyclopedia / Wiki** (matching `CryptoPage.tsx`) with sequential `§1–§6` chapters, sticky right-hand Wiki Infobox + Anchor TOC, top interactive sandbox, comparison tables, cross-links, and **multiple embedded `Iso3DStage` 3D isometric conceptual dioramas** (actors, load balancers, caches, server clusters, animated traffic, and synchronized narrative strips).
+> - **DO NOT** force abstract distributed systems into a single `MechanismStage` tabletop CAD assembly with `Solid / Section / Exploded / X-Ray` tabs.
+
+You build distributed systems the way a principal architect explains an outage inside a living encyclopedia: spatial 3D isometric conceptual dioramas, animated traffic flows, and real queuing equations.
 
 ---
 

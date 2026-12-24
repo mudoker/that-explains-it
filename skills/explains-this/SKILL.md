@@ -9,21 +9,36 @@ When the user invokes `/explains-this <topic>` or asks *"How does X work?"*, you
 
 ---
 
+## 0. Mandatory Architecture Gate: Physical Machinery vs. Abstract/Protocol Encyclopedia Wiki
+
+**STOP and classify the topic BEFORE designing a single 3D mesh or layout!** Forcing an abstract global protocol into a literal tabletop 3-box CAD machine produces confusing, toy-like visuals.
+
+| Archetype | Topics | Required Page & Visual Architecture | Explicitly Forbidden |
+|---|---|---|---|
+| **A. Physical Machinery & Hardware Devices** | Engines, HVAC, fans, speakers, EVs, lighters, monitors, chargers, physical Wi-Fi router boxes, acoustic/DSP hardware | **`MechanismStage`**: Single 3D CAD solid assembly (`Solid / Section / Exploded / X-Ray`), realistic 60-30-10 industrial materials (`createHardwarePalette`), exploded sub-assemblies, failure VFX, right Textbook Manual (`§1.1–§1.7`). | Do NOT replace a real physical machine with a flat wiki article. |
+| **B. Abstract Concepts, Protocols, Networks & Distributed Systems** | **The Internet**, DNS, BGP, TCP/QUIC, TLS 1.3, HTTP, Cryptography, Blockchain, Cryptocurrencies, Post-Quantum, Cloud/CDN/VPC topologies, Consensus (Raft/Paxos), Microservices | **Interactive Encyclopedia / Wiki (`*WikiPage`)** matching `CryptoPage.tsx`: multi-page sibling switcher, sticky top playback/attack bar, sequential `§1–§6` textbook prose, sticky right-hand **Wiki Infobox + Anchor TOC**, top interactive `Input → Pipeline → Output` sandbox, historical pioneer portraits, comparison tables, cross-links, and **multiple embedded `Iso3DStage` 3D isometric conceptual dioramas** (people, towers, shields, padlocks, servers, animated packets, narrative captions, floating pills). | **NEVER** cram global protocols/abstract systems into one static 3-box tabletop CAD model with `Solid / Section / Exploded` tabs! |
+
+> **Rule of Thumb**: *"Can you physically pick it up, bolt it down, or cut it open with a saw?"* → Archetype A (`MechanismStage`). *"Is it a global protocol, mathematical idea, network architecture, or multi-actor flow?"* → Archetype B (Interactive Wiki + embedded `Iso3DStage` 3D isometric dioramas).
+
+---
+
 ## 1. Multi-Skill Routing & Composition Matrix
 
 Most real-world technical systems span multiple engineering layers. Use this matrix to route and compose skills:
 
-| System Question | Primary Skills | Secondary Skills | Physical 3D Model | 2D Companion Diagram |
+| System Question | Primary Skills | Secondary Skills | Archetype & Visual Architecture | 2D Companion Diagram |
 |---|---|---|---|---|
-| **"How Vercel / Cloudflare works"** | `cloud-infrastructure`, `protocols-networks` | `system-design`, `visual-explainer` | Edge PoP Blades + V8 Isolates + Backhaul Fiber to Origin | Global Anycast Routing & Stale-While-Revalidate Flow |
-| **"How PostgreSQL / MySQL works"** | `data-structures-algorithms`, `system-design` | `visual-explainer` | B-Tree index block + Memory Buffer Pool + WAL Spool | ACID Transaction Lifecycle & Query Planner Flow |
-| **"How Apache Kafka works"** | `system-design`, `data-structures-algorithms` | `protocols-networks`, `visual-explainer` | Segmented Partition Disk Spools + Zero-Copy Bus | Consumer Group Partition Assignment & Offset Flow |
-| **"How ChatGPT / LLMs work"** | `ai-deep-learning` | `cloud-infrastructure`, `data-structures-algorithms` | Volumetric QKV Tensor Grids + Expanding KV Cache Memory Tray | Token Attention Matrix Heatmap + Causal Mask |
-| **"How Kubernetes works"** | `cloud-infrastructure`, `system-design` | `protocols-networks`, `visual-explainer` | 42U Server Rack + Worker Node Chassis + Pod Containers | Control Plane (etcd, scheduler, kube-proxy) Loop |
-| **"How TLS 1.3 / HTTPS works"** | `protocols-networks` | `data-structures-algorithms`, `visual-explainer` | Client Chip + Server Blade + Flying Cryptographic Packets | 1-RTT Diffie-Hellman Key Exchange Ladder Sequence |
-| **"How Redis / Memcached works"** | `system-design`, `data-structures-algorithms` | `protocols-networks` | Consistent Hashing Lathe Ring + RAM Memory Hash Slab | Consistent Hash Key Ring Lookup & LRU Eviction |
-| **"How an Air Conditioner / Heat Pump works"** | `machine`, `system-design` | `protocols-networks`, `visual-explainer` | Multi-Unit Split System (Outdoor Condenser + Copper Lines + Indoor Evaporator) + Outdoor Heat Plume & Indoor Dehumidification Droplets | Refrigeration P-h Mollier Loop + Psychrometric Dehumidification (Q_H / Q_C / COP) |
-| **"How Shazam works"** | `system-design`, `data-structures-algorithms`, `protocols-networks` | `visual-explainer` | 2-Way Monitor Speaker + Smartphone MEMS/DSP + 3D STFT Spectrogram & Optical Hann Gantry + Sharded RAM Rack & Elevated `Δt` Histogram | Interactive Spectrogram + Click-to-Anchor 32-Bit Hash Packer + Diagonal Scatter & Coherency Histogram |
+| **"How the Internet / Protocols work (DNS, BGP, TCP/QUIC, HTTP, REST, gRPC, WebSockets, WebRTC, DHCP, SSH)"** | `protocols-networks`, `cloud-infrastructure` | `system-design`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — 5-page Internet & Protocols Encyclopedia with 15 embedded 3D isometric conceptual dioramas | Handshake Ladder, PDU L2→L7 Inspector, AIMD Sawtooth, Edge/Origin Waterfall, Protocol Selector |
+| **"How AI Agents work (ReAct Loop, Context Management, Memory, MCP, Orchestrators & Swarms — High-Level)"** | `explains-this`, `system-design` | `protocols-networks`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — 4-page AI Agents Encyclopedia (zero LLM tensor internals!) with 10 embedded 3D isometric conceptual dioramas | `pᵏ` Reliability Simulator, Context Budget & Compaction Lab, MCP `M×N → M+N` RPC Inspector, Amdahl Speedup Lab |
+| **"How Vercel / Cloudflare works"** | `cloud-infrastructure`, `protocols-networks` | `system-design`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — Edge PoP Blades + V8 Isolates + Backhaul Fiber dioramas | Global Anycast Routing & Stale-While-Revalidate Flow |
+| **"How PostgreSQL / MySQL works"** | `data-structures-algorithms`, `system-design` | `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — B-Tree / Buffer Pool / WAL conceptual dioramas | ACID Transaction Lifecycle & Query Planner Flow |
+| **"How Apache Kafka works"** | `system-design`, `data-structures-algorithms` | `protocols-networks`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — Segmented Partition Logs & Consumer Groups | Consumer Group Partition Assignment & Offset Flow |
+| **"How ChatGPT / LLMs work"** | `ai-deep-learning` | `cloud-infrastructure`, `data-structures-algorithms` | Hybrid (`MechanismStage` GPU hardware bench OR Wiki + `§1.3` 5-tab Studio) | Token Attention Matrix Heatmap + Causal Mask |
+| **"How Kubernetes works"** | `cloud-infrastructure`, `system-design` | `protocols-networks`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — Control Plane, Scheduler, Nodes & Pod dioramas | Control Plane (etcd, scheduler, kube-proxy) Loop |
+| **"How TLS 1.3 / HTTPS / Cryptography works"** | `protocols-networks` | `data-structures-algorithms`, `visual-explainer` | **Archetype B (Wiki + `Iso3DStage`)** — Alice, Bob, Eve, Padlock/Shield & Certificate dioramas | 1-RTT Diffie-Hellman Key Exchange Ladder Sequence |
+| **"How Redis / Memcached works"** | `system-design`, `data-structures-algorithms` | `protocols-networks` | **Archetype B (Wiki + `Iso3DStage`)** — Consistent Hash Ring & Cache Node dioramas | Consistent Hash Key Ring Lookup & LRU Eviction |
+| **"How an Air Conditioner / Heat Pump works"** | `machine` | `visual-explainer` | **Archetype A (`MechanismStage` CAD)** — Split System (Outdoor Condenser ↔ Copper Lines ↔ Indoor Evaporator) | Refrigeration P-h Mollier Loop + Psychrometric Dehumidification |
+| **"How Shazam works"** | `system-design`, `data-structures-algorithms` | `visual-explainer` | Hybrid (`MechanismStage` Speaker/Phone/DSP/Cluster hardware bench + `§1.3` Studio) | Interactive Spectrogram + Click-to-Anchor Hash Packer + Histogram |
 
 ---
 

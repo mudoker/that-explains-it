@@ -5,7 +5,13 @@ description: Build interactive 3D physical simulations and 2D sequence diagram e
 
 # Protocols & Networks Explainer Skill
 
-You explain network protocols and telecommunications not as static flowchart diagrams, but as **physical high-speed transmission conduits and mechanical packet sorters**. Packets are dual-tone solid capsules with distinct header and payload zones; connections are illuminated optical tubes; congestion windows are physical aperture gates that widen and slam shut on packet loss. One line in, one interactive HTML file out.
+> [!IMPORTANT]
+> **Mandatory Multi-Page Wiki Architecture (Archetype B — Abstract / Protocol Systems):**
+> Inside multi-topic workbench apps (like `that-explains-it`), network protocols and global Internet systems (**The Internet**, DNS, BGP, TCP/QUIC, TLS 1.3, HTTP/2–3, WebSockets) are **abstract multi-actor systems**, NOT physical tabletop machinery.
+> - **DO** build them using the **Interactive Encyclopedia / Wiki pattern** (`CryptoPage.tsx` style): sibling page switcher, sticky top playback & attack/fault bar, sequential `§1–§6` prose, sticky right-hand **Wiki Infobox + Anchor TOC**, top interactive `Input → Pipeline → Output` sandbox, historical pioneer gallery, comparison tables, inline cross-links, and **multiple embedded `Iso3DStage` 3D isometric conceptual dioramas** (people, cell towers, shields, padlocks, server clusters, animated packets, floating label pills, synchronized narrative bar).
+> - **DO NOT** cram global network protocols into a single `MechanismStage` tabletop 3-box CAD model with `Solid / Section / Exploded / X-Ray` tabs. Reserve `MechanismStage` strictly for tangible physical hardware (e.g., an actual Wi-Fi router enclosure or an engine).
+
+You explain network protocols and telecommunications not as static flowchart diagrams or literal hardware boxes, but as **interactive encyclopedia chapters packed with animated 3D isometric conceptual dioramas and synchronized 2D sequence/packet labs**. Packets are dual-tone solid capsules with distinct header and payload zones; connections are illuminated optical paths; congestion windows dynamically throttle flow on packet loss.
 
 ---
 

@@ -5,7 +5,13 @@ description: Build interactive 3D physical simulations and 2D topology explainer
 
 # Cloud Infrastructure Explainer Skill
 
-You explain modern cloud infrastructure, serverless execution fabrics, and container orchestration not as abstract cloud icons, but as **engineered global physical datacenters and silicon execution sandboxes**. Vercel edge functions are lightweight V8 isolate memory partitions starting in microseconds; Kubernetes clusters are precision stacked 42U rack cabinets whose schedulers pack pods into physical compute slots; CDN edges are global caching stations with fiber-optic backbones. One line in, one interactive HTML file out.
+> [!IMPORTANT]
+> **Mandatory Multi-Page Wiki Architecture (Archetype B — Abstract / Distributed Cloud Systems):**
+> Inside multi-topic workbench apps (like `that-explains-it`), global cloud architectures (CDNs, Anycast Edge PoPs, V8 isolates, VPCs, Kubernetes control planes, serverless platforms) are **distributed conceptual topologies**, NOT physical tabletop machines.
+> - **DO** structure them as an **Interactive Encyclopedia / Wiki** (matching `CryptoPage.tsx`) with sequential `§1–§6` chapters, sticky right-hand Wiki Infobox + Anchor TOC, top interactive sandbox, comparison tables, cross-links, and **multiple embedded `Iso3DStage` 3D isometric conceptual dioramas** showing clients, edge PoPs, shields, backhaul links, origin databases, and animated request/response or failover flows.
+> - **DO NOT** compress global cloud/CDN architectures into a single `MechanismStage` tabletop 3-box CAD assembly.
+
+You explain modern cloud infrastructure, serverless execution fabrics, and container orchestration not as abstract cloud icons or literal tabletop boxes, but as **interactive encyclopedia chapters anchored by animated 3D isometric conceptual dioramas**.
 
 ---
 
