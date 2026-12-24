@@ -12,6 +12,7 @@ import { PocketLighterPage } from "./PocketLighterPage"
 import { DesktopMonitorPage } from "./DesktopMonitorPage"
 import { TeslaEvPage } from "./TeslaEvPage"
 import { ShazamPage } from "./ShazamPage"
+import { LlmPage } from "./LlmPage"
 import { AStarPage } from "./AStarPage"
 import { QuickSortPage } from "./QuickSortPage"
 import { DijkstraPage } from "./DijkstraPage"
@@ -30,6 +31,7 @@ const PAGE_REGISTRY: Record<string, React.ComponentType<MechanismStageProps>> = 
   "desktop-monitor": DesktopMonitorPage,
   "tesla-ev": TeslaEvPage,
   "shazam-audio-fingerprinting": ShazamPage,
+  "llm-transformer-engine": LlmPage,
   "a-star-pathfinding": AStarPage,
   "quicksort-partition": QuickSortPage,
   "dijkstra-graph": DijkstraPage,
