@@ -20,6 +20,15 @@ import {
   AgentWorkspaceIsolation3D,
 } from "./iso3d/Agent3DScenesOrchExtra"
 import { AgentDagSchedulerVisual } from "./AgentSwarmBoardVisual"
+import {
+  AgentAutonomyLadder2D,
+  AgentCompactionCache2D,
+  AgentReliabilityCurve2D,
+} from "./Agent2DDiagramsPart1"
+import {
+  AgentMcpPrimitives2D,
+  AgentSingleVsSwarm2D,
+} from "./Agent2DDiagramsPart2"
 
 export function renderAgentVisualSlot(
   slot: AgentVisualSlot,
@@ -53,5 +62,15 @@ export function renderAgentVisualSlot(
       return <AgentWorkspaceIsolation3D time={time} attackMode={attackMode} />
     case "agent-dag-scheduler-2d":
       return <AgentDagSchedulerVisual time={time} attackMode={attackMode} />
+    case "agent-reliability-curve-2d":
+      return <AgentReliabilityCurve2D time={time} attackMode={attackMode} />
+    case "agent-autonomy-ladder-2d":
+      return <AgentAutonomyLadder2D time={time} attackMode={attackMode} />
+    case "agent-compaction-cache-2d":
+      return <AgentCompactionCache2D time={time} attackMode={attackMode} />
+    case "agent-mcp-primitives-2d":
+      return <AgentMcpPrimitives2D time={time} attackMode={attackMode} />
+    case "agent-single-vs-swarm-2d":
+      return <AgentSingleVsSwarm2D time={time} attackMode={attackMode} />
   }
 }

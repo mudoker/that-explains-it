@@ -18,6 +18,11 @@ export type AgentVisualSlot =
   | "agent-swarm-board-3d"
   | "agent-workspace-iso-3d"
   | "agent-dag-scheduler-2d"
+  | "agent-reliability-curve-2d"
+  | "agent-autonomy-ladder-2d"
+  | "agent-compaction-cache-2d"
+  | "agent-mcp-primitives-2d"
+  | "agent-single-vs-swarm-2d"
 
 export interface AgentEntity {
   id: string
