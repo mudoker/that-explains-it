@@ -456,5 +456,26 @@ export function applyMachineInputVisuals(params: {
       }
       break
     }
+
+    case "llm-transformer-engine": {
+      const ctxK = inputs["contextLen"] ?? 16
+      const paramsB = inputs["modelParams"] ?? 70
+      const kvPressure = Math.min(1, (paramsB * 0.55 + ctxK * 0.35) / 80)
+      if (!isBroken) {
+        setGroupEmissive(
+          parts.highlightGroups["kv-cache-tray"],
+          kvPressure > 0.85 ? 0xef4444 : 0xec8b53,
+          0.08 + kvPressure * 0.36,
+          highlightedPartId === "kv-cache-tray"
+        )
+        setGroupEmissive(
+          parts.highlightGroups["mlp-swiglu"],
+          0x7c3aed,
+          0.06 + (paramsB / 120) * 0.25,
+          highlightedPartId === "mlp-swiglu"
+        )
+      }
+      break
+    }
   }
 }

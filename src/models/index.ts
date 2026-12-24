@@ -13,6 +13,7 @@ import { buildPocketLighterModel } from "./pocket-lighter/index.ts"
 import { buildDesktopMonitorModel } from "./desktop-monitor/index.ts"
 import { buildTeslaEvModel } from "./tesla-ev/index.ts"
 import { buildShazamEngineModel } from "./shazam-engine/index.ts"
+import { buildLlmTransformerModel } from "./llm-transformer/index.ts"
 import { buildAStarModel } from "./a-star-pathfinding"
 import { buildQuickSortModel } from "./quicksort-partition"
 import { buildDijkstraModel } from "./dijkstra-graph"
@@ -88,6 +89,11 @@ export const MODEL_REGISTRY: Record<string, ModelConfig> = {
     builder: buildShazamEngineModel,
     camera: { az: 16, el: 22, dist: 6.0 },
     sceneSpanUnits: 4.8,
+  },
+  "llm-transformer-engine": {
+    builder: buildLlmTransformerModel,
+    camera: { az: 18, el: 22, dist: 6.1 },
+    sceneSpanUnits: 4.9,
   },
   "a-star-pathfinding": {
     builder: buildAStarModel,
