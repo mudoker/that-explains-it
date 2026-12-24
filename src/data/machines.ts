@@ -6,7 +6,7 @@ import { SMART_HOME_MACHINES } from "@/data/machines-smart-home"
 import { FEATURED_MACHINES } from "@/data/machines-featured"
 import { SHAZAM_MACHINES } from "@/data/machines-shazam"
 import { LLM_MACHINES } from "@/data/machines-llm"
-import { INTERNET_MACHINES } from "@/data/machines-internet"
+import { INTERNET_MACHINES } from "@/data/internet"
 
 export const MACHINES: MachineDefinition[] = [
   {
