@@ -25,6 +25,15 @@ import {
   ProtocolsBootstrap3D,
   ProtocolsRealtime3D,
 } from "./iso3d/Internet3DScenesProtocols"
+import {
+  ConnHolBbr2D,
+  DnsNatTable2D,
+  OverviewPostcards2D,
+} from "./Internet2DDiagramsPart1"
+import {
+  HttpCorsStream2D,
+  ProtocolsMailSsh2D,
+} from "./Internet2DDiagramsPart2"
 
 export function renderInternetVisualSlot(
   slot: InternetVisualSlot,
@@ -69,5 +78,15 @@ export function renderInternetVisualSlot(
       return <ProtocolsApi3D time={time} attackMode={attackMode} />
     case "protocols-realtime-3d":
       return <ProtocolsRealtime3D time={time} attackMode={attackMode} />
+    case "overview-postcards-2d":
+      return <OverviewPostcards2D time={time} attackMode={attackMode} />
+    case "dns-nat-table-2d":
+      return <DnsNatTable2D time={time} attackMode={attackMode} />
+    case "conn-hol-bbr-2d":
+      return <ConnHolBbr2D time={time} attackMode={attackMode} />
+    case "http-cors-stream-2d":
+      return <HttpCorsStream2D time={time} attackMode={attackMode} />
+    case "protocols-mail-ssh-2d":
+      return <ProtocolsMailSsh2D time={time} attackMode={attackMode} />
   }
 }

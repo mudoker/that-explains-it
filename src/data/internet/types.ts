@@ -24,6 +24,11 @@ export type InternetVisualSlot =
   | "protocols-bootstrap-3d"
   | "protocols-api-3d"
   | "protocols-realtime-3d"
+  | "overview-postcards-2d"
+  | "dns-nat-table-2d"
+  | "conn-hol-bbr-2d"
+  | "http-cors-stream-2d"
+  | "protocols-mail-ssh-2d"
 
 export interface InternetEntity {
   id: string
