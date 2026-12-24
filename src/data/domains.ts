@@ -71,6 +71,13 @@ const DOMAIN_PRESETS: DomainPreset[] = [
     categories: ["Networking", "Distributed Systems", "Deep Learning"],
   },
   {
+    id: "ai-agents",
+    label: "AI Agents",
+    color: "#ec8b53",
+    accentClass: "text-orange-500",
+    categories: ["AI Agents"],
+  },
+  {
     id: "dsa",
     label: "DSA",
     color: "#ec8b53",

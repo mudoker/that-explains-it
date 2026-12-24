@@ -43,6 +43,7 @@ export const CATEGORY_ICONS: Record<MachineCategory, LucideIcon> = {
   Networking: Router,
   Algorithms: Binary,
   Cryptography: ShieldCheck,
+  "AI Agents": Bot,
 }
 
 /** One icon per domain group (sidebar folders, domain maps). */
@@ -56,6 +57,7 @@ export const DOMAIN_ICONS: Record<string, LucideIcon> = {
   "ai-systems": Cpu,
   dsa: Binary,
   cryptography: LockKeyhole,
+  "ai-agents": Bot,
 }
 
 export function getCategoryIcon(category: string): LucideIcon {

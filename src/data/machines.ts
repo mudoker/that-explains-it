@@ -7,6 +7,7 @@ import { FEATURED_MACHINES } from "@/data/machines-featured"
 import { SHAZAM_MACHINES } from "@/data/machines-shazam"
 import { LLM_MACHINES } from "@/data/machines-llm"
 import { INTERNET_MACHINES } from "@/data/internet"
+import { AGENT_MACHINES } from "@/data/agents"
 
 export const MACHINES: MachineDefinition[] = [
   {
@@ -378,6 +379,7 @@ export const MACHINES: MachineDefinition[] = [
   ...SHAZAM_MACHINES,
   ...LLM_MACHINES,
   ...INTERNET_MACHINES,
+  ...AGENT_MACHINES,
   ...DSA_MACHINES,
   ...CRYPTO_MACHINES,
 ]

@@ -15,6 +15,7 @@ export type MachineCategory =
   | "Distributed Systems"
   | "Networking"
   | "Cryptography"
+  | "AI Agents"
 
 export type ExplainerDomain =
   | "all"
