@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { InlineRichText } from "@/components/ui/inline-rich-text"
 import { MathFormula } from "@/components/ui/math-formula"
 import { getInternetLesson, INTERNET_LESSONS } from "@/data/internet"
 import { loadAppSettings, subscribeAppSettings, type AppSettings } from "@/lib/settings"
@@ -141,11 +142,11 @@ export function InternetWikiPage({ machine, machines, onSelectMachine }: Interne
             </div>
             <h1 className="text-3xl font-bold tracking-tight">{lesson.name}</h1>
             <p className="mt-2 text-base font-medium leading-relaxed text-[var(--ink-primary)]">{lesson.tagline}</p>
-            <p className="mt-2 text-sm leading-7 text-[var(--ink-secondary)]">{lesson.summary}</p>
+            <p className="mt-2 text-sm leading-7 text-[var(--ink-secondary)]"><InlineRichText text={lesson.summary} /></p>
             {attackMode && (
               <div className="mt-3 flex items-start gap-2 rounded-md border-[1.5px] border-rose-600 bg-rose-50 px-3.5 py-2.5 font-mono text-xs text-rose-900 dark:bg-rose-950/60 dark:text-rose-100">
                 <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-                <span><strong>Fault Mode Active ({lesson.attackLabel}):</strong> {lesson.attackDescription}</span>
+                <span><strong>Fault Mode Active ({lesson.attackLabel}):</strong> <InlineRichText text={lesson.attackDescription} /></span>
               </div>
             )}
           </header>
@@ -163,9 +164,9 @@ export function InternetWikiPage({ machine, machines, onSelectMachine }: Interne
                 <h2 className="text-xl font-bold tracking-tight">{sec.title}</h2>
               </div>
 
-              <p className="text-[15px] font-medium leading-7 text-[var(--ink-primary)]">{sec.lead}</p>
+              <p className="text-[15px] font-medium leading-7 text-[var(--ink-primary)]"><InlineRichText text={sec.lead} /></p>
               {sec.paragraphs.map((p, idx) => (
-                <p key={idx} className={`${proseClass} text-[var(--ink-secondary)]`}>{p}</p>
+                <p key={idx} className={`${proseClass} text-[var(--ink-secondary)]`}><InlineRichText text={p} /></p>
               ))}
 
               {sec.visualSlot && (
@@ -175,7 +176,7 @@ export function InternetWikiPage({ machine, machines, onSelectMachine }: Interne
                   </div>
                   {sec.visualCaption && (
                     <figcaption className="mt-2.5 border-t border-[var(--border-hairline)] pt-2 font-mono text-[11px] leading-relaxed text-[var(--ink-secondary)]">
-                      {sec.visualCaption}
+                      <InlineRichText text={sec.visualCaption} />
                     </figcaption>
                   )}
                 </figure>

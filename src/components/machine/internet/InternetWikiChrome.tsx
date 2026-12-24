@@ -1,4 +1,5 @@
 import { ArrowRight, Globe, History, Info, ShieldAlert, Sparkles } from "lucide-react"
+import { InlineRichText } from "@/components/ui/inline-rich-text"
 import { MathFormula } from "@/components/ui/math-formula"
 import type { InternetCallout, InternetLesson, InternetTopicId } from "@/data/internet/types"
 
@@ -16,7 +17,7 @@ export function InternetCalloutBox({ callout }: { callout: InternetCallout }) {
         {s.icon}
         <span>{callout.title}</span>
       </div>
-      <p className="mt-1.5 text-sm leading-relaxed opacity-95">{callout.body}</p>
+      <p className="mt-1.5 text-sm leading-relaxed opacity-95"><InlineRichText text={callout.body} /></p>
     </aside>
   )
 }
@@ -55,7 +56,7 @@ export function InternetWikiAppendix({
                     <strong className="text-[var(--iso-claude-orange-hover)]">{step.phase}</strong>
                     <span>{step.actor} → {step.target}</span>
                   </div>
-                  <p className="mt-1 text-[var(--ink-secondary)]">{step.detail}</p>
+                  <p className="mt-1 text-[var(--ink-secondary)]"><InlineRichText text={step.detail} /></p>
                 </div>
               ))}
             </div>
@@ -66,8 +67,8 @@ export function InternetWikiAppendix({
               {lesson.threats.map((t) => (
                 <div key={t.attack} className="rounded-sm border border-[var(--border-medium)] bg-[var(--bg-stage)] p-2.5 text-xs">
                   <div className="font-mono font-bold text-rose-700 dark:text-rose-300">{t.attack}</div>
-                  <p className="mt-1 text-[var(--ink-secondary)]"><strong>Vector:</strong> {t.mechanism}</p>
-                  <p className="mt-0.5 text-emerald-700 dark:text-emerald-300"><strong>Defense:</strong> {t.defense}</p>
+                  <p className="mt-1 text-[var(--ink-secondary)]"><strong>Vector:</strong> <InlineRichText text={t.mechanism} /></p>
+                  <p className="mt-0.5 text-emerald-700 dark:text-emerald-300"><strong>Defense:</strong> <InlineRichText text={t.defense} /></p>
                 </div>
               ))}
             </div>
