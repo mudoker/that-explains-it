@@ -477,32 +477,5 @@ export function applyMachineInputVisuals(params: {
       }
       break
     }
-
-    case "internet-request-response": {
-      const loss = inputs["packetLossPct"] ?? 0.4
-      const hitPct = inputs["edgeCacheHitPct"] ?? 75
-      const missNorm = 1 - hitPct / 100
-      if (!isBroken) {
-        setGroupEmissive(
-          parts.highlightGroups["cwnd-aperture"],
-          loss >= 1.8 ? 0xef4444 : 0xec8b53,
-          0.08 + Math.min(0.4, (loss / 6) * 0.36),
-          highlightedPartId === "cwnd-aperture"
-        )
-        setGroupEmissive(
-          parts.highlightGroups["edge-cdn-blade"],
-          0x38bdf8,
-          0.06 + (hitPct / 100) * 0.28,
-          highlightedPartId === "edge-cdn-blade"
-        )
-        setGroupEmissive(
-          parts.highlightGroups["origin-db-bay"],
-          0xf59e0b,
-          0.05 + missNorm * 0.32,
-          highlightedPartId === "origin-db-bay"
-        )
-      }
-      break
-    }
   }
 }

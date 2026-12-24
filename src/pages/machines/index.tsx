@@ -13,7 +13,6 @@ import { DesktopMonitorPage } from "./DesktopMonitorPage"
 import { TeslaEvPage } from "./TeslaEvPage"
 import { ShazamPage } from "./ShazamPage"
 import { LlmPage } from "./LlmPage"
-import { InternetPage } from "./InternetPage"
 import { AStarPage } from "./AStarPage"
 import { QuickSortPage } from "./QuickSortPage"
 import { DijkstraPage } from "./DijkstraPage"
@@ -33,7 +32,6 @@ const PAGE_REGISTRY: Record<string, React.ComponentType<MechanismStageProps>> = 
   "tesla-ev": TeslaEvPage,
   "shazam-audio-fingerprinting": ShazamPage,
   "llm-transformer-engine": LlmPage,
-  "internet-request-response": InternetPage,
   "a-star-pathfinding": AStarPage,
   "quicksort-partition": QuickSortPage,
   "dijkstra-graph": DijkstraPage,
