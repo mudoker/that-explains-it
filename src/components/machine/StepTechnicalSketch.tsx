@@ -25,6 +25,10 @@ export type SketchKind =
   | "constellation"
   | "hash-shard"
   | "offset-histogram"
+  | "bpe-tokens"
+  | "attention-grid"
+  | "kv-cache"
+  | "mlp-sampler"
   | "electronics"
   | "component"
 
@@ -45,6 +49,10 @@ export function getSketchKind(machineId: string, partId: string, title: string):
   if (s.includes("constellation") || s.includes("target-zone") || s.includes("peak") || s.includes("combinatorial")) return "constellation"
   if (s.includes("hash-shard") || s.includes("ram-index") || s.includes("catalog-nvme") || s.includes("shard")) return "hash-shard"
   if (s.includes("histogram") || s.includes("coherency") || s.includes("offset")) return "offset-histogram"
+  if (s.includes("bpe") || s.includes("token") || s.includes("rope") || s.includes("embedding")) return "bpe-tokens"
+  if (s.includes("attention") || s.includes("qkv") || s.includes("causal") || s.includes("softmax")) return "attention-grid"
+  if (s.includes("kv-cache") || s.includes("hbm") || s.includes("nvlink") || s.includes("prefill")) return "kv-cache"
+  if (s.includes("swiglu") || s.includes("mlp") || s.includes("moe") || s.includes("lm-head") || s.includes("sampler")) return "mlp-sampler"
   if (s.includes("fan") || s.includes("impeller") || s.includes("rotor")) return "fan"
   if (s.includes("compress") || s.includes("hpc") || s.includes("spool")) return "compressor"
   if (s.includes("combust") || s.includes("ignition") || s.includes("fuel")) return "combustor"
@@ -105,6 +113,10 @@ export function StepTechnicalSketch({ kind, step, label, active }: { kind: Sketc
       {kind === "constellation" && <g><rect x="34" y="24" width="192" height="62" rx="2" fill="#1A202C" stroke={ink} /><rect x="108" y="28" width="96" height="54" fill={orange} fillOpacity="0.16" stroke={orange} strokeDasharray="3 2" /><line x1="76" y1="62" x2="128" y2="38" stroke={orange} strokeWidth="1.6" /><line x1="76" y1="62" x2="162" y2="56" stroke={orange} strokeWidth="1.6" /><line x1="76" y1="62" x2="188" y2="42" stroke={orange} strokeWidth="1.6" /><circle cx="76" cy="62" r="5" fill={orange} stroke="#fff" /><circle cx="128" cy="38" r="3.5" fill={blue} stroke="#fff" /><circle cx="162" cy="56" r="3.5" fill={blue} stroke="#fff" /><circle cx="188" cy="42" r="3.5" fill={blue} stroke="#fff" /><text x="58" y="103" fill={ink} fontSize="8" fontFamily="monospace">ANCHOR → [f₁ | f₂ | Δt] HASH</text></g>}
       {kind === "hash-shard" && <g><rect x="44" y="28" width="44" height="56" rx="2" fill="#B8DFB0" stroke={ink} strokeWidth="1.4" /><rect x="108" y="28" width="44" height="56" rx="2" fill="#A6C8F0" stroke={ink} strokeWidth="1.4" /><rect x="172" y="28" width="44" height="56" rx="2" fill="#F5C378" stroke={ink} strokeWidth="1.4" /><path d="M22 56H44M88 56H108M152 56H172" stroke={orange} strokeWidth="2" /><text x="56" y="103" fill={ink} fontSize="8" fontFamily="monospace">h mod S → O(1) RAM SHARDS</text></g>}
       {kind === "offset-histogram" && <g>{[10, 18, 12, 22, 16, 62, 14, 20, 11, 17, 9].map((h, i) => <rect key={i} x={44 + i * 16} y={86 - h} width="12" height={h} rx="1" fill={i === 5 ? orange : muted} stroke={ink} strokeWidth=".8" />)}<text x="54" y="103" fill={ink} fontSize="8" fontFamily="monospace">τ* SPIKE → Δt COHERENCY LOCK</text></g>}
+      {kind === "bpe-tokens" && <g>{["The", "cat", "sat", "on"].map((w, i) => <g key={w}><rect x={30 + i * 52} y="34" width="44" height="24" rx="3" fill={i === 1 ? orange : i % 2 === 0 ? blue : "#B8DFB0"} stroke={ink} strokeWidth="1.2" /><text x={52 + i * 52} y="49" textAnchor="middle" fontSize="9" fontFamily="monospace" fontWeight="bold" fill={ink}>{w}</text></g>)}<circle cx="130" cy="76" r="10" fill="none" stroke={orange} strokeWidth="2" /><line x1="130" y1="76" x2="138" y2="70" stroke={orange} strokeWidth="2" /><text x="60" y="103" fill={ink} fontSize="8" fontFamily="monospace">BPE IDs + RoPE m·θ_i ROTATION</text></g>}
+      {kind === "attention-grid" && <g>{[0, 1, 2, 3, 4].map((r) => [0, 1, 2, 3, 4].map((c) => <rect key={`${r}-${c}`} x={68 + c * 24} y={24 + r * 12} width="20" height="10" rx="1" fill={c > r ? "#1A202C" : c === r ? orange : blue} opacity={c > r ? 0.9 : 0.4 + ((r + c) % 3) * 0.25} />))}<text x="54" y="103" fill={ink} fontSize="8" fontFamily="monospace">SOFTMAX(QKᵀ/√d_k + M) CAUSAL</text></g>}
+      {kind === "kv-cache" && <g>{Array.from({ length: 8 }).map((_, i) => <g key={i}><rect x={38 + i * 24} y="34" width="18" height="22" rx="2" fill={i < 6 ? blue : "#EAE3D4"} stroke={ink} strokeWidth="1" /><rect x={38 + i * 24} y="60" width="18" height="22" rx="2" fill={i < 6 ? "#B8DFB0" : "#EAE3D4"} stroke={ink} strokeWidth="1" /></g>)}<text x="56" y="103" fill={ink} fontSize="8" fontFamily="monospace">K/V BLOCKS → HBM3e 80 GB</text></g>}
+      {kind === "mlp-sampler" && <g><rect x="34" y="34" width="40" height="44" rx="2" fill="#D6C4EE" stroke={ink} /><rect x="92" y="28" width="40" height="56" rx="2" fill={orange} stroke={ink} />{[54, 30, 18, 10, 6].map((h, i) => <rect key={i} x={154 + i * 16} y={84 - h} width="12" height={h} rx="1" fill={i === 0 ? orange : blue} stroke={ink} strokeWidth=".8" />)}<text x="54" y="103" fill={ink} fontSize="8" fontFamily="monospace">SwiGLU / MoE → SOFTMAX P(x)</text></g>}
       {kind === "electronics" && <g><rect x="70" y="29" width="120" height="57" rx="3" fill="#B8DFB0" stroke={ink} strokeWidth="1.5" /><rect x="84" y="42" width="35" height="28" fill="#fff" stroke={ink} /><rect x="140" y="42" width="35" height="28" fill="#fff" stroke={ink} /><path d="M119 56H140M45 56H70" stroke={orange} strokeWidth="2" /><path d="m63 52 7 4-7 4M133 52l7 4-7 4" fill={orange} /><text x="83" y="101" fill={ink} fontSize="8" fontFamily="monospace">SIGNAL → POWER → OUTPUT</text></g>}
       {kind === "component" && <g><rect x="42" y="35" width="48" height="40" fill="#A6C8F0" stroke={ink} strokeWidth="1.5" /><rect x="106" y="35" width="48" height="40" fill="#F5C378" stroke={ink} strokeWidth="1.5" /><rect x="170" y="35" width="48" height="40" fill="#B8DFB0" stroke={ink} strokeWidth="1.5" /><path d="M90 55H106M154 55H170" stroke={orange} strokeWidth="2" /><text x="82" y="100" fill={ink} fontSize="8" fontFamily="monospace">ASSEMBLY FLOW · STEP {step}</text></g>}
       <circle cx="245" cy="14" r="5" fill={active ? orange : muted} />
