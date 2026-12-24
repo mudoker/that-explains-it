@@ -6,6 +6,7 @@ import {
   Search,
   ChevronsUpDown,
   Terminal,
+  Globe,
 } from "lucide-react"
 import {
   Sidebar,
@@ -48,6 +49,35 @@ export type NavView =
 export type DashboardSectionId = "summary" | "charts" | "diagrams"
 export type DevelopmentSectionId = "summary" | "charts" | "architecture" | "commits"
 
+type DomainEntry =
+  | { kind: "machine"; machine: MachineDefinition }
+  | { kind: "subgroup"; id: string; label: string; machines: MachineDefinition[] }
+
+const INNER_SUBGROUPS: { id: string; label: string; prefix: string }[] = [
+  { id: "inner-internet", label: "The Internet", prefix: "internet-" },
+]
+
+function partitionDomainItems(domainMachines: MachineDefinition[]): DomainEntry[] {
+  const entries: DomainEntry[] = []
+  const placed = new Set<string>()
+  for (const machine of domainMachines) {
+    const sg = INNER_SUBGROUPS.find((s) => machine.id.startsWith(s.prefix))
+    if (!sg) {
+      entries.push({ kind: "machine", machine })
+      continue
+    }
+    if (placed.has(sg.id)) continue
+    placed.add(sg.id)
+    entries.push({
+      kind: "subgroup",
+      id: sg.id,
+      label: sg.label,
+      machines: domainMachines.filter((m) => m.id.startsWith(sg.prefix)),
+    })
+  }
+  return entries
+}
+
 interface AppSidebarProps {
   machines: MachineDefinition[]
   currentView: NavView
@@ -73,6 +103,9 @@ export function AppSidebar({
   const [collapsedDomains, setCollapsedDomains] = React.useState<
     Record<string, boolean>
   >({})
+  const [collapsedSubGroups, setCollapsedSubGroups] = React.useState<
+    Record<string, boolean>
+  >({})
 
   const groupedDomains = React.useMemo(
     () => groupMachinesByDomain(machines),
@@ -88,7 +121,12 @@ export function AppSidebar({
     groupedDomains.forEach((g) => {
       updated[g.id] = nextCollapsed
     })
+    const updatedSub: Record<string, boolean> = {}
+    INNER_SUBGROUPS.forEach((sg) => {
+      updatedSub[sg.id] = nextCollapsed
+    })
     setCollapsedDomains(updated)
+    setCollapsedSubGroups(updatedSub)
   }
 
   return (
@@ -236,7 +274,105 @@ export function AppSidebar({
 
                       <CollapsibleContent>
                         <SidebarMenuSub>
-                          {group.machines.map((machine) => {
+                          {partitionDomainItems(group.machines).map((entry) => {
+                            if (entry.kind === "subgroup") {
+                              const isSubOpen = !collapsedSubGroups[entry.id]
+                              const hasActiveSub =
+                                currentView === "mechanism" &&
+                                entry.machines.some((m) => m.id === activeMachine?.id)
+                              return (
+                                <Collapsible
+                                  key={entry.id}
+                                  open={isSubOpen}
+                                  onOpenChange={(open) =>
+                                    setCollapsedSubGroups((prev) => ({
+                                      ...prev,
+                                      [entry.id]: !open,
+                                    }))
+                                  }
+                                  className="group/sub-collapsible"
+                                >
+                                  <SidebarMenuSubItem>
+                                    <CollapsibleTrigger asChild>
+                                      <SidebarMenuSubButton
+                                        asChild
+                                        size="sm"
+                                        isActive={hasActiveSub && !isSubOpen}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => playMechanicalClick()}
+                                          className="w-full cursor-pointer justify-between text-left"
+                                        >
+                                          <span className="flex min-w-0 items-center gap-2">
+                                            <Globe className="size-3.5 shrink-0 text-sidebar-primary opacity-90" />
+                                            <span className="truncate font-medium">
+                                              {entry.label}
+                                            </span>
+                                          </span>
+                                          <span className="ml-auto flex shrink-0 items-center gap-1">
+                                            {hasActiveSub && !isSubOpen && (
+                                              <span
+                                                className="size-1.5 shrink-0 rounded-full bg-emerald-500"
+                                                aria-hidden="true"
+                                              />
+                                            )}
+                                            <span className="rounded-sm bg-sidebar-accent/80 px-1 py-0.25 font-mono text-[9.5px] tabular-nums text-sidebar-foreground/70">
+                                              {entry.machines.length}
+                                            </span>
+                                            <ChevronRight className="size-3 text-sidebar-foreground/50 transition-transform duration-200 group-data-[state=open]/sub-collapsible:rotate-90" />
+                                          </span>
+                                        </button>
+                                      </SidebarMenuSubButton>
+                                    </CollapsibleTrigger>
+
+                                    <CollapsibleContent>
+                                      <SidebarMenuSub className="mr-0 pr-0">
+                                        {entry.machines.map((machine) => {
+                                          const MachineIcon = getCategoryIcon(machine.category)
+                                          const isCurrent =
+                                            currentView === "mechanism" &&
+                                            activeMachine?.id === machine.id
+                                          return (
+                                            <SidebarMenuSubItem key={machine.id}>
+                                              <SidebarMenuSubButton
+                                                asChild
+                                                size="sm"
+                                                isActive={isCurrent}
+                                              >
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    playMechanicalClick()
+                                                    onSelectMachine(machine)
+                                                  }}
+                                                  className="w-full cursor-pointer justify-between text-left"
+                                                >
+                                                  <span className="flex min-w-0 items-center gap-2">
+                                                    <MachineIcon className="size-3.5 shrink-0 text-sidebar-primary opacity-90" />
+                                                    <span className="truncate">
+                                                      {machine.shortName}
+                                                    </span>
+                                                  </span>
+                                                  {isCurrent && (
+                                                    <span
+                                                      className="size-1.5 shrink-0 rounded-full bg-emerald-500"
+                                                      aria-hidden="true"
+                                                    />
+                                                  )}
+                                                </button>
+                                              </SidebarMenuSubButton>
+                                            </SidebarMenuSubItem>
+                                          )
+                                        })}
+                                      </SidebarMenuSub>
+                                    </CollapsibleContent>
+                                  </SidebarMenuSubItem>
+                                </Collapsible>
+                              )
+                            }
+
+                            const { machine } = entry
                             const MachineIcon = getCategoryIcon(machine.category)
                             const isCurrent =
                               currentView === "mechanism" &&
