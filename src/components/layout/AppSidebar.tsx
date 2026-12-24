@@ -7,6 +7,8 @@ import {
   ChevronsUpDown,
   Terminal,
   Globe,
+  Bot,
+  type LucideIcon,
 } from "lucide-react"
 import {
   Sidebar,
@@ -51,10 +53,11 @@ export type DevelopmentSectionId = "summary" | "charts" | "architecture" | "comm
 
 type DomainEntry =
   | { kind: "machine"; machine: MachineDefinition }
-  | { kind: "subgroup"; id: string; label: string; machines: MachineDefinition[] }
+  | { kind: "subgroup"; id: string; label: string; icon: LucideIcon; machines: MachineDefinition[] }
 
-const INNER_SUBGROUPS: { id: string; label: string; prefix: string }[] = [
-  { id: "inner-internet", label: "The Internet", prefix: "internet-" },
+const INNER_SUBGROUPS: { id: string; label: string; prefix: string; icon: LucideIcon }[] = [
+  { id: "inner-internet", label: "The Internet", prefix: "internet-", icon: Globe },
+  { id: "inner-agents", label: "AI Agents", prefix: "agent-", icon: Bot },
 ]
 
 function partitionDomainItems(domainMachines: MachineDefinition[]): DomainEntry[] {
@@ -72,6 +75,7 @@ function partitionDomainItems(domainMachines: MachineDefinition[]): DomainEntry[
       kind: "subgroup",
       id: sg.id,
       label: sg.label,
+      icon: sg.icon,
       machines: domainMachines.filter((m) => m.id.startsWith(sg.prefix)),
     })
   }
@@ -276,6 +280,7 @@ export function AppSidebar({
                         <SidebarMenuSub>
                           {partitionDomainItems(group.machines).map((entry) => {
                             if (entry.kind === "subgroup") {
+                              const SubIcon = entry.icon
                               const isSubOpen = !collapsedSubGroups[entry.id]
                               const hasActiveSub =
                                 currentView === "mechanism" &&
@@ -305,7 +310,7 @@ export function AppSidebar({
                                           className="w-full cursor-pointer justify-between text-left"
                                         >
                                           <span className="flex min-w-0 items-center gap-2">
-                                            <Globe className="size-3.5 shrink-0 text-sidebar-primary opacity-90" />
+                                            <SubIcon className="size-3.5 shrink-0 text-sidebar-primary opacity-90" />
                                             <span className="truncate font-medium">
                                               {entry.label}
                                             </span>
