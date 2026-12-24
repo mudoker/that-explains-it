@@ -15,6 +15,11 @@ import {
   AgentOrchestrator3D,
   AgentPlanExecute3D,
 } from "./iso3d/Agent3DScenesPart3"
+import {
+  AgentSwarmBoard3D,
+  AgentWorkspaceIsolation3D,
+} from "./iso3d/Agent3DScenesOrchExtra"
+import { AgentDagSchedulerVisual } from "./AgentSwarmBoardVisual"
 
 export function renderAgentVisualSlot(
   slot: AgentVisualSlot,
@@ -42,5 +47,11 @@ export function renderAgentVisualSlot(
       return <AgentPlanExecute3D time={time} attackMode={attackMode} />
     case "agent-eval-guard-3d":
       return <AgentEvalGuard3D time={time} attackMode={attackMode} />
+    case "agent-swarm-board-3d":
+      return <AgentSwarmBoard3D time={time} attackMode={attackMode} />
+    case "agent-workspace-iso-3d":
+      return <AgentWorkspaceIsolation3D time={time} attackMode={attackMode} />
+    case "agent-dag-scheduler-2d":
+      return <AgentDagSchedulerVisual time={time} attackMode={attackMode} />
   }
 }

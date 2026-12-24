@@ -1,6 +1,7 @@
 import * as React from "react"
 import { playMechanicalClick } from "@/lib/audio"
 import type { AgentTopicId } from "@/data/agents/types"
+import { OrchestratorSandbox } from "./OrchestratorSandbox"
 
 function ArchitectureSandbox() {
   const [accPct, setAccPct] = React.useState(95)
@@ -118,35 +119,6 @@ function McpSandbox() {
 {`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"query_sql","arguments":{"sql":"SELECT id FROM orders LIMIT 5"}}}
 → ${gate ? '{"status":"awaiting_approval","policy":"read_only_scope"}' : '{"result":{"rows":5,"isError":false}}'}`}
       </pre>
-    </div>
-  )
-}
-
-function OrchestratorSandbox() {
-  const [parallelPct, setParallelPct] = React.useState(75)
-  const [workers, setWorkers] = React.useState(4)
-  const f = parallelPct / 100
-  const speedup = 1 / ((1 - f) + f / workers)
-  return (
-    <div className="space-y-3 rounded-md border-[1.5px] border-[var(--ink-primary)] bg-[var(--bg-surface)] p-4 shadow-[3px_3px_0_var(--ink-primary)]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-xs font-bold uppercase text-[var(--iso-claude-orange-hover)]">
-          ⚡ Interactive Lab · Amdahl&apos;s Law Parallel Worker Speedup
-        </span>
-        <span className="rounded-xs border border-[var(--ink-primary)] bg-[#EC8B53] px-2 py-0.5 font-mono text-[10px] font-bold text-[#1A202C]">
-          Speedup: {speedup.toFixed(2)}× (Ceiling {(1 / Math.max(0.05, 1 - f)).toFixed(2)}×)
-        </span>
-      </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <label className="rounded-sm border border-[var(--border-medium)] bg-[var(--bg-stage)] px-2.5 py-2 font-mono text-[10px]">
-          <div className="flex justify-between font-bold"><span>Parallelizable Fraction (f)</span><span>{parallelPct}%</span></div>
-          <input type="range" min={10} max={95} value={parallelPct} onChange={(e) => setParallelPct(Number(e.target.value))} className="mt-1 w-full accent-[#EC8B53]" />
-        </label>
-        <label className="rounded-sm border border-[var(--border-medium)] bg-[var(--bg-stage)] px-2.5 py-2 font-mono text-[10px]">
-          <div className="flex justify-between font-bold"><span>Parallel Workers (N)</span><span>{workers}</span></div>
-          <input type="range" min={1} max={16} value={workers} onChange={(e) => setWorkers(Number(e.target.value))} className="mt-1 w-full accent-[#EC8B53]" />
-        </label>
-      </div>
     </div>
   )
 }

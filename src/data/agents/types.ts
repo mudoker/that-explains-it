@@ -15,6 +15,9 @@ export type AgentVisualSlot =
   | "agent-orchestrator-3d"
   | "agent-plan-execute-3d"
   | "agent-eval-guard-3d"
+  | "agent-swarm-board-3d"
+  | "agent-workspace-iso-3d"
+  | "agent-dag-scheduler-2d"
 
 export interface AgentEntity {
   id: string
